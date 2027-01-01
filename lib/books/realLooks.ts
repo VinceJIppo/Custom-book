@@ -12,10 +12,10 @@
 import type { Book, CharacterSheet } from "@prisma/client";
 import { db } from "../db";
 import { CharacterBibleSchema, petBibleText, type CharacterBible, type CharacterGuide } from "../schemas/story";
-import { hairLengthText, heroIsGrownUp, heroIsPet, type CastMemberSnapshot } from "../schemas/child";
+import { hairLengthText, heroIsGrownUp, heroIsPet, isGrandparent, type CastMemberSnapshot } from "../schemas/child";
 import { storyContextFor } from "./context";
 import { appearanceText, clip, mentions } from "./appearance";
-import { grownUpCall, heroCallName } from "./familyNames";
+import { callThemFor, coStarCall, heroCallName } from "./familyNames";
 
 /** Someone in a book: its star, or a member of its cast. */
 export type LookWho = { star: boolean; member: CastMemberSnapshot | null };
@@ -35,7 +35,7 @@ export function guideNames(who: LookWho, ctx: ReturnType<typeof storyContextFor>
   const names = who.star
     ? [heroCallName(ctx.child), ctx.child.nickname, ctx.child.firstName]
     : m
-      ? [m.kind === "grownup" ? grownUpCall(m, cast) : null, m.nickname, m.name]
+      ? [m.kind === "grownup" ? (heroIsGrownUp(ctx.child) && isGrandparent(m) ? coStarCall(m, cast) : callThemFor(m, cast)) : null, m.nickname, m.name]
       : [];
   return [...new Set(names.filter((n): n is string => !!n?.trim()))];
 }

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Book, GenerationJob, Prisma } from "@prisma/client";
 import sharp from "sharp";
 import { withSpecies } from "../../books/appearance";
@@ -15,7 +16,7 @@ import { deleteWithScreenCopy } from "../../images/screen";
 import { toReference } from "../../images/process";
 import { errorMessage, log } from "../../log";
 import { getImageProvider, getVisionProvider } from "../../providers/registry";
-import { PermanentProviderError, costOf, sumUsage, type ImageData, type Usage } from "../../providers/types";
+import { PermanentProviderError, ProviderAuthError, costOf, sumUsage, type ImageData, type Usage } from "../../providers/types";
 import type { CharacterSheetRequest } from "../../providers/image/types";
 import type { PageCheckInput } from "../../providers/vision/types";
 import { CharacterBibleSchema, type CharacterBible, type SetPlace, type SetSheet } from "../../schemas/story";
@@ -26,7 +27,10 @@ import { loadImage } from "./characters";
 import { maybeFinalizeBook } from "./finalize";
 import { bookGuide, castInScene, extFor, renderArt } from "./illustrate";
 
-/** Drawn at the same time: none needs another, and every page waits for the last of them. One by one when the worker is set to do one thing at a time (the advice for an image account with a low limit). */
+/**
+ * Drawn at the same time: none needs another, and every page waits for the last of them. One by one when the
+ * worker is set to do one thing at a time (the advice for an image account with a low limit).
+ */
 const AT_ONCE = 4;
 
 type Ctx = ReturnType<typeof storyContextFor>;
@@ -39,7 +43,7 @@ interface Drawing {
 interface Todo {
   /** What it is, as kept with the book when it is given up on. */
   id: string;
-  /** Its file's name. */
+  /** What its file's name starts with. */
   file: string;
   draw: () => Promise<Drawing>;
   /** The approved drawing it is made from, which may be deleted meanwhile. */
@@ -77,6 +81,13 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
   if (mine - job.costUsd > 0.0001) usages.push({ provider: getImageProvider().name, costUsd: mine - job.costUsd });
   const spent = (): Usage => ({ ...sumUsage(getImageProvider().name, usages), imageCalls: usages.reduce((n, u) => n + (u.imageCalls ?? 0), 0), drawsCounted: true }) as Usage;
   const save = saver(book.id);
+  const folder = `${keys.bookPrefix(book.userId, book.childId, book.id)}set/`;
+  // An earlier try may have stopped because nothing could be stored: that is found out before more is bought.
+  if (job.attempts > 1 && todo.length) {
+    const probe = `${folder}check-${job.id}.txt`;
+    await getStorage().put(probe, Buffer.from("ok"), "text/plain");
+    await getStorage().delete(probe).catch(() => undefined);
+  }
   let stopped: unknown;
   let drawn = 0;
   const left = [...todo];
@@ -93,7 +104,8 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
           if ((await save((refs) => void refs.skipped.push({ id }))) === "gone") left.length = 0;
           continue;
         }
-        const key = `${keys.bookPrefix(book.userId, book.childId, book.id)}set/${file}-${job.id}.${extFor(r.image.mimeType)}`;
+        // Named by what it is, so a later try never stores one over another's.
+        const key = `${folder}${file}-${createHash("sha256").update(id).digest("hex").slice(0, 12)}-${job.id}.${extFor(r.image.mimeType)}`;
         await getStorage().put(key, r.image.data, r.image.mimeType);
         const kept = await save((refs) => add(refs, key, r.usage.costUsd), from);
         if (kept === "kept") drawn++;
@@ -106,13 +118,14 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
       } catch (err) {
         const cost = costOf(err);
         if (cost) usages.push(cost);
-        if ((err as { permanent?: boolean }).permanent) {
+        const refused = err instanceof ProviderAuthError;
+        if ((err as { permanent?: boolean }).permanent && !refused) {
           log.warn("A reference drawing can't be made: its pages go by the words", { book: book.id, what: id.split(":")[0], err: errorMessage(err) });
           await save((refs) => void refs.skipped.push({ id })).catch(() => undefined);
         } else {
           stopped ??= err;
-          // Drawn and paid for, but it couldn't be kept: nothing more is bought until saving works again.
-          if (paid) left.length = 0;
+          // Drawn and paid for, but it couldn't be kept, or the image service refuses the site itself: nothing more now.
+          if (paid || refused) left.length = 0;
         }
       }
     }
@@ -193,22 +206,22 @@ async function stillToDraw(book: Book, set: SetSheet, have: References): Promise
   });
   const done = new Set([...have.places.map((p) => `place:${p.id}`), ...have.outfits.map(outfitId), ...have.people.map((p) => `person:${p.name}`), ...have.skipped.map((s) => s.id)]);
   return [
-    ...wanted.places.map((place, i) => ({
+    ...wanted.places.map((place) => ({
       id: `place:${place.id}`,
-      file: `plate-${i + 1}`,
+      file: "plate",
       draw: () => drawPlace(book, ctx, set, place, pages.find((p) => p.scene.place === place.id)?.page ?? 1),
       add: (refs: References, key: string, usd: number) => void refs.places.push({ id: place.id, key, usd }),
     })),
-    ...wanted.outfits.map((o, i) => ({
+    ...wanted.outfits.map((o) => ({
       id: outfitId(o),
-      file: `outfit-${i + 1}`,
+      file: "outfit",
       draw: () => drawOutfit(book, ctx, people.get(o.who)!, o),
       from: o.from,
       add: (refs: References, key: string, usd: number) => void refs.outfits.push({ ...o, key, usd }),
     })),
-    ...wanted.people.map((c, i) => ({
+    ...wanted.people.map((c) => ({
       id: `person:${c.name}`,
-      file: `person-${i + 1}`,
+      file: "person",
       draw: () => drawMadeUp(book, c),
       add: (refs: References, key: string, usd: number) => void refs.people.push({ name: c.name, key, usd }),
     })),
