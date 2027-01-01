@@ -128,11 +128,14 @@ const ordinal = (i: number) => ["first", "second", "third", "fourth", "fifth", "
  * With a note from the parent, everyone drawn in this page's clothes is also sent in their usual ones, and the image
  * service, which reads the whole note, takes whichever it asks for. Nothing here decides what the note means: "no
  * raincoat on him, please add it" and "no raincoat, please" are one word apart. first: how many images come before them.
+ * A change to a finished picture ("edit") goes by what they have on in it, which an earlier change may have altered.
  */
-function usualLines(req: { childName: string; heroUsual?: unknown; cast?: Array<{ name: string; image?: unknown; usual?: unknown; usualOutfit?: string }> }, first: number, asks: string): string[] {
+function usualLines(req: { childName: string; heroUsual?: unknown; cast?: Array<{ name: string; image?: unknown; usual?: unknown; usualOutfit?: string }> }, first: number, kind: "picture" | "edit"): string[] {
   const drawn = [...(req.heroUsual ? [req.childName] : []), ...(req.cast ?? []).filter((c) => c.image && c.usual).map((c) => c.name)];
-  const rule = (name: string, these: string) =>
-    `In this part of the story ${name} wears what ${name}'s other drawing shows. Use ${these} only if ${asks} asks for ${name} to be in the usual clothes, or for what ${name} wears over them to come off; if it says something ${name} wears is missing, marked or wrong, keep the clothes of the other drawing and put that right, and if it says nothing about ${name}'s clothes, keep them as they are in the other drawing.`;
+  const rule = (name: string, these: "these" | "the clothes in this one") =>
+    kind === "edit"
+      ? `If the requested change says nothing about ${name}'s clothes, ${name} keeps on exactly what ${name} is wearing in the first attached image, whatever the drawings show. Use ${these} only if the requested change asks for ${name} to be in the usual clothes, or for what ${name} wears over them to come off; if it asks for something ${name} should be wearing that is missing, marked or wrong${these !== "these" ? `, or adds ${name} to the picture, use the clothes of ${name}'s other drawing` : ", put just that right"}.`
+      : `In this part of the story ${name} wears what ${name}'s other drawing shows. Use ${these} only if the parent's note asks for ${name} to be in the usual clothes, or for what ${name} wears over them to come off; if it says something ${name} wears is missing, marked or wrong, keep the clothes of the other drawing and put that right, and if it says nothing about ${name}'s clothes, keep them as they are in the other drawing.`;
   return [
     ...drawn.map((name, i) => `The ${ordinal(first + i)} attached image shows ${name} in ${name}'s usual clothes. ${rule(name, "the clothes in this one")}`),
     ...(req.cast ?? []).flatMap((c) => (!c.image && c.usualOutfit ? [`${c.name}'s usual clothes: ${noEndDot(c.usualOutfit)}. ${rule(c.name, "these")}`] : [])),
@@ -306,7 +309,7 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     // A whole-book check's correction (lib/jobs/handlers/bookCheck.ts), kept apart from the parent's note.
     req.fix ? `Correction for this redraw (a look at the whole book found that this page did not fit the pages around it; the correction agrees with this page's plan): ${req.fix}` : "",
     noteLine(req, withPlan),
-    ...usualLines(req, lineupIndex(req) + (req.lineup ? 1 : 0), "the parent's note"),
+    ...usualLines(req, lineupIndex(req) + (req.lineup ? 1 : 0), "picture"),
     "Keep every face and important detail well inside the frame, away from the edges (the page will be trimmed and bound). Show every character's whole head, hair and raised hands, with clear space above the tallest head: the top edge must never cut through a head or face.",
     NO_TEXT_RULE,
     SAFETY_RULE,
@@ -516,13 +519,13 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     .join("\n");
 }
 
-export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroRides?: boolean; heroSpecies?: string; heroGrownUp?: boolean; keep?: string; heroUsual?: unknown; cast?: Array<{ name: string; label: string; kind?: "child" | "grownup" | "pet"; newborn?: boolean; species?: string; image?: unknown; usual?: unknown }> }): string {
+export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroRides?: boolean; heroSpecies?: string; heroGrownUp?: boolean; keep?: string; heroUsual?: unknown; cast?: Array<{ name: string; label: string; kind?: "child" | "grownup" | "pet"; newborn?: boolean; species?: string; image?: unknown; usual?: unknown }>; others?: Array<{ name: string; usualOutfit: string }> }): string {
   // Other people's drawings come after the picture and the hero's sheet.
   const first = opts.hasCharacterRef ? 2 : 1;
   const cast = opts.cast ?? [];
   return [
     "Edit the first attached image (a children's picture book illustration) as requested, keeping everything else the same: composition, art style, colors and characters.",
-    opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it.` : "",
+    opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it${opts.heroUsual ? " (the same face, hair, skin tone, eye color, glasses and age; the clothes go by what is said below)" : ""}.` : "",
     ...cast.map((c, i) => {
       const at = `The ${ordinal(first + i)} attached image is the approved character drawing of ${c.name}, ${c.label}. Wherever the requested change adds ${c.name} or changes how ${c.name} looks, draw ${c.name} exactly like that drawing`;
       // Pets stay real animals and babies stay babies, as in a new picture (castLines).
@@ -531,7 +534,7 @@ export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; ch
     }),
     cast.length ? `${cast.length === 1 ? "That drawing is" : "Those drawings are"} for likeness only: never copy ${cast.length === 1 ? "its" : "their"} white background or standing pose.` : "",
     `Requested change: ${opts.instruction}`,
-    ...usualLines(opts, first + cast.length, "the requested change"),
+    ...usualLines({ ...opts, cast: [...cast, ...(opts.others ?? [])] }, first + cast.length, "edit"),
     opts.keep ? `Keep the place and the land exactly as they are in the first image unless the requested change is about them: ${noEndDot(opts.keep)}.` : "",
     // Whatever the change asks for, a newborn hero stays a newborn.
     heroBabyRule(opts),

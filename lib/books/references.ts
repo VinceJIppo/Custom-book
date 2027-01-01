@@ -55,7 +55,7 @@ const USUAL = /^wears\s+(?:(?:his|her|their|its|the)\s+)?(?:usual\s+(?:outfit|cl
 const LEFT_OUT = /\b(?:no|not|without)\b(?:(?!\b(?:but|plus)\b)[^,;])*/gi;
 const TAKEN_OFF = /(?<!-)\b(?:off(?!-|\s+white)|removed|put away|hung up)\b/i;
 /** What someone may be in after taking something off: "boots off and in striped socks". In anything else ("in his hand", "in the hall") is where it went. */
-const INTO = String.raw`(?:(?:the|an?|his|her|their)\s+)?(?:(?!(?:of|by|with)\b)[a-z'-]+\s+){0,2}(?:slippers|socks|stockings|tights|leggings|shoes|sneakers|sandals|boots|sweater|jumper|cardigan|hoodie|sweatshirt|(?:t-|under)?shirt|tee|vest|pajamas|pyjamas|pjs|nightgown|nightshirt|robe|bathrobe|dress|skirt|pants|trousers|jeans|shorts|overalls|swimsuit|trunks|costume|uniform|suit|apron|coat|raincoat|jacket|hat|cap|scarf|mittens|gloves|clothes)\b`;
+const INTO = String.raw`(?:(?:the|an?|his|her|their)\s+)?(?:(?!(?:of|by|with)\b)[a-z'-]+\s+){0,2}(?:slippers|socks|stockings|tights|leggings|shoes|sneakers|sandals|boots|sweater|jumper|cardigan|hoodie|sweatshirt|(?:t-|under)?shirt|tee|vest|pajamas|pyjamas|pjs|nightgown|nightshirt|robe|bathrobe|dress|skirt|pants|trousers|jeans|shorts|overalls|swimsuit|trunks|costume|uniform|suit|apron|coat|raincoat|jacket|hat|cap|scarf|mittens|gloves|clothes)\b(?!-|\s+(?:pockets?|closet|cupboard|hooks?|rack|box|bag|basket|bin|drawer|pile|stand)\b)`;
 /** Where something taken off went: "raincoat off and hung on the hook". */
 const WENT = new RegExp(String.raw`(?<=\b(?:off|removed|away)\b)(?:\s+and)?\s+(?:now\s+)?(?:folded|hung|hanging|draped|tucked|laid|lying|dropped|left|held|carried|under|over|beside|by|on|in(?!\s+${INTO}))\b(?:(?!\b(?:and|but|plus|with)\b)[^,;])*`, "gi");
 
