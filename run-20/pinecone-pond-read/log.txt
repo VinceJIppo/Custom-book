@@ -1,0 +1,12 @@
+[info] Job sample.make smp_159c2fe24d4c5c92_0 done in 65ms
+[info] Job character.bible cmyctrolo000e5ae5ue00ee7i done in 16ms
+[info] Job sample.make smp_159c2fe24d4c5c92_1 done in 62ms
+[info] Job character.bible cmyctropc000g5ae5k3xwinfs done in 9ms
+[info] Job sample.make smp_159c2fe24d4c5c92_2 done in 40ms
+[info] Job character.bible cmyctrort000i5ae58rn4zxzb done in 8ms
+[info] Job sample.make smp_159c2fe24d4c5c92_3 done in 1240ms
+[info] Job book.outline cmyctrprt000p5ae5v8x83ma1 done in 19ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmyctrprr000n5ae5r0csd7hs","left":2}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Monster of Pinecone Pond {"storyId":"monster-of-pinecone-pond"}
+[info] Job book.pages cmyctrptu000s5ae5lpkpxm6y done in 56429ms
+monster-of-pinecone-pond: words done, 20 pages, $0.163, 58s

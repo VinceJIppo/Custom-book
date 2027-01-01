@@ -1,0 +1,7 @@
+[info] Job sample.make smp_88bc4d11d9af886c_0 done in 86ms
+[info] Job character.bible cmyctropf00065afecv8t19pv done in 10ms
+[info] Job sample.make smp_88bc4d11d9af886c_1 done in 1311ms
+[info] Job book.outline cmyctrprb000d5afe20n676jv done in 16ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: Luma's Lost Glow {"storyId":"lumas-glow"}
+[info] Job book.pages cmyctrpsj000g5afemkthozmj done in 44516ms
+lumas-glow: words done, 20 pages, $0.125, 46s

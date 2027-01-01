@@ -1,0 +1,10 @@
+[info] Job sample.make smp_c40ece9cc8c5decf_0 done in 86ms
+[info] Job character.bible cmyctropr000a5aenbumwq457 done in 13ms
+[info] Job sample.make smp_c40ece9cc8c5decf_1 done in 40ms
+[info] Job character.bible cmyctrosg000c5aenhbp87ltp done in 8ms
+[info] Job sample.make smp_c40ece9cc8c5decf_2 done in 1083ms
+[info] Job book.outline cmyctrpnv000j5aendvqgjg5a done in 14ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmyctrpnu000h5aenzccs1tye","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: One Treasure at Every Turn {"storyId":"one-treasure"}
+[info] Job book.pages cmyctrpp1000m5aenwtd1zaks done in 14353ms
+one-treasure: words done, 20 pages, $0.065, 16s

@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "wishing-garden-read.db" at "file:./.data/wishing-garden-read.db"
+
+SQLite database wishing-garden-read.db created at file:./.data/wishing-garden-read.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 386ms
+
+Seeded user parent@storystar.local and 29 built-in themes.
