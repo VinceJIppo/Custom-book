@@ -134,6 +134,33 @@ test("Read plays the recording of what is on the screen, and the device's own vo
   await expect(read).toBeVisible();
   await heard(page);
 
+  // An admin's reading speed (lib/books/readingSpeed.ts): each recording plays at it, with the voice as high as it was.
+  const key = "reading-speed";
+  const chosen = await db.siteState.findUnique({ where: { key } });
+  await db.siteState.upsert({ where: { key }, create: { key, value: "1.3" }, update: { value: "1.3" } });
+  const rates = () =>
+    page.evaluate(() => {
+      const a = (window as unknown as { __player: HTMLAudioElement }).__player;
+      return [a.playbackRate, a.preservesPitch];
+    });
+  await page.reload();
+  await expect(at).toHaveText(/^1 \//);
+  await read.click();
+  await expect(stop).toBeVisible();
+  expect(await rates()).toEqual([1.3, true]);
+  await expect(read).toBeVisible({ timeout: 10_000 });
+  await next.click();
+  await expect(at).toHaveText(/^2 \//);
+  await next.click();
+  await expect(at).toHaveText(phone ? /^3 \// : /^4 \//);
+  await page.waitForTimeout(900);
+  await read.click();
+  await expect(read).toBeVisible({ timeout: 10_000 });
+  expect(await rates()).toEqual([1.3, true]);
+  expect(await heard(page)).toEqual(phone ? ["0", "2"] : ["0", "2", "3"]);
+  await db.siteState.deleteMany({ where: { key } });
+  if (chosen) await db.siteState.create({ data: { key, value: chosen.value } });
+
   // A recording that doesn't come: the device says the same words, once.
   await page.route("**/samples/*/voice/*", (r) => r.fulfill({ status: 404, body: "Not found" }));
   await page.reload();

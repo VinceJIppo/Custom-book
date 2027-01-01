@@ -135,6 +135,47 @@ test("an admin makes the voices, plays one at a time, and finds them there later
   await expect(warm).toHaveText("Play");
   await audio.evaluate((a: HTMLAudioElement) => (a.loop = false));
 
+  // A speed is tried here first, also on the voice that is playing, then saved for every book.
+  const rate = () => audio.evaluate((a: HTMLAudioElement) => a.playbackRate);
+  const speed = page.getByTestId("speed");
+  const save = page.getByTestId("save-speed");
+  const everyone = async () => ((await (await page.request.get(`/api/samples/${STORY}`)).json()) as { book: { voiceSpeed: number } }).book.voiceSpeed;
+  const was1 = await everyone();
+  await speed.selectOption("1.2");
+  expect(await everyone()).toBe(was1);
+  await audio.evaluate((a: HTMLAudioElement) => (a.loop = true));
+  await warm.click();
+  await expect(warm).toHaveText("Stop");
+  expect(await rate()).toBe(1.2);
+  await speed.selectOption("1.4");
+  await expect.poll(rate).toBe(1.4);
+  await expect(warm).toHaveText("Stop");
+  await warm.click();
+  await audio.evaluate((a: HTMLAudioElement) => (a.loop = false));
+  await save.click();
+  await expect(page.getByTestId("speed-said")).toHaveText("Saved. Every book is now read 40% faster.");
+  expect(await everyone()).toBe(1.4);
+  await shot("voices-speed");
+  // Another admin saves another speed meanwhile: this page has it as soon as it hears from the site again.
+  await db.siteState.update({ where: { key: "reading-speed" }, data: { value: "1.1" } });
+  await page.getByTestId("make-kore").click();
+  await expect(page.getByTestId("play-kore")).toBeVisible({ timeout: 30_000 });
+  await expect(speed).toHaveValue("1.1");
+  await expect(page.getByTestId("speed-said")).toBeEmpty();
+  await speed.selectOption("1.4");
+  await save.click();
+  await expect(page.getByTestId("speed-said")).toHaveText("Saved. Every book is now read 40% faster.");
+  await page.reload();
+  await expect(speed).toHaveValue("1.4");
+  await gentle.click();
+  await expect(gentle).toHaveText("Stop");
+  expect(await rate()).toBe(1.4);
+  await expect(gentle).toHaveText("Play");
+  await speed.selectOption("1");
+  await save.click();
+  await expect(page.getByTestId("speed-said")).toHaveText("Saved. Books are read as recorded.");
+  expect(await everyone()).toBe(1);
+
   // A link that has run out says so, with a button, as the Home Screen app has no way to reload.
   await page.route("**/api/files/voice-samples/**", (r) => r.fulfill({ status: 403, body: "Link expired" }));
   await gentle.click();

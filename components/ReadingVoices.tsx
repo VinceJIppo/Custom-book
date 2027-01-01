@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { ReaderIcon } from "@/components/flipbook/PhoneReader";
 import type { VoiceResult } from "@/lib/samples/voices";
+import { deviceRate, playAt } from "@/lib/books/speeds";
+import { ReadingSpeed, useSpeed } from "./ReadingSpeed";
 import { asksForReload, RefreshButton } from "./RefreshButton";
 import { useReady } from "./useReady";
 import { useDraft, YourVoices, type RecordedVoice } from "./YourVoices";
@@ -36,11 +38,13 @@ const DEVICE = "device";
 const noSubscribe = () => () => {};
 
 /** Which sample book is read (choosing one opens it), then its voices. */
-export function ReadingVoices({ stories, ...sample }: Sample & { stories: Array<{ id: string; title: string }> }) {
+export function ReadingVoices({ stories, speed: saved, saveSpeed, ...sample }: Sample & { stories: Array<{ id: string; title: string }>; speed: number; saveSpeed: (speed: number) => Promise<boolean> }) {
   const router = useRouter();
   const ready = useReady();
   const draft = useDraft();
   const [picked, setPicked] = useState(sample.story);
+  /** What the voices here are played at. */
+  const [speed, setSpeed] = useSpeed(saved);
   const [opening, startOpening] = useTransition();
   const open = (id: string) => {
     setPicked(id);
@@ -63,13 +67,14 @@ export function ReadingVoices({ stories, ...sample }: Sample & { stories: Array<
           {opening && "Opening..."}
         </p>
       </div>
-      <Voices key={sample.story} {...sample} opening={opening} draft={draft} />
+      <ReadingSpeed saved={saved} speed={speed} onSpeed={setSpeed} save={saveSpeed} />
+      <Voices key={sample.story} {...sample} speed={speed} opening={opening} draft={draft} />
     </>
   );
 }
 
 /** Each AI voice with a button to make it or play it, after the device's own voice. One plays at a time. */
-function Voices({ story, voices: theirs, more, own, passage, usd, opening, draft }: Sample & { opening: boolean; draft: ReturnType<typeof useDraft> }) {
+function Voices({ story, voices: theirs, more, own, passage, usd, speed, opening, draft }: Sample & { speed: number; opening: boolean; draft: ReturnType<typeof useDraft> }) {
   const router = useRouter();
   const ready = useReady();
   const canSpeak = useSyncExternalStore(noSubscribe, () => "speechSynthesis" in window, () => false);
@@ -101,6 +106,12 @@ function Voices({ story, voices: theirs, more, own, passage, usd, opening, draft
   const [moreOpen] = useState(() => more.some((v) => v.url));
 
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  /** A recording of the admin's own is heard as it was said. */
+  const asSaid = useRef(false);
+  // Also the voice that is playing. The device's own changes the next time it is played.
+  useEffect(() => {
+    if (player.current) playAt(player.current, asSaid.current ? 1 : speed);
+  }, [speed]);
 
   // "Make all" goes away once it has done its work: whoever pressed it is left on the words below it.
   const pressedAll = useRef(false);
@@ -159,12 +170,14 @@ function Voices({ story, voices: theirs, more, own, passage, usd, opening, draft
     over(id);
     say(id, "This voice didn't play. Reload the page and try again.", true);
   };
-  const play = (id: string, url: string | null) => {
+  const play = (id: string, url: string | null, plain = false) => {
     const el = player.current;
     if (!el || !url) return;
     stop();
     say(id, "");
     loaded.current = id;
+    asSaid.current = plain;
+    playAt(el, plain ? 1 : speed);
     el.src = url;
     setPlaying(id);
     // Stopped, or another one started, before this one began: not a problem.
@@ -190,7 +203,7 @@ function Voices({ story, voices: theirs, more, own, passage, usd, opening, draft
   const playDevice = () => {
     stop();
     const u = new SpeechSynthesisUtterance(passage.join(" "));
-    u.rate = 0.9;
+    u.rate = deviceRate(speed);
     u.onend = u.onerror = () => over(DEVICE);
     setPlaying(DEVICE);
     window.speechSynthesis.speak(u);
@@ -209,7 +222,7 @@ function Voices({ story, voices: theirs, more, own, passage, usd, opening, draft
   /** For a recording just made in YourVoice. */
   const playRecording = (id: string, what: string, url: string) => (
     <>
-      {button(id, what, () => play(id, url))}
+      {button(id, what, () => play(id, url, true))}
       {problems[id]?.text && <span className="body-s">It didn&apos;t play. Record it again.</span>}
     </>
   );

@@ -110,7 +110,7 @@ describe("the published sample books", () => {
     const ask = (story: string) => wholeBook(new Request("http://localhost/"), { params: Promise.resolve({ story }) });
     const ok = await ask("lumas-glow");
     expect([ok.status, ok.headers.get("cache-control")]).toEqual([200, "no-store"]);
-    expect(await ok.json()).toEqual({ book: { title: "The lumas-glow book", pages: [] }, madeUp: "a made-up child" });
+    expect(await ok.json()).toEqual({ book: { title: "The lumas-glow book", pages: [], voiceSpeed: 1 }, madeUp: "a made-up child" });
     for (const story of ["before-the-tide", "no-such-story", "../../package"]) expect((await ask(story)).status, story).toBe(404);
   });
 

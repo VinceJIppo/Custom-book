@@ -76,6 +76,7 @@ each read 117 words in 50 to 59 seconds of sound and took 12 to 15 seconds to ma
 - **Where they are used:** "Friendly" (Achird) reads every published sample book (`lib/samples/reading.ts`), and
   `/admin/voices` lets admins hear any of Google's 30 ready-made voices. Customers' own books are read by their phone or computer, and nothing in
   them is sent for a voice.
+- **Reading speed:** chosen on `/admin/voices` for every book at once (`lib/books/readingSpeed.ts`). Recordings are played faster, never made again.
 - **Request:** the same Interactions endpoint (v1beta only), model `gemini-3.8-flash-tts`. The words, the style
   ("warm and gentle, speaking slowly") and the voice go in separate fields, and `store: false` is always sent.
 - **What is sent:** only published sample books' words, whose people are made up, and the recordings an admin makes (below).
