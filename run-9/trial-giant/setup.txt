@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "trial-giant.db" at "file:./.data/trial-giant.db"
+
+SQLite database trial-giant.db created at file:./.data/trial-giant.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 241ms
+
+Seeded user parent@storystar.local and 29 built-in themes.

@@ -1,0 +1,10 @@
+[info] Job sample.make smp_d7ec537dc4297346_0 done in 63ms
+[info] Job character.bible cmycn9lkd000a5afa1da0f9ia done in 14ms
+[info] Job sample.make smp_d7ec537dc4297346_1 done in 49ms
+[info] Job character.bible cmycn9ln4000c5afaxdbshg6e done in 12ms
+[info] Job sample.make smp_d7ec537dc4297346_2 done in 1497ms
+[info] Job book.outline cmycn9mum000j5afayl9hvgcs done in 16ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmycn9mul000h5afa5zguu3nw","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Long Way Home {"storyId":"long-way-home"}
+[info] Job book.pages cmycn9mvy000m5afaqqjvcdue done in 14489ms
+long-way-home: words done, 24 pages, $0.037, 17s
