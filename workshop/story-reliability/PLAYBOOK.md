@@ -85,7 +85,12 @@ Two limits for customers' books: making a book may cost at most $0.50 more than 
 
 Git ignores `out/`, `story-lab/` and `.data/`, so put small copies of what was paid for on `claude/story-results` at once, in `paint-<number>/`. Push there only when no GitHub run is going.
 
-Before the paid runs, teach `story-e2e` three things, free with the stand-ins. First, `--first-pages`: the cover and pages 1 and 2 made first, as before buying, then the book built around them (`lib/books/preview.ts`). Second, a hidden story. Third, cheaper painting: today `--paint` draws every place, change of clothes and made-up character in the book even for two pages, and each new try pays for them and the people again. Make it draw only what the chosen pages show, and add `--keep <folder>`, so a later try copies the drawings of the earlier one unless the fix changed them. Use `--first-pages` for the whole book and for second tries, because that is what most parents get.
+`story-e2e` can also do this (its first lines explain every option):
+
+- `--first-pages`: the cover and pages 1 and 2 are made first, as before buying, then the book around them. Use it for the whole book and for second tries, because that is what most parents get. With `--paint` the saved result must have been made with it too, and pages 0 to 2 are then painted the way they are before buying.
+- A hidden story works like any other, while parents and the sample list still cannot see it. `--people <json file>` takes another made-up family, in the shape of an entry of `lib/samples/people.ts`.
+- `--paint` draws only what the chosen pages show. `--pages 0` is the cover. Each picture's full prompt is in `result.json` under `paintings`.
+- `--keep <folder>`: uses the drawings in an earlier run's `--out` folder again for $0, unless what is asked for changed. What each drawing is stands in `drawings.json` there.
 
 `tools/shards.sh` runs the whole test suite in four copies, about 6 minutes. `tools/car-pages.ts` only shows how the car's fixed picture was made. It sends no drawings of the people, so never judge a page with it.
 
