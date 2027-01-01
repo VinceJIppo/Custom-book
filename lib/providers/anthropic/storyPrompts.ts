@@ -13,7 +13,7 @@ import { getConfig } from "../../config";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
 import { approvedWords, talksToTheStar, whoIsInTheCar, type BookWords } from "../../books/approvedWords";
-import { carPlanRule } from "../../books/car";
+import { carPlanRule, mentionsCar } from "../../books/car";
 import { fixedPlaces, pageByPage } from "../../books/fixedPictures";
 import { callThemFor, coStarCall, coStarNames, coStarsOf, grownUpCall, heroCallName, namesReminder, namingRule, realPeopleForEditor, realPeopleInGuide, starsOf } from "../../books/familyNames";
 
@@ -409,7 +409,7 @@ function carSceneRule(ctx: StoryContext): string {
   const cast = ctx.cast ?? [];
   // Behind the driver: the hero, every other child, and the grown-up beside them when someone else drives.
   const riders = 1 + cast.filter((m) => m.kind === "child").length + (whoIsInTheCar(cast).driver ? 1 : 0);
-  return carPlanRule(newbornNames(ctx), riders);
+  return carPlanRule(newbornNames(ctx), riders, fixedPlaces(ctx).filter((f) => mentionsCar(f.name)));
 }
 
 /** The picture-plan rule for every newborn baby in the book (the hero and any baby in the cast), or "". */

@@ -113,6 +113,9 @@ const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows
 /** The babies in a picture: the hero, and any baby in the cast. */
 const babiesIn = (req: { childName: string; cast?: Array<{ name: string; newborn?: boolean }> }) => [req.childName, ...(req.cast ?? []).filter((c) => c.newborn).map((c) => c.name)];
 
+/** The place picture this page copies exactly, which may be one of the car (theme.fixedPictures). */
+const carCopied = (req: IllustrationRequest) => (req.set?.plate?.same ? req.set.place?.name : undefined);
+
 /** True when this page has plan lines (lib/books/state.ts). Pages without them keep today's prompt word for word. */
 const hasPlan = (req: IllustrationRequest) => !!req.scene.plan?.lines.length;
 
@@ -309,7 +312,7 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     `Setting: ${req.scene.setting}.`,
     `Mood: ${req.scene.mood}. Camera: ${req.scene.framing}.`,
     // After the scene, so it wins over a plan that still sees the car from the side.
-    req.heroRides && showsTheCar(req.scene) ? carPaintRule(babiesIn(req), req.scene) : "",
+    req.heroRides && (showsTheCar(req.scene) || mentionsCar(carCopied(req) ?? "")) ? carPaintRule(babiesIn(req), req.scene, carCopied(req)) : "",
     // What the story's maker says goes wrong on this page (starter.hardPages).
     req.ask?.length ? `The hard part of this picture. Someone who has only the picture will be asked ${req.ask.length === 1 ? "this, and the answer" : "these, and every answer"} must be a clear yes, with nothing that decides it hidden or outside the picture: ${req.ask.join(" ")}` : "",
     req.palette.length ? `Color palette leaning on ${req.palette.join(", ")}.` : "",

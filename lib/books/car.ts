@@ -9,8 +9,13 @@ import { placeId } from "./state";
  * Those two come from 17 test pictures (2027-01-01). From outside, the painter turned the baby's seat the wrong
  * way round in 6 of 9 (straight from the side every time, even told left and right outright). From inside and
  * through an open back door it was right in 6 of 8. Words alone are not enough: with a picture of the empty back
- * seat to copy it was right in 6 of 6 (workshop/story-reliability/evidence), which this does not do yet.
+ * seat to copy it was right in 6 of 6 (workshop/story-reliability/evidence). So a story can ship those pictures
+ * (theme.fixedPictures): only they are places, and any other car a plan lists as one is still taken out.
  */
+
+/** The places that ship with a story (lib/books/fixedPictures.ts): the car may be one of these. */
+type Shipped = ReadonlyArray<{ id: string }>;
+const isShipped = (fixed: Shipped, p: { id: string }) => fixed.some((f) => f.id === p.id);
 
 /** How the picture check starts a car mistake. */
 const CAR_MISTAKE = "The car:";
@@ -21,12 +26,14 @@ export function showsTheCar(scene: Pick<Scene, "action" | "setting" | "framing" 
 }
 export const mentionsCar = (text: string): boolean => /\b(?:cars?|back ?seats?|wind(?:screen|shield)|steering wheel|dashboard)\b/i.test(text);
 
-/** The picture planner's rule for the car. riders: everyone behind the driver, the baby too. */
-export function carPlanRule(names: string[], riders: number): string {
+/** The picture planner's rule for the car. riders: everyone behind the driver, the baby too. fixed: the pictures of the car that ship with the story. */
+export function carPlanRule(names: string[], riders: number, fixed: Shipped = []): string {
   const baby = names.length === 1 ? names[0] : "each baby";
   const seat = names.length === 1 ? "the baby's car seat" : "each baby's car seat";
   return [
-    `THE CAR: it is a thing, not a place. Never list it, its inside or its back seat in places, and never make it the platePlace; the rules about a place's viewpoint and about seeing it from the side are not for it. List it in props as "car", with its outside shape and color and its seats' color in look. A scene inside it has place "".`,
+    fixed.length
+      ? `THE CAR: it is painted already (see PLACES THAT ARE PAINTED ALREADY: ${fixed.map((f) => JSON.stringify(f.id)).join(", ")}). A picture on the pages named there has that place id, its framing is the one of the two views below that its description is seen from, and everyone sits where that picture has room for them, the baby in the car seat that is already there. Apart from those, the car is a thing, not a place: never list it, its inside or its back seat in places, and never make it the platePlace. List it in props as "car", with its outside shape and color and its seats' color in look, the same as in the descriptions. Any other scene inside it has place "".`
+      : `THE CAR: it is a thing, not a place. Never list it, its inside or its back seat in places, and never make it the platePlace; the rules about a place's viewpoint and about seeing it from the side are not for it. List it in props as "car", with its outside shape and color and its seats' color in look. A scene inside it has place "".`,
     `It is one ordinary small family car: the driver in front, and one back seat behind the driver with ${seat} on it. A grown-up who rides in the back sits on that same back seat, right next to ${seat}, never in a row of their own and never between the baby and the front seats.${riders > 3 ? " Older children who do not fit on it sit in one more row behind it." : " There is no third row."}`,
     `While ${baby} is in the car, its picture takes exactly one of these two views. Write it in the scene's framing in these words:`,
     `(1) "from the rear window, looking forward", on nearly every car page: we are inside the car at its back window. ${capitalize(seat)} is nearest, with ${baby} lying back and facing us, the grown-up right beside it on the same back seat, and past them the backs of the two front seats, the driver and the big windscreen. Whatever else the page is about shows through the windscreen and the side windows: a bus, someone on a bicycle or a duck on the sidewalk up ahead, the whole town below a hill, the front of their home. The camera may come closer for a small moment or sit a little to one side. A driver who has pulled over and parked may turn round to them. When the page's words have the one who drives climb in the back, plan the front seats empty.`,
@@ -48,13 +55,13 @@ function viewLine(scene: CarScene, baby: string): string {
   return `Whatever the camera line says, we are inside the car at its rear window, looking forward, and we never see the car from outside. Nearest us, ${baby} lies back in the baby's car seat and faces us, feet toward us. Past the car seat are the backs of the two front seats. Whoever is driving sits in one of them and looks away from us at the road, unless the scene says they turn round; when the one who drives has climbed in the back, both front seats are empty. Whatever the scene puts outside the car is seen ahead of us through the big windscreen or through the side windows.`;
 }
 
-/** The painter's rule, on pages that show the car. */
-export function carPaintRule(names: string[], scene?: CarScene): string {
+/** The painter's rule, on pages that show the car. copied: the name of the car picture the page copies, which decides the view. */
+export function carPaintRule(names: string[], scene?: CarScene, copied?: string): string {
   const baby = names.length === 1 ? names[0] : "each baby";
   return [
     `The car in this picture is one whole, ordinary small car. Never draw it cut open, sliced, see-through or like a doll's house, and never leave out its side, a door, the roof, the hood, the windscreen or a wheel to show who is inside. Seen from inside, we look out through its windows.`,
     `${capitalize(baby)}'s car seat is strapped to the back seat and faces BACKWARD, away from the driver and the steering wheel: ${baby}'s head is at the end nearest the front of the car, ${baby}'s feet point to the rear window, and ${baby} never looks the way the car drives. So when the front of the car points right in the picture, the baby's head is on the right and the feet are on the left; when it points left, the other way round; and seen from the rear window looking forward, the baby faces us.`,
-    scene ? viewLine(scene, baby) : "",
+    scene ? viewLine(copied && mentionsCar(copied) ? { ...scene, framing: copied } : scene, baby) : "",
     `The baby is a few days old and lies well back in the seat, nearly flat, head resting.`,
     `A grown-up riding in the back sits on that same back seat, right next to the baby's car seat, close enough to lean over the baby. There is never a seat or a person between the baby's car seat and the front seats.`,
     `Everyone in this picture is in their seat inside the car unless the scene says they are standing outside it, and the baby is never alone in the car.`,
@@ -88,8 +95,8 @@ const FROM_INSIDE = /\brear window\b|\blooking forward\b|\b(?:from )?inside\b|\b
 const FROM_OUTSIDE = /\bcar\b[^.;]*\bfrom (?:the )?(?:outside|(?:its |the |one )?side|behind)\b|\b(?:outside|side view|exterior)\b[^.;]*\bcar\b/i;
 
 /** Car mistakes in a picture plan that are worth its one more try. */
-export function carProblems(a: { pages: Array<{ pageNumber: number; scene: Scene }>; set?: SetSheet }): string[] {
-  const places = (a.set?.places ?? []).filter(isCar).map((p) => `"${p.name}" is the car, which is never a place: take it out of places, give its scenes place "" and one of the car's two views in framing, and list the car in props.`);
+export function carProblems(a: { pages: Array<{ pageNumber: number; scene: Scene }>; set?: SetSheet }, fixed: Shipped = []): string[] {
+  const places = (a.set?.places ?? []).filter((p) => isCar(p) && !isShipped(fixed, p)).map((p) => `"${p.name}" is the car, which is never a place: take it out of places, give its scenes place "" and one of the car's two views in framing, and list the car in props.`);
   const isCut = ({ scene }: { scene: Scene }) => showsTheCar(scene) && [scene.action, scene.setting, scene.framing, ...scene.mustShow].some(cutOpen);
   const cut = a.pages.filter(isCut).map((p) => `Page ${p.pageNumber} shows the car cut open. Use one of the car's two views, with the car whole.`);
   const outside = a.pages.filter((p) => !isCut(p) && FROM_OUTSIDE.test(p.scene.framing) && !FROM_INSIDE.test(p.scene.framing)).map((p) => `Page ${p.pageNumber} shows the car from outside. With the baby in it, use "from the rear window, looking forward", with what is outside seen through its windows.`);
@@ -103,11 +110,11 @@ function facingInTheCar(set: SetSheet): SetSheet {
 
 /**
  * Takes the car out of a plan's places when it is still listed there, so its side view is never copied from
- * page to page. Whoever was at one of its spots keeps that in words.
+ * page to page. Whoever was at one of its spots keeps that in words. A car that ships with the story stays.
  */
-export function carIsNoPlace<A extends { pages: Array<{ pageNumber: number; scene: Scene }>; coverScene: Scene; set?: SetSheet }>(art: A): A {
+export function carIsNoPlace<A extends { pages: Array<{ pageNumber: number; scene: Scene }>; coverScene: Scene; set?: SetSheet }>(art: A, fixed: Shipped = []): A {
   const set = art.set;
-  const cars = (set?.places ?? []).filter(isCar);
+  const cars = (set?.places ?? []).filter((p) => isCar(p) && !isShipped(fixed, p));
   if (!set) return art;
   if (!cars.length) return { ...art, set: facingInTheCar(set) };
   const said = new Map<string, string>();
