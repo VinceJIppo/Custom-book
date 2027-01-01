@@ -1,0 +1,2716 @@
+{
+  "story": "giant-who-flipped-the-board",
+  "until": "plans",
+  "ok": true,
+  "why": "plans done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Mei and the Giant Who Flipped the Board",
+  "costUsd": 1.1453,
+  "seconds": 522,
+  "outline": {
+    "title": "Mei and the Giant Who Flipped the Board",
+    "premise": "Mei climbs the big hill with a lucky blue acorn to play one fair game with a lonely giant who flips the board when he loses.",
+    "worldRule": "In Board Game Valley, a game is a race to Cloud Castle where you roll the dice and hop your piece along a winding path, and the first piece to the castle wins. Grumbold flips the board whenever he loses, so the neighbors stay away, and asking a grown-up to go instead does not work because the grown-ups have had their games flipped before and will not climb the hill again.",
+    "problem": "Grumbold the giant loves board games but flips the board whenever he loses, so nobody will play with him. His thumps make the neighbors shut their shutters, game pieces lie in the fields, and the whole valley has stopped playing.",
+    "goal": "Mei wants to play a whole game with Grumbold that ends without a flip, because games are no fun alone and she hopes the valley can play again.",
+    "attempts": [
+      {
+        "attempt": "Mei knocks on the neighbors' shutters and asks them to come up the hill with her to play Grumbold.",
+        "whyItFails": "The neighbors have had their games flipped before and are tired of chasing pieces across the fields, so they will not climb the hill again."
+      },
+      {
+        "attempt": "Mei plays Grumbold fairly in the first game, never letting him win on purpose, and she wins.",
+        "whyItFails": "Grumbold cannot bear to lose, so he flips the board in a thump, and winning alone does not change how he acts."
+      }
+    ],
+    "turningPoint": "In the second game Grumbold wins and Mei nearly flips the board herself. She remembers saying 'Good game!' on her porch at home, lets go of the board and says it to him.",
+    "resolution": "Mei says 'Good game' and Grumbold says it back, the first time anyone has said it to him. She admits she nearly flipped it too, they laugh, and the valley later climbs the hill to play, where nobody flips a thing.",
+    "kidSummary": [
+      "Mei loves playing board games on her porch with Kai, even when she loses.",
+      "But one day a giant thump shakes the valley, because Grumbold flips the board whenever he loses, so the neighbors shut their shutters and nobody plays.",
+      "Mei wants to play a fair game with Grumbold because games are no fun alone.",
+      "She tries asking the neighbors to come along, but they will not because they remember all the flipped boards.",
+      "So Mei and Kai climb the hill and Mei tries beating Grumbold fairly, but he flips the board because he cannot bear to lose.",
+      "Mei fishes her acorn out of his soup and asks 'Again?', so they play again and this time Grumbold wins.",
+      "Mei nearly flips the board, but she remembers 'Good game' from home, so she lets go and says it.",
+      "Grumbold says it back, and the next day the whole valley climbs the hill to play."
+    ],
+    "lessonShown": "Mei loses the second game, feels her hands tighten on the board, and chooses to let go, shake the giant's huge finger and say 'Good game' instead of flipping it.",
+    "setups": [
+      {
+        "item": "Mei's lucky blue acorn game piece",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 13
+      },
+      {
+        "item": "Mei says 'Good game!' and laughs 'Again!' after losing on the porch",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 16
+      },
+      {
+        "item": "Grumbold loves board games but flips the board when he loses",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 12
+      },
+      {
+        "item": "Barrel-sized game pieces lying in the fields and the haystack at the bottom of the hill",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "Kai says 'Me too' and holds Mei's hand",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 8
+      },
+      {
+        "item": "Jam sandwiches packed by the grown-up's hands",
+        "setUpOnPage": 7,
+        "paysOffOnPage": 10
+      },
+      {
+        "item": "Grumbold's toe poking through a hole in his green sock",
+        "setUpOnPage": 9,
+        "paysOffOnPage": 17
+      },
+      {
+        "item": "Grumbold's soup bowl beside the board",
+        "setUpOnPage": 10,
+        "paysOffOnPage": 12
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "Mei wears her coral red cardigan, white collared shirt, navy pleated skirt, gray socks and red shoes, with no glasses, on every page.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "Kai wears his sky blue striped T-shirt, denim dungarees and white sneakers on every page.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "The grown-up's face is never shown, only hands on pages 2 and 7 and a small far-away figure waving on pages 8 and 19.",
+        "fromPage": 2,
+        "toPage": 19
+      },
+      {
+        "fact": "The lucky blue acorn is a small game piece kept in Mei's cardigan pocket from page 7 until she plays with it on page 10.",
+        "fromPage": 7,
+        "toPage": 12
+      },
+      {
+        "fact": "The valley has red roofs, porches and shutters, and barrel-sized game pieces lie in the fields from page 4 until the sled ride.",
+        "fromPage": 4,
+        "toPage": 18
+      },
+      {
+        "fact": "Every shutter in the valley is shut after the thump on page 4 until the next morning on page 20.",
+        "fromPage": 4,
+        "toPage": 19
+      },
+      {
+        "fact": "Grumbold's board is as big as a barn door, his dice is the size of a loaf of bread, and his piece is a red wooden boot as big as a bucket.",
+        "fromPage": 10,
+        "toPage": 17
+      },
+      {
+        "fact": "The light is warm gold sunset on the sled ride and the walk home.",
+        "fromPage": 18,
+        "toPage": 19
+      }
+    ],
+    "characters": [
+      {
+        "name": "Mei",
+        "species": "a small human girl, the hero",
+        "look": "Light skin, dark brown eyes, straight black bob with a short fringe, no glasses. Coral red cardigan over a white collared shirt, navy pleated skirt, gray socks, red shoes. Small next to everything in the giant's house."
+      },
+      {
+        "name": "Kai",
+        "species": "a small human boy, Mei's little brother, smaller than Mei",
+        "look": "Light skin, dark brown eyes, short tousled black hair, no glasses. Sky blue striped T-shirt, denim dungarees, white sneakers."
+      },
+      {
+        "name": "Grumbold",
+        "species": "an enormous round giant about three times Mei's height",
+        "look": "Bald on top with a fringe of bright orange hair, a big bushy orange beard, a patched green waistcoat, brown trousers and big green socks, one with a hole at the big toe. Never grumpy except when he loses, never cruel."
+      },
+      {
+        "name": "The grown-up",
+        "species": "a grown-up person whose face is never shown",
+        "look": "Only hands are seen up close, and a small far-away figure waves from the bottom of the hill. Never named."
+      }
+    ],
+    "endingEcho": "The story began with Mei losing a game on the porch and saying 'Good game!' with a laugh. It ends with a game on the hill where Grumbold saves her a seat, whoever loses says 'Good game', and nobody flips a thing.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Everyday world",
+        "summary": "In Board Game Valley, everybody loves board games. Little villages with red roofs and open shutters sit among green fields and haystacks. On their sunny porch Mei sets up her favorite race to Cloud Castle with her lucky blue acorn as her piece, while her little brother Kai squeezes in beside her.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Mei",
+          "Kai"
+        ],
+        "visualState": "Bright sunny afternoon, a green valley of red-roofed villages, open shutters and a haystack in a field. Mei on her porch holds a small blue acorn beside a little game board, and Kai in his sky blue striped T-shirt and dungarees sits close beside her."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "Losing with a laugh",
+        "summary": "Mei plays the little Cloud Castle race with Kai and the grown-up, whose hands move the pieces. Kai's piece reaches the castle first. Mei says 'Good game!' and laughs 'Again!', and they play another round.",
+        "causeFromPrevious": "Mei is ready to play, so the porch game begins, and Kai gets to the castle first.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "The grown-up"
+        ],
+        "visualState": "Porch, sunny afternoon. A small board with the blue acorn behind and Kai's piece at the castle. Kai grins and cheers, Mei smiles and laughs. Only the grown-up's hands are visible, and all the shutters beyond are open."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "The giant on the hill",
+        "summary": "Above the valley rises one long, steep hill, and on top lives Grumbold, a giant who loves board games. But when he loses, he flips the board, so nobody will play with him anymore. Mei looks up at his window and wonders if he is lonely.",
+        "causeFromPrevious": "Mei and Kai laugh over the game, and Mei looks up at the hill where the giant lives.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "Grumbold"
+        ],
+        "visualState": "Porch in sunshine. In the distance a steep hill with a stone house at the top whose door is as tall as a tree, and Grumbold, small and far away, sitting by the window with his chin on his hand. Mei and Kai look up at him from the porch."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "One day, a thump",
+        "summary": "One day a great thump shakes the porch and the pieces jump off the board. Up on the hill Grumbold has lost and flipped a board again. Barrel-sized game pieces roll into the fields, and every neighbor closes a shutter, one after another.",
+        "causeFromPrevious": "Grumbold loses a game on the hill and flips the board, and the thump rolls down into the valley.",
+        "characters": [
+          "Mei",
+          "Kai"
+        ],
+        "visualState": "Late afternoon. Mei and Kai startled on the porch, small pieces scattered. Giant game pieces the size of barrels lie in the fields. Every shutter in the valley is shut, and pieces fly away from the hill but land in empty grass, never on anyone."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "No fun alone, and a decision",
+        "summary": "That evening Mei tries to play alone, but a game is no fun alone. The grown-up's hands tidy the pieces and say the grown-ups will not climb that hill again after all the flipped boards. Mei looks at the one glowing window and says, 'Then I'll go and play him one fair game.' Kai says, 'Me too.'",
+        "causeFromPrevious": "Because the thump has shut every shutter, Mei has nobody to play with, and the grown-ups will not go, so she decides to go herself.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "The grown-up"
+        ],
+        "visualState": "Early evening porch, shutters shut in the houses beyond. Mei with the little board and the blue acorn, standing up and looking at the hill where one window glows. Kai beside her holds up a hand. Only the grown-up's hands are seen, putting pieces in a box."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "First try: asking the neighbors",
+        "summary": "In the morning Mei wants more players for Grumbold's game, so she knocks on the neighbors' shutters and asks them to come too. A voice inside says, 'Not me, he will flip it!' Another shutter stays shut. Kai holds her hand and waits.",
+        "causeFromPrevious": "Mei has decided to go, and a big game is better with company, so she asks the neighbors first, but they remember all the flipped boards.",
+        "characters": [
+          "Mei",
+          "Kai"
+        ],
+        "visualState": "Morning. Mei knocks on a shut shutter of a red-roofed house while Kai stands beside her holding her hand. No neighbor is seen, only closed shutters and barrel-sized game pieces in the fields."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "Packing up to go",
+        "summary": "Nobody will come, so Mei says she will go just the same. The grown-up's hands pack jam sandwiches into a basket. Mei tucks her lucky blue acorn into her cardigan pocket, and Kai takes her hand again.",
+        "causeFromPrevious": "Because the neighbors will not help, Mei keeps her promise to herself and gets ready for the climb with Kai.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "The grown-up"
+        ],
+        "visualState": "Kitchen or porch, morning. Only the grown-up's hands are seen, closing a basket of jam sandwiches. Mei pats her cardigan pocket with the blue acorn inside. Kai reaches for her hand."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "The long climb",
+        "summary": "The hill is long and steep, and Mei's legs feel wobbly. Kai holds her hand and says 'Me too' with every step. At the bottom the grown-up waves from far away.",
+        "causeFromPrevious": "With the basket packed, Mei and Kai start the climb.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "The grown-up"
+        ],
+        "visualState": "A winding path up a green hill. Mei and Kai hold hands and carry a basket. Far below, a tiny grown-up figure waves, with no face seen. Barrel-sized game pieces dot the fields below."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "The door as tall as a tree",
+        "summary": "At the top stands a stone house whose door is as tall as a tree. Mei knocks and the door opens, but all they see is a big toe wiggling through a hole in a green sock, and then Grumbold bends down.",
+        "causeFromPrevious": "The climb ends at the top of the hill, so Mei knocks on the great door.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "Grumbold"
+        ],
+        "visualState": "Stone house at the top of the hill, a giant door open. Grumbold, huge and round with an orange beard and a green sock with a hole, peers down at the two small children in front of him."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "A glad giant and the rules",
+        "summary": "Grumbold's face lights up: 'You came to play?' He sets his barn-door board next to his soup bowl and explains the race, where puddles send you back, bounce clouds send you ahead, and the first to Cloud Castle wins. Kai offers him half a jam sandwich.",
+        "causeFromPrevious": "Mei says she came to play, so Grumbold happily sets out the board.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "Grumbold"
+        ],
+        "visualState": "Inside the giant's house. A game board as big as a barn door lies on the floor with a winding path to Cloud Castle. A steaming soup bowl sits beside it, with a loaf-sized dice and a red wooden boot piece. Grumbold is smiling."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "Game one, move by move",
+        "summary": "Mei rolls the huge dice with both arms and her acorn hops ahead. She lands on a bounce cloud and leaps three squares, while Grumbold lands on a puddle and goes back two.",
+        "causeFromPrevious": "Because the rules are clear and Mei plays fair, the first game begins, and she takes the lead.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "Grumbold"
+        ],
+        "visualState": "On the giant board, the tiny blue acorn near Cloud Castle and Grumbold's big red boot behind. Mei holds the dice with both arms while Kai watches. Grumbold's eyebrows are up."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "Second try fails: the flip",
+        "summary": "Mei plays fairly and does not let Grumbold win, and her acorn reaches Cloud Castle first. Grumbold's face goes red, he flips the board with a great thump, and the pieces fly out the window while the acorn plops into his soup.",
+        "causeFromPrevious": "Mei rolls the last number she needs and wins, and Grumbold cannot bear losing.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "Grumbold"
+        ],
+        "visualState": "The board in mid-air, pieces flying toward the open window and out to the empty grass. The blue acorn is in the air above the soup bowl, then plops in. Grumbold's face is red and Mei and Kai look surprised but safe."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "Hanging his head, then Again?",
+        "summary": "Grumbold hangs his head, sure that the children will leave. Mei fishes the acorn out of the soup, wipes it on her cardigan and says, 'Again?' Grumbold nods, surprised that anyone stayed.",
+        "causeFromPrevious": "Because Grumbold has flipped the board and feels sorry, he looks down, but Mei stays and keeps playing.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "Grumbold"
+        ],
+        "visualState": "Grumbold sits with his head bowed and a big sigh. Mei reaches into the soup bowl for the blue acorn, soup dripping from it. Kai pats the giant's big toe. The board lies upside down."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Game two, move by move",
+        "summary": "They set the board right and start again, and this time Mei's acorn lands on a puddle and goes back two squares. Grumbold rolls a great big six and rushes ahead, and Mei keeps playing fair.",
+        "causeFromPrevious": "Because Grumbold nodded to Again?, the second game begins, and luck swings to him.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "Grumbold"
+        ],
+        "visualState": "The board is upright again. The blue acorn sits on a puddle square, far behind Grumbold's red boot, which is nearing Cloud Castle. Grumbold is smiling, Mei frowning a little."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "The big moment",
+        "summary": "Grumbold rolls the exact number and wins. Mei feels her cheeks go hot and her hands grip the edge of the board. She nearly flips it, but she remembers the porch at home.",
+        "causeFromPrevious": "Because Grumbold wins the second game, Mei faces how it feels to lose.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "Grumbold"
+        ],
+        "visualState": "Grumbold's red boot on Cloud Castle. Mei grips the board edge with both hands, her knuckles tight, as it starts to tip. Kai, sandwich in hand, watches quietly. Grumbold looks up."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "Letting go",
+        "summary": "Mei remembers saying 'Good game!' with a laugh on her porch, and she lets go of the board. She reaches up and shakes Grumbold's huge finger. 'Good game, Grumbold,' she says.",
+        "causeFromPrevious": "Because she remembers how the porch felt, Mei chooses to let go instead of flipping.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "Grumbold"
+        ],
+        "visualState": "The board sits flat on the floor. Mei stands and shakes one of Grumbold's huge fingers with both hands. Grumbold's mouth is open in surprise."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "Good game said back",
+        "summary": "Nobody has ever said 'Good game' to Grumbold, and his eyes go shiny. He says it back, and Mei tells him, 'I nearly flipped it too.' Grumbold laughs so hard his holey toe wiggles.",
+        "causeFromPrevious": "Mei says 'Good game', so Grumbold is moved to say it back, and her honest words give them something in common.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "Grumbold"
+        ],
+        "visualState": "Grumbold laughing with his big hand on his tummy, and his toe wiggling through the hole in his green sock. Mei and Kai laugh too, and the board is still flat on the floor."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "Sunset sleds",
+        "summary": "At sunset Grumbold slides barrel-sized game pieces down the hill like sleds. Mei and Kai ride one down and land softly in a haystack, and the grown-up waves from the bottom.",
+        "causeFromPrevious": "Because the friends are happy and it is time to go home, Grumbold offers a quick ride down.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "Grumbold",
+          "The grown-up"
+        ],
+        "visualState": "Warm gold sunset. Mei and Kai sit on a barrel-sized game piece sliding down the green hill toward a haystack. Grumbold waves from the top, and a far-away grown-up waves below."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "Telling the valley",
+        "summary": "In the village Mei and Kai knock on every shutter and tell everyone, 'The giant said Good game!' The neighbors peek out, and the shutters begin to open.",
+        "causeFromPrevious": "Because Mei and Kai have something great to share, they go door to door when they get home.",
+        "characters": [
+          "Mei",
+          "Kai"
+        ],
+        "visualState": "Golden sunset in the village. Mei and Kai call up to the shutters. One or two shutters are just starting to open, and barrel-sized pieces lie in the fields."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "A seat on the hill",
+        "summary": "The next day the whole valley climbs the hill to play. Grumbold has saved Mei a seat, and whoever loses says 'Good game'. Nobody flipped a thing.",
+        "causeFromPrevious": "Because the neighbors heard the news, every shutter opens and the valley climbs the hill.",
+        "characters": [
+          "Mei",
+          "Kai",
+          "Grumbold"
+        ],
+        "visualState": "Sunny morning outside the giant's stone house. Many villagers sit around the big board with Grumbold. A seat beside him is saved for Mei, who holds her blue acorn. Kai sits beside her, and every shutter below is open."
+      }
+    ],
+    "setup": {
+      "homeWorld": "Board Game Valley, a green valley of tiny red-roofed villages with porches and open shutters, where everybody loves board games. Mei and her little brother Kai play on their porch every sunny afternoon, with a grown-up's hands moving the pieces.",
+      "heroWant": "Mei loves playing board games on the porch with Kai, win or lose, and her favorite piece is her lucky blue acorn. She wants someone to play with.",
+      "innerNeed": "Sportsmanship: to stay kind and keep playing when she loses, and to let go of the board instead of flipping it.",
+      "incitingIncident": "One late afternoon a great thump shakes the porch and the pieces jump off the board. Up on the hill, Grumbold the giant has lost a game and flipped his board again. Barrel-sized game pieces tumble into the fields and every neighbor shuts a shutter, so the whole valley stops playing.",
+      "whyItMatters": "Mei loves games, and with every shutter shut nobody will play with her. When she tries a game alone it is no fun. She thinks of Grumbold alone on his hill, who loves games too, and a game is meant for two.",
+      "whyTheHero": "The grown-ups have had their games flipped before and are tired of chasing pieces across the fields, so they will not climb the hill again. Mei is the one who still wants to play, and she has her lucky blue acorn and Kai beside her.",
+      "decision": "On the evening porch Mei says, 'I'll go up and play him one fair game.' Kai hops up and says, 'Me too.'",
+      "journeyStartsOnPage": 6,
+      "plants": [
+        "Mei's lucky blue acorn game piece on page 1, which is fished out of the soup on page 13",
+        "Mei says 'Good game!' and laughs 'Again!' after losing on the porch on page 2, which she remembers on page 16",
+        "Grumbold loves board games but flips the board when he loses, on page 3, which pays off on page 12 and page 20"
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "Everyday world",
+          "summary": "In Board Game Valley, everybody loves board games. Little villages with red roofs and open shutters sit among green fields and haystacks. On their sunny porch Mei sets up her favorite race to Cloud Castle with her lucky blue acorn as her piece, while her little brother Kai squeezes in beside her.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Mei",
+            "Kai"
+          ],
+          "visualState": "Bright sunny afternoon, a green valley of red-roofed villages, open shutters and a haystack in a field. Mei on her porch holds a small blue acorn beside a little game board, and Kai in his sky blue striped T-shirt and dungarees sits close beside her."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "Losing with a laugh",
+          "summary": "Mei plays the little Cloud Castle race with Kai and the grown-up, whose hands move the pieces. Kai's piece reaches the castle first. Mei says 'Good game!' and laughs 'Again!', and they play another round.",
+          "causeFromPrevious": "Mei is ready to play, so the porch game begins, and Kai gets to the castle first.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "The grown-up"
+          ],
+          "visualState": "Porch, sunny afternoon. A small board with the blue acorn behind and Kai's piece at the castle. Kai grins and cheers, Mei smiles and laughs. Only the grown-up's hands are visible, and all the shutters beyond are open."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The giant on the hill",
+          "summary": "Above the valley rises one long, steep hill, and on top lives Grumbold, a giant who loves board games. But when he loses, he flips the board, so nobody will play with him anymore. Mei looks up at his window and wonders if he is lonely.",
+          "causeFromPrevious": "Mei and Kai laugh over the game, and Mei looks up at the hill where the giant lives.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold"
+          ],
+          "visualState": "Porch in sunshine. In the distance a steep hill with a stone house at the top whose door is as tall as a tree, and Grumbold, small and far away, sitting by the window with his chin on his hand. Mei and Kai look up at him from the porch."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "One day, a thump",
+          "summary": "One day a great thump shakes the porch and the pieces jump off the board. Up on the hill Grumbold has lost and flipped a board again. Barrel-sized game pieces roll into the fields, and every neighbor closes a shutter, one after another.",
+          "causeFromPrevious": "Grumbold loses a game on the hill and flips the board, and the thump rolls down into the valley.",
+          "characters": [
+            "Mei",
+            "Kai"
+          ],
+          "visualState": "Late afternoon. Mei and Kai startled on the porch, small pieces scattered. Giant game pieces the size of barrels lie in the fields. Every shutter in the valley is shut, and pieces fly away from the hill but land in empty grass, never on anyone."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "No fun alone, and a decision",
+          "summary": "That evening Mei tries to play alone, but a game is no fun alone. The grown-up's hands tidy the pieces and say the grown-ups will not climb that hill again after all the flipped boards. Mei looks at the one glowing window and says, 'Then I'll go and play him one fair game.' Kai says, 'Me too.'",
+          "causeFromPrevious": "Because the thump has shut every shutter, Mei has nobody to play with, and the grown-ups will not go, so she decides to go herself.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "The grown-up"
+          ],
+          "visualState": "Early evening porch, shutters shut in the houses beyond. Mei with the little board and the blue acorn, standing up and looking at the hill where one window glows. Kai beside her holds up a hand. Only the grown-up's hands are seen, putting pieces in a box."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "Everyday world",
+          "summary": "In Board Game Valley, everybody loves board games. Little villages with red roofs and open shutters sit among green fields and haystacks. On their sunny porch Mei sets up her favorite race to Cloud Castle with her lucky blue acorn as her piece, while her little brother Kai squeezes in beside her.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Mei",
+            "Kai"
+          ],
+          "visualState": "Bright sunny afternoon, a green valley of red-roofed villages, open shutters and a haystack in a field. Mei on her porch holds a small blue acorn beside a little game board, and Kai in his sky blue striped T-shirt and dungarees sits close beside her."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "Losing with a laugh",
+          "summary": "Mei plays the little Cloud Castle race with Kai and the grown-up, whose hands move the pieces. Kai's piece reaches the castle first. Mei says 'Good game!' and laughs 'Again!', and they play another round.",
+          "causeFromPrevious": "Mei is ready to play, so the porch game begins, and Kai gets to the castle first.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "The grown-up"
+          ],
+          "visualState": "Porch, sunny afternoon. A small board with the blue acorn behind and Kai's piece at the castle. Kai grins and cheers, Mei smiles and laughs. Only the grown-up's hands are visible, and all the shutters beyond are open."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The giant on the hill",
+          "summary": "Above the valley rises one long, steep hill, and on top lives Grumbold, a giant who loves board games. But when he loses, he flips the board, so nobody will play with him anymore. Mei looks up at his window and wonders if he is lonely.",
+          "causeFromPrevious": "Mei and Kai laugh over the game, and Mei looks up at the hill where the giant lives.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold"
+          ],
+          "visualState": "Porch in sunshine. In the distance a steep hill with a stone house at the top whose door is as tall as a tree, and Grumbold, small and far away, sitting by the window with his chin on his hand. Mei and Kai look up at him from the porch."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "One day, a thump",
+          "summary": "One day a great thump shakes the porch and the pieces jump off the board. Up on the hill Grumbold has lost and flipped a board again. Barrel-sized game pieces roll into the fields, and every neighbor closes a shutter, one after another.",
+          "causeFromPrevious": "Grumbold loses a game on the hill and flips the board, and the thump rolls down into the valley.",
+          "characters": [
+            "Mei",
+            "Kai"
+          ],
+          "visualState": "Late afternoon. Mei and Kai startled on the porch, small pieces scattered. Giant game pieces the size of barrels lie in the fields. Every shutter in the valley is shut, and pieces fly away from the hill but land in empty grass, never on anyone."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "No fun alone, and a decision",
+          "summary": "That evening Mei tries to play alone, but a game is no fun alone. The grown-up's hands tidy the pieces and say the grown-ups will not climb that hill again after all the flipped boards. Mei looks at the one glowing window and says, 'Then I'll go and play him one fair game.' Kai says, 'Me too.'",
+          "causeFromPrevious": "Because the thump has shut every shutter, Mei has nobody to play with, and the grown-ups will not go, so she decides to go herself.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "The grown-up"
+          ],
+          "visualState": "Early evening porch, shutters shut in the houses beyond. Mei with the little board and the blue acorn, standing up and looking at the hill where one window glows. Kai beside her holds up a hand. Only the grown-up's hands are seen, putting pieces in a box."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "First try: asking the neighbors",
+          "summary": "In the morning Mei wants more players for Grumbold's game, so she knocks on the neighbors' shutters and asks them to come too. A voice inside says, 'Not me, he will flip it!' Another shutter stays shut. Kai holds her hand and waits.",
+          "causeFromPrevious": "Mei has decided to go, and a big game is better with company, so she asks the neighbors first, but they remember all the flipped boards.",
+          "characters": [
+            "Mei",
+            "Kai"
+          ],
+          "visualState": "Morning. Mei knocks on a shut shutter of a red-roofed house while Kai stands beside her holding her hand. No neighbor is seen, only closed shutters and barrel-sized game pieces in the fields."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "Packing up to go",
+          "summary": "Nobody will come, so Mei says she will go just the same. The grown-up's hands pack jam sandwiches into a basket. Mei tucks her lucky blue acorn into her cardigan pocket, and Kai takes her hand again.",
+          "causeFromPrevious": "Because the neighbors will not help, Mei keeps her promise to herself and gets ready for the climb with Kai.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "The grown-up"
+          ],
+          "visualState": "Kitchen or porch, morning. Only the grown-up's hands are seen, closing a basket of jam sandwiches. Mei pats her cardigan pocket with the blue acorn inside. Kai reaches for her hand."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "The long climb",
+          "summary": "The hill is long and steep, and Mei's legs feel wobbly. Kai holds her hand and says 'Me too' with every step. At the bottom the grown-up waves from far away.",
+          "causeFromPrevious": "With the basket packed, Mei and Kai start the climb.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "The grown-up"
+          ],
+          "visualState": "A winding path up a green hill. Mei and Kai hold hands and carry a basket. Far below, a tiny grown-up figure waves, with no face seen. Barrel-sized game pieces dot the fields below."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "The door as tall as a tree",
+          "summary": "At the top stands a stone house whose door is as tall as a tree. Mei knocks and the door opens, but all they see is a big toe wiggling through a hole in a green sock, and then Grumbold bends down.",
+          "causeFromPrevious": "The climb ends at the top of the hill, so Mei knocks on the great door.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold"
+          ],
+          "visualState": "Stone house at the top of the hill, a giant door open. Grumbold, huge and round with an orange beard and a green sock with a hole, peers down at the two small children in front of him."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "A glad giant and the rules",
+          "summary": "Grumbold's face lights up: 'You came to play?' He sets his barn-door board next to his soup bowl and explains the race, where puddles send you back, bounce clouds send you ahead, and the first to Cloud Castle wins. Kai offers him half a jam sandwich.",
+          "causeFromPrevious": "Mei says she came to play, so Grumbold happily sets out the board.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold"
+          ],
+          "visualState": "Inside the giant's house. A game board as big as a barn door lies on the floor with a winding path to Cloud Castle. A steaming soup bowl sits beside it, with a loaf-sized dice and a red wooden boot piece. Grumbold is smiling."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "Game one, move by move",
+          "summary": "Mei rolls the huge dice with both arms and her acorn hops ahead. She lands on a bounce cloud and leaps three squares, while Grumbold lands on a puddle and goes back two.",
+          "causeFromPrevious": "Because the rules are clear and Mei plays fair, the first game begins, and she takes the lead.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold"
+          ],
+          "visualState": "On the giant board, the tiny blue acorn near Cloud Castle and Grumbold's big red boot behind. Mei holds the dice with both arms while Kai watches. Grumbold's eyebrows are up."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "Second try fails: the flip",
+          "summary": "Mei plays fairly and does not let Grumbold win, and her acorn reaches Cloud Castle first. Grumbold's face goes red, he flips the board with a great thump, and the pieces fly out the window while the acorn plops into his soup.",
+          "causeFromPrevious": "Mei rolls the last number she needs and wins, and Grumbold cannot bear losing.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold"
+          ],
+          "visualState": "The board in mid-air, pieces flying toward the open window and out to the empty grass. The blue acorn is in the air above the soup bowl, then plops in. Grumbold's face is red and Mei and Kai look surprised but safe."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "Hanging his head, then Again?",
+          "summary": "Grumbold hangs his head, sure that the children will leave. Mei fishes the acorn out of the soup, wipes it on her cardigan and says, 'Again?' Grumbold nods, surprised that anyone stayed.",
+          "causeFromPrevious": "Because Grumbold has flipped the board and feels sorry, he looks down, but Mei stays and keeps playing.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold"
+          ],
+          "visualState": "Grumbold sits with his head bowed and a big sigh. Mei reaches into the soup bowl for the blue acorn, soup dripping from it. Kai pats the giant's big toe. The board lies upside down."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "Game two, move by move",
+          "summary": "They set the board right and start again, and this time Mei's acorn lands on a puddle and goes back two squares. Grumbold rolls a great big six and rushes ahead, and Mei keeps playing fair.",
+          "causeFromPrevious": "Because Grumbold nodded to Again?, the second game begins, and luck swings to him.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold"
+          ],
+          "visualState": "The board is upright again. The blue acorn sits on a puddle square, far behind Grumbold's red boot, which is nearing Cloud Castle. Grumbold is smiling, Mei frowning a little."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "The big moment",
+          "summary": "Grumbold rolls the exact number and wins. Mei feels her cheeks go hot and her hands grip the edge of the board. She nearly flips it, but she remembers the porch at home.",
+          "causeFromPrevious": "Because Grumbold wins the second game, Mei faces how it feels to lose.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold"
+          ],
+          "visualState": "Grumbold's red boot on Cloud Castle. Mei grips the board edge with both hands, her knuckles tight, as it starts to tip. Kai, sandwich in hand, watches quietly. Grumbold looks up."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "Letting go",
+          "summary": "Mei remembers saying 'Good game!' with a laugh on her porch, and she lets go of the board. She reaches up and shakes Grumbold's huge finger. 'Good game, Grumbold,' she says.",
+          "causeFromPrevious": "Because she remembers how the porch felt, Mei chooses to let go instead of flipping.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold"
+          ],
+          "visualState": "The board sits flat on the floor. Mei stands and shakes one of Grumbold's huge fingers with both hands. Grumbold's mouth is open in surprise."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "Good game said back",
+          "summary": "Nobody has ever said 'Good game' to Grumbold, and his eyes go shiny. He says it back, and Mei tells him, 'I nearly flipped it too.' Grumbold laughs so hard his holey toe wiggles.",
+          "causeFromPrevious": "Mei says 'Good game', so Grumbold is moved to say it back, and her honest words give them something in common.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold"
+          ],
+          "visualState": "Grumbold laughing with his big hand on his tummy, and his toe wiggling through the hole in his green sock. Mei and Kai laugh too, and the board is still flat on the floor."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "Sunset sleds",
+          "summary": "At sunset Grumbold slides barrel-sized game pieces down the hill like sleds. Mei and Kai ride one down and land softly in a haystack, and the grown-up waves from the bottom.",
+          "causeFromPrevious": "Because the friends are happy and it is time to go home, Grumbold offers a quick ride down.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold",
+            "The grown-up"
+          ],
+          "visualState": "Warm gold sunset. Mei and Kai sit on a barrel-sized game piece sliding down the green hill toward a haystack. Grumbold waves from the top, and a far-away grown-up waves below."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "Telling the valley",
+          "summary": "In the village Mei and Kai knock on every shutter and tell everyone, 'The giant said Good game!' The neighbors peek out, and the shutters begin to open.",
+          "causeFromPrevious": "Because Mei and Kai have something great to share, they go door to door when they get home.",
+          "characters": [
+            "Mei",
+            "Kai"
+          ],
+          "visualState": "Golden sunset in the village. Mei and Kai call up to the shutters. One or two shutters are just starting to open, and barrel-sized pieces lie in the fields."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "A seat on the hill",
+          "summary": "The next day the whole valley climbs the hill to play. Grumbold has saved Mei a seat, and whoever loses says 'Good game'. Nobody flipped a thing.",
+          "causeFromPrevious": "Because the neighbors heard the news, every shutter opens and the valley climbs the hill.",
+          "characters": [
+            "Mei",
+            "Kai",
+            "Grumbold"
+          ],
+          "visualState": "Sunny morning outside the giant's stone house. Many villagers sit around the big board with Grumbold. A seat beside him is saved for Mei, who holds her blue acorn. Kai sits beside her, and every shutter below is open."
+        }
+      ]
+    },
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-built story with a clear arc, and the retelling caught nearly every beat. A few page-level snags remain: who plays on the porch, the neighbors' attempt coming after Mei has already decided, a contradiction in the page 8 refrain, and the small page 12 detail about the pieces.",
+        "issues": [
+          {
+            "page": 2,
+            "problem": "Grown-up hands move the pieces, and Kai 'got there first', so the listener is unsure who is really playing. It also reads as if Mei never plays.",
+            "fix": "Say Mei and Kai rolled the dice and a grown-up's hands helped move the pieces. Make clear that Kai's piece won and Mei lost.",
+            "severity": "major"
+          },
+          {
+            "page": 5,
+            "problem": "The 'kind voice' is unplaced. Kai says 'Me too' with no lead-in, which is confusing. Mei also decides to go before she has tried asking anyone.",
+            "fix": "Say 'said the grown-up's kind voice'. Have Kai hop up and say 'Me too'. Make Mei's plan 'ask the neighbors, then go myself'.",
+            "severity": "minor"
+          },
+          {
+            "page": 6,
+            "problem": "The neighbors attempt comes after Mei has already declared she will go. Her reason (a game with more players) is thin, and it is not clear that she hopes they will come along.",
+            "fix": "Have Mei say she will ask the neighbors to climb up with her first, so a big game is not lonely. After the refusals, 'Then we'll go' on page 7 follows naturally.",
+            "severity": "major"
+          },
+          {
+            "page": 7,
+            "problem": "A grown-up packs the sandwiches for the climb, yet the grown-ups said nobody would go. It is unclear why they let the children go up alone.",
+            "fix": "Add a line that the grown-up sighed, packed a basket and said 'Be home by dark'. Or say Mei packed it herself.",
+            "severity": "major"
+          },
+          {
+            "page": 8,
+            "problem": "Kai says 'Me too' with every step, which makes the refrain hard to follow. The tiny far-away grown-up waving is unexplained.",
+            "fix": "Have Kai squeeze her hand and say 'Me too' once. Say the grown-up watched from the bottom of the hill and waved them on.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "The listener asked whose game is in use and how a small acorn works on a giant board. The acorn was tucked in a pocket but never brought out.",
+            "fix": "Say Mei set her lucky blue acorn on the start square of Grumbold's barn-door board. A tiny acorn and a huge boot make it funny.",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "The pieces flew out the window 'into the empty grass', which is confusing. The scene also stresses that nothing landed on anyone.",
+            "fix": "Say the pieces flew out the window and thumped softly into the grass. Keep the plop of the acorn into the soup.",
+            "severity": "minor"
+          },
+          {
+            "page": 16,
+            "problem": "The 'Good game' memory is the turning point, but page 2 only gives it a brief mention and the listener sees it as a loose idea.",
+            "fix": "Echo page 2 exactly: on the porch she lost, said 'Good game!' and laughed 'Again!'. Show her tight hands relaxing and the board staying flat.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.85,
+        "retelling": "Wanted: Mei wanted to play one fair game with the lonely giant Grumbold.\nWhat went wrong: When Grumbold lost he flipped the board, so the neighbors shut their shutters and would not play with him or go with Mei. Why: Grumbold hated losing and flipped the board, and Mei nearly did the same when she lost; the neighbors were afraid of the flipped pieces.\nTries: Mei asked the neighbors to come play a big game with her. (failed: They were afraid Grumbold would flip the board and they would have to chase pieces again.); Mei played fair and beat Grumbold the first time. (failed: Grumbold got angry and flipped the board, and her acorn landed in his soup.)\nSolved: When Mei lost the second game she almost flipped the board but remembered saying 'Good game' at home, let go, and said 'Good game, Grumbold.'\nEnding: Grumbold and the children laughed, the neighbors opened their shutters, and the whole valley played with him, saying 'Good game' and flipping nothing.\nConfusing: page 2: Why do grown-up hands move the pieces? Aren't Mei and Kai playing? And how did Kai win if Mei was the one with the piece? | page 5: Who is the kind voice? And why does Kai say 'Me too' when nobody asked him? | page 7: Why does Mei say 'Then we'll go just the same' when the grown-ups said nobody would climb the hill, and why does a grown-up pack the sandwiches for them? | page 8: Who is the tiny grown-up at the bottom of the hill, and why do they let the children go up alone? | page 10: Where did Mei's game and acorn come from? Did she bring them, and how can a normal acorn work on a giant-sized board? | page 11: Why does Grumbold's eyebrow go up, and why does Mei's acorn move on a giant board with a giant dice? | page 12: Why does the text say the grass is 'empty'? Where did the pieces go, and how did Mei get the acorn to her pocket again? | page 14: Why does Mei's acorn landing on a puddle make her frown, when the story said a puddle sends you back and it's just a game? | page 16: Why does Mei rememb",
+        "round": "draft"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-planted story with a clear setup, a strong turning point and a lovely ending. But the grown-up's role is muddled, Mei's motive for going is blurred, and a few small jumps (pieces to sleds, flipped pieces, Kai's lines) need a sentence each.",
+        "issues": [
+          {
+            "page": 5,
+            "problem": "Mei says she'll ask the neighbors, but the grown-up just said grown-ups won't climb. The reason she wants to play Grumbold (games are no fun alone, a game needs two) is muddled, and 'If they won't, I'll go myself' is a cluttered decision.",
+            "fix": "Mei thinks: 'A game is no fun alone, and Grumbold must feel the same.' She says, 'I'll ask the neighbors. If they won't come, I'll play him one fair game myself.'",
+            "severity": "major"
+          },
+          {
+            "page": 7,
+            "problem": "The grown-up packs sandwiches and lets two small children climb to a giant's house, right after saying nobody will climb. It feels odd and unsafe.",
+            "fix": "Have the grown-up say, 'Grumbold only flips boards, never people. Stay together and be home by dark,' and stay in sight, watching from the hill's foot.",
+            "severity": "major"
+          },
+          {
+            "page": 2,
+            "problem": "The grown-up's hands move the pieces, and the grown-up is never introduced. Listeners wonder why the children don't move their own pieces.",
+            "fix": "Introduce the grown-up simply: 'Mei and Kai rolled, and Grandpa's big hands hopped the pieces,' or let the children move the pieces themselves.",
+            "severity": "major"
+          },
+          {
+            "page": 12,
+            "problem": "Grumbold's anger is shown (red as a radish), but the flip happens abruptly. The pieces 'thumped softly' onto the grass, which is confusing after a great thump. The lose-and-flip habit needs a beat on how it feels to him.",
+            "fix": "Add a short line: 'Grumbold hated losing more than anything.' Then write that the pieces flew out the window and landed in the grass, with no one beneath.",
+            "severity": "minor"
+          },
+          {
+            "page": 13,
+            "problem": "'Nobody had ever stayed before' is stated flatly. Listeners ask why Mei stayed when the neighbors ran.",
+            "fix": "Add Mei's thought: 'A game isn't over just because the board flipped.' Show that she stays because she wants to play.",
+            "severity": "major"
+          },
+          {
+            "page": 18,
+            "problem": "The barrel-sized pieces suddenly become sleds with no explanation of why Grumbold offers the ride.",
+            "fix": "Add: 'To say thank you, Grumbold tipped the barrel-sized pieces on their sides like sleds.' Keep it playful and brief.",
+            "severity": "minor"
+          },
+          {
+            "page": 19,
+            "problem": "The neighbors' quick change of heart is abrupt, and Kai's 'Good game' shout is redundant.",
+            "fix": "Have a neighbor ask, 'He said it? To you?' and Mei answer, 'And he laughed.' Then one shutter creaks open.",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "The listener should see the second game is played fairly and that Mei is tempted. 'Rushed ahead, grinning' gives Grumbold a gloat, but he is meant to be glad, not smug.",
+            "fix": "Change it to: 'Grumbold rolled a great big six and whooped with joy.' Keep Mei's frown so her feelings build toward page 15.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.8,
+        "retelling": "Wanted: Mei wanted Grumbold, the lonely giant, to have people to play games with.\nWhat went wrong: Grumbold flipped his board whenever he lost, so the neighbors shut their shutters and nobody would play with him. Why: Grumbold couldn't stand losing; why he gets so upset about it is not said.\nTries: Mei asked the neighbors to come up the hill and play with Grumbold. (failed: They were afraid he would flip the board and they would have to chase the game pieces again.); Mei and Kai played Grumbold themselves, and Mei did not let him win on purpose. (failed: Mei won and Grumbold flipped the board, though Mei asked to play again and he agreed.)\nSolved: When Mei lost, she nearly flipped the board too, but she remembered saying 'Good game!' at home, calmed down, and said it to Grumbold.\nEnding: Grumbold was happy, the neighbors opened their shutters after hearing about it, and the whole valley played with him and said 'Good game.'\nConfusing: page 2: Wait, who is the grown-up whose hands move the pieces? Why don't the kids move them? | page 5: Why does the grown-up's voice have no body, and why is it only a voice and hands? | page 5: Mei said she would ask the neighbors to play Grumbold. Why did she think that would help? | page 7: Why does the grown-up let two little children go up to a giant's house alone after saying nobody will climb it? | page 12: Why does Grumbold flip the board when he loses? Why does he get so angry? | page 13: Why does Grumbold think nobody has ever stayed? Why didn't Mei leave after he flipped it? | page 18: How do the game pieces go from being barrel-sized to being sleds, and why does Grumbold suddenly help them slide down? | page 19: Why do the neighbors believe the children and change their minds so quickly?",
+        "round": "rewrite"
+      }
+    ],
+    "coverScene": {
+      "action": "Mei stands joyfully on the hill path holding her lucky blue acorn high, with Kai just right of her waving. Grumbold sits whole at the top of the path beside his stone house, smiling and waving.",
+      "characters": [
+        "Mei (a small human girl, the hero)",
+        "Kai (a small human boy, Mei's little brother)",
+        "Grumbold (an enormous round giant)"
+      ],
+      "setting": "the hill on a sunny day with the valley below",
+      "mood": "bright, joyful and funny",
+      "framing": "wide vignette showing every character's whole head and body",
+      "mustShow": [
+        "Mei holding up the tiny blue acorn",
+        "the valley with red roofs below",
+        "barrel-sized game pieces in the fields"
+      ],
+      "continuity": "the hill winds up to the stone house on the right",
+      "place": "hill",
+      "plan": {
+        "lines": [
+          "Mei: on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet.",
+          "Grumbold: wears his usual outfit from the character sheet.",
+          "Kai: on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet."
+        ],
+        "away": [],
+        "changed": []
+      }
+    },
+    "storySummary": "Mei, age 7, lives in Board Game Valley where everybody loves board games, and at home she loses, says 'Good game!' and laughs 'Again!'. Grumbold the giant on the hill loves games too, but he flips the board when he loses, so the neighbors shut their shutters and nobody will play with him. Mei thinks a game is no fun alone, so she and her little brother Kai climb the hill with her lucky blue acorn piece. Mei wins the first game fairly and Grumbold flips the board, but she asks 'Again?' and wins his heart. When Grumbold wins the second game, Mei nearly flips the board, remembers 'Good game' from home, lets go and shakes his finger. She tells him she nearly flipped it too, they ride game pieces home like sleds at sunset, the valley climbs the hill, and nobody flips a thing.",
+    "artText": {
+      "1": "In Board Game Valley, everybody loved board games. Little villages with red roofs sat among green fields and haystacks, and every window had its shutters flung open. On a sunny porch, Mei set up her favorite game, with her lucky blue acorn as her piece. Her little brother Kai squeezed in beside her.",
+      "2": "The game was a race to Cloud Castle. You rolled the dice and hopped your piece along the winding path, and the first one to the castle won. Mei and Kai took turns rolling, and a grown-up's hands helped hop their pieces. Kai's piece reached the castle first, and Mei's acorn was far behind. \"Good game!\" Mei said, laughing. \"Again!\"",
+      "3": "Above the valley rose one long, steep hill, and on top stood a stone house. A giant named Grumbold lived there, and he loved board games. But when he lost, he flipped the board. So nobody would play with him. Mei saw him at his window, chin in his hand, and wondered if he was lonely.",
+      "4": "One afternoon, a great thump shook the porch, and the little pieces jumped right off the board. Up on the hill, Grumbold had lost again and flipped his board. Game pieces as big as barrels rolled into the fields. One after another, every neighbor shut their shutters. Bang, bang, bang.",
+      "5": "That evening, Mei tried to play alone, but it was no fun. The grown-up's kind voice said, \"The grown-ups won't climb that hill again.\" Mei looked at the glowing window. \"A game is no fun alone,\" she thought, \"and Grumbold must feel the same.\" \"I'll ask the neighbors. If they won't come, I'll play him one fair game myself.\" Kai hopped up. \"Me too!\"",
+      "6": "In the morning, Mei knocked on the neighbors' shutters. \"Please come up the hill with me. Grumbold is lonely, and a game is more fun with lots of players.\" \"Not me,\" said a voice inside. \"He'll flip it!\" The next shutter stayed shut. Nobody wanted to chase game pieces again. Kai held her hand.",
+      "7": "Nobody would come, so Mei said, \"Then we'll go anyway.\" The grown-up's hands packed jam sandwiches into a basket. \"Grumbold only flips boards, never people,\" said the kind voice. \"Stay together, and be home by dark. I'll watch from the bottom of the hill.\" Mei tucked her lucky blue acorn into her cardigan pocket, and Kai took her hand.",
+      "8": "The hill was long and steep. \"My legs feel wobbly,\" Mei whispered, and she wondered if she should turn back. Kai squeezed her hand. \"Me too,\" he said. \"But we can go.\" So they kept climbing. Far down at the bottom of the hill, the grown-up watched and waved them on.",
+      "9": "At the top stood the stone house, and its door was as tall as a tree. Mei knocked. The door creaked open, and all they could see was a big toe wiggling through a hole in a green sock. Then Grumbold bent down, round and bushy and orange-bearded, to look at them.",
+      "10": "Grumbold's whole face lit up. \"You came to play?\" He set his board, as big as a barn door, beside his soup bowl. Mei set her tiny blue acorn on the start square, and Grumbold set down his red boot piece, as big as a bucket. \"Puddles send you back. Bounce clouds send you ahead. First to Cloud Castle wins.\"",
+      "11": "Mei rolled the dice, as big as a loaf of bread, with both arms. Her tiny acorn hopped onto a bounce cloud, and she leaped three squares! Grumbold's boot landed on a puddle and slid back two. His eyebrows went up. Kai cheered, and Mei kept playing fair.",
+      "12": "Mei did not let Grumbold win on purpose. Her acorn reached Cloud Castle first. Grumbold hated losing more than anything. His face went red as a radish, and he flipped the board with a great thump. The pieces flew out the window and landed in the grass, where nobody was standing. Mei's acorn went plop into his soup.",
+      "13": "Grumbold hung his head. He was sure the children would leave now. But Mei fished her acorn out of the soup and wiped it on her cardigan. \"A game isn't over just because the board flipped,\" she thought. \"Again?\" she asked. Grumbold looked up and slowly nodded. Nobody had ever stayed before. Kai patted his big toe.",
+      "14": "Grumbold fetched his boot and the dice from the grass, and they set the board right and began again. This time, Mei's acorn landed on a puddle and hopped back two squares. Grumbold rolled a great big six and whooped with joy. Mei frowned a little, but she kept playing fair, one roll at a time.",
+      "15": "Then Grumbold rolled the exact number, and his boot landed on Cloud Castle. He had won! Mei's cheeks went hot. Her hands gripped the edge of the board, and it began to tip. \"I could flip it,\" she thought. But then she remembered something from home.",
+      "16": "She remembered the porch, where she had lost, said \"Good game!\" and laughed \"Again!\" Her tight hands loosened, and the board settled flat on the floor. Mei reached up with both hands and shook one of Grumbold's huge fingers. \"Good game, Grumbold,\" she said.",
+      "17": "Nobody had ever said that to Grumbold before. His eyes went shiny. \"Good game, Mei,\" he said. \"I nearly flipped it too,\" Mei told him. Grumbold laughed so hard that his holey toe wiggled, and Mei and Kai laughed right along with him.",
+      "18": "At sunset, the sky glowed gold. To say thank you, Grumbold tipped barrel-sized game pieces on their sides like sleds. Mei and Kai rode one all the way down, whoosh, and landed softly in a haystack. Far away at the bottom, the grown-up waved at them.",
+      "19": "In the village, Mei and Kai knocked on every shutter. \"The giant said Good game!\" Mei called. \"He said it? To you?\" asked a voice inside. \"And he laughed,\" said Mei. Kai nodded hard. Then one shutter creaked open, and then another, and soon the whole street was peeking out.",
+      "20": "The next day, the whole valley climbed the hill to play. Grumbold had saved Mei a seat right beside him. Whoever lost said, \"Good game,\" and everyone said it back. Nobody flipped a thing."
+    },
+    "set": {
+      "world": "A bright green valley of soft grass fields and round golden haystacks, with tiny villages of cream walls, red roofs, wooden porches and colorful window shutters. Barrel-sized wooden game pieces (red, yellow, blue) lie about the fields. One long steep green hill with a winding pale dirt path rises on the right, topped by a grey stone house. Clear blue sky, warm sunny light, and a warm gold glow at sunset. Never dark, spooky, snowy or desert-like, and never any real board game.",
+      "places": [
+        {
+          "id": "porch",
+          "name": "the porch",
+          "indoor": false,
+          "layout": "Seen from the side and a little above: a sunny wooden porch with a red rail on the left, a low round wooden table in the middle with a game board on it, a cushion on each side of the table, and wooden steps on the right down to a lane. Beyond it: green fields with haystacks, neighbors' red-roofed houses with shutters, and on the far right the long steep hill with a small stone house on top.",
+          "spots": [
+            {
+              "id": "porch-left",
+              "at": "on the left cushion at the low table"
+            },
+            {
+              "id": "porch-right",
+              "at": "on the right cushion at the low table, right of the left cushion"
+            }
+          ]
+        },
+        {
+          "id": "village",
+          "name": "the village",
+          "indoor": false,
+          "layout": "Seen from the side: a lane runs left to right past little cream houses with red roofs, small porches and wooden window shutters at child height. Green fields with haystacks and barrel-sized game pieces lie beyond on the right, and the long steep hill rises far right with a stone house on top.",
+          "spots": [
+            {
+              "id": "street-left",
+              "at": "on the lane in front of the left house's shutters"
+            },
+            {
+              "id": "street-right",
+              "at": "on the lane in front of the house further right, nearer the fields"
+            }
+          ]
+        },
+        {
+          "id": "hill",
+          "name": "the hill",
+          "indoor": false,
+          "layout": "Seen from the side and a little above: the long steep green hill rises from the lower left to the upper right along a winding pale dirt path. A haystack and the lane sit at the bottom left; a bend with a big barrel-sized game piece lies halfway up; on top at the right stands a grey stone house with a door as tall as a tree.",
+          "spots": [
+            {
+              "id": "hill-foot",
+              "at": "at the bottom left of the path by the haystack"
+            },
+            {
+              "id": "hill-mid",
+              "at": "halfway up the path at the bend, right of the haystack"
+            },
+            {
+              "id": "hill-top",
+              "at": "at the top right on the doorstep of the stone house"
+            }
+          ]
+        },
+        {
+          "id": "giant-house",
+          "name": "the stone house",
+          "indoor": true,
+          "layout": "Seen from the side and a little above: a huge grey stone room. On the left is the tree-tall arched wooden door. In the middle a game board as big as a barn door lies flat on a red rug. Right of the board stands Grumbold's big wooden chair with a huge soup bowl on the floor beside the board. A wide window with a view of green grass is on the right wall.",
+          "spots": [
+            {
+              "id": "door-mat",
+              "at": "on the mat just inside the tall door, left of the board"
+            },
+            {
+              "id": "board-left",
+              "at": "on the rug at the left edge of the board"
+            },
+            {
+              "id": "board-right",
+              "at": "at the right edge of the board by the chair and soup bowl"
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "name": "acorn",
+          "look": "a tiny shiny blue acorn game piece, smaller than Mei's thumb",
+          "place": "porch",
+          "fromPage": 1,
+          "untilPage": 0
+        },
+        {
+          "name": "game pieces",
+          "look": "barrel-sized wooden game pieces in red, yellow and blue, lying on their sides in the fields",
+          "place": "village",
+          "fromPage": 4,
+          "untilPage": 18
+        },
+        {
+          "name": "board",
+          "look": "Grumbold's game board as big as a barn door, with a winding path to Cloud Castle, puddle squares and bounce cloud squares",
+          "place": "giant-house",
+          "fromPage": 1,
+          "untilPage": 0
+        },
+        {
+          "name": "soup bowl",
+          "look": "a huge round brown soup bowl beside the board, as big as a washtub",
+          "place": "giant-house",
+          "fromPage": 10,
+          "untilPage": 0
+        }
+      ],
+      "platePlace": "village",
+      "states": [
+        {
+          "subject": "Mei",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "porch-left",
+              "facing": "",
+              "value": "sitting on the left cushion at the low table",
+              "because": "Mei set up her favorite game"
+            },
+            {
+              "page": 6,
+              "spot": "street-left",
+              "facing": "right",
+              "value": "standing at the neighbors' shutters, Kai just right of her",
+              "because": "Mei knocked on the neighbors' shutters"
+            },
+            {
+              "page": 7,
+              "spot": "porch-left",
+              "facing": "",
+              "value": "standing at the low table by the basket, Kai just right of her",
+              "because": "Mei tucked her lucky blue acorn"
+            },
+            {
+              "page": 8,
+              "spot": "hill-mid",
+              "facing": "right",
+              "value": "climbing the path, Kai just right of her",
+              "because": "So they kept climbing"
+            },
+            {
+              "page": 9,
+              "spot": "hill-top",
+              "facing": "right",
+              "value": "at the stone door, Kai just right of her",
+              "because": "Mei knocked"
+            },
+            {
+              "page": 10,
+              "spot": "board-left",
+              "facing": "right",
+              "value": "standing at the left edge of the board, Kai just right of her",
+              "because": "Mei set her tiny blue acorn"
+            },
+            {
+              "page": 18,
+              "spot": "hill-mid",
+              "facing": "left",
+              "value": "sliding down on a barrel piece, Kai just right of her",
+              "because": "rode one all the way down"
+            },
+            {
+              "page": 19,
+              "spot": "street-right",
+              "facing": "left",
+              "value": "at the shutters, Kai just right of her",
+              "because": "Mei and Kai knocked on every shutter"
+            },
+            {
+              "page": 20,
+              "spot": "board-right",
+              "facing": "",
+              "value": "just left of Grumbold, in the seat he saved her",
+              "because": "saved Mei a seat right beside him"
+            }
+          ]
+        },
+        {
+          "subject": "Mei",
+          "aspect": "moves",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "on her own feet, no bike",
+              "because": "Mei set up her favorite game"
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "rides a barrel-sized game piece like a sled",
+              "because": "rode one all the way down"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "on her own feet, no bike",
+              "because": "In the village"
+            }
+          ]
+        },
+        {
+          "subject": "Mei",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "wears her usual outfit from the character sheet",
+              "because": "Mei set up her favorite game"
+            }
+          ]
+        },
+        {
+          "subject": "Mei",
+          "aspect": "holds",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, hands free",
+              "because": "Mei set up her favorite game"
+            },
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "holds Kai's hand",
+              "because": "Kai held her hand"
+            },
+            {
+              "page": 9,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, hands free",
+              "because": "Mei knocked"
+            },
+            {
+              "page": 15,
+              "spot": "",
+              "facing": "",
+              "value": "grips the edge of the board with both hands",
+              "because": "Her hands gripped the edge of the board"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "shakes one of Grumbold's huge fingers with both hands",
+              "because": "shook one of Grumbold's huge fingers"
+            },
+            {
+              "page": 17,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, hands free",
+              "because": "Mei told him"
+            }
+          ]
+        },
+        {
+          "subject": "Mei",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "happy and eager",
+              "because": "Mei set up her favorite game"
+            },
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "laughing, a good sport after losing",
+              "because": "Mei said, laughing"
+            },
+            {
+              "page": 3,
+              "spot": "",
+              "facing": "",
+              "value": "thoughtful, looking up at the hill",
+              "because": "wondered if he was lonely"
+            },
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "thoughtful and determined",
+              "because": "I'll play him one fair game myself"
+            },
+            {
+              "page": 8,
+              "spot": "",
+              "facing": "",
+              "value": "wobbly-legged but brave",
+              "because": "My legs feel wobbly"
+            },
+            {
+              "page": 12,
+              "spot": "",
+              "facing": "",
+              "value": "calm and fair, a little worried",
+              "because": "Mei did not let Grumbold win on purpose"
+            },
+            {
+              "page": 13,
+              "spot": "",
+              "facing": "",
+              "value": "kind and hopeful",
+              "because": "Again?"
+            },
+            {
+              "page": 15,
+              "spot": "",
+              "facing": "",
+              "value": "cheeks hot, tempted to flip",
+              "because": "Mei's cheeks went hot"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "calm and smiling",
+              "because": "Her tight hands loosened"
+            }
+          ]
+        },
+        {
+          "subject": "Kai",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "porch-right",
+              "facing": "",
+              "value": "sitting on the right cushion, right beside Mei",
+              "because": "Kai squeezed in beside her"
+            },
+            {
+              "page": 6,
+              "spot": "street-left",
+              "facing": "right",
+              "value": "just right of Mei, holding her hand",
+              "because": "Kai held her hand"
+            },
+            {
+              "page": 7,
+              "spot": "porch-right",
+              "facing": "",
+              "value": "standing by the table just right of Mei",
+              "because": "Kai took her hand"
+            },
+            {
+              "page": 8,
+              "spot": "hill-mid",
+              "facing": "right",
+              "value": "climbing just right of Mei",
+              "because": "Kai squeezed her hand"
+            },
+            {
+              "page": 9,
+              "spot": "hill-top",
+              "facing": "right",
+              "value": "at the stone door just right of Mei",
+              "because": "Mei knocked"
+            },
+            {
+              "page": 10,
+              "spot": "board-left",
+              "facing": "right",
+              "value": "just right of Mei at the left edge of the board",
+              "because": "Mei set her tiny blue acorn"
+            },
+            {
+              "page": 18,
+              "spot": "hill-mid",
+              "facing": "left",
+              "value": "on the same barrel piece, just right of Mei",
+              "because": "Mei and Kai rode one"
+            },
+            {
+              "page": 19,
+              "spot": "street-right",
+              "facing": "left",
+              "value": "at the shutters just right of Mei",
+              "because": "Kai nodded hard"
+            },
+            {
+              "page": 20,
+              "spot": "board-left",
+              "facing": "",
+              "value": "at the left edge of the board, left of Mei",
+              "because": "the whole valley climbed the hill to play"
+            }
+          ]
+        },
+        {
+          "subject": "Kai",
+          "aspect": "moves",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "on his own feet, no stroller",
+              "because": "Her little brother Kai squeezed in"
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "rides a barrel-sized game piece like a sled with Mei",
+              "because": "Mei and Kai rode one"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "on his own feet, no stroller",
+              "because": "Mei and Kai knocked"
+            }
+          ]
+        },
+        {
+          "subject": "Kai",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "wears his usual outfit from the character sheet",
+              "because": "Her little brother Kai"
+            }
+          ]
+        },
+        {
+          "subject": "Kai",
+          "aspect": "holds",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, hands free",
+              "because": "Kai squeezed in beside her"
+            },
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "holds Mei's hand",
+              "because": "Kai held her hand"
+            },
+            {
+              "page": 10,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, hands free",
+              "because": "Mei set her tiny blue acorn"
+            }
+          ]
+        },
+        {
+          "subject": "Kai",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "happy and squeezed in",
+              "because": "Kai squeezed in beside her"
+            },
+            {
+              "page": 11,
+              "spot": "",
+              "facing": "",
+              "value": "cheering with arms up",
+              "because": "Kai cheered"
+            },
+            {
+              "page": 13,
+              "spot": "",
+              "facing": "",
+              "value": "patting Grumbold's big toe",
+              "because": "Kai patted his big toe"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "smiling, watching the game",
+              "because": "they set the board right"
+            }
+          ]
+        },
+        {
+          "subject": "Grumbold",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 3,
+              "spot": "hill-top",
+              "facing": "",
+              "value": "at his window in the stone house, far away",
+              "because": "stood a stone house"
+            },
+            {
+              "page": 9,
+              "spot": "hill-top",
+              "facing": "",
+              "value": "bending down at the open door",
+              "because": "Grumbold bent down"
+            },
+            {
+              "page": 10,
+              "spot": "board-right",
+              "facing": "left",
+              "value": "sitting at the right edge of the board by his chair and soup bowl",
+              "because": "He set his board"
+            },
+            {
+              "page": 18,
+              "spot": "hill-top",
+              "facing": "",
+              "value": "standing by the stone house tipping pieces",
+              "because": "Grumbold tipped barrel-sized game pieces"
+            },
+            {
+              "page": 20,
+              "spot": "board-right",
+              "facing": "left",
+              "value": "sitting at the right edge of the board, Mei just left of him",
+              "because": "Grumbold had saved Mei a seat"
+            }
+          ]
+        },
+        {
+          "subject": "Grumbold",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 3,
+              "spot": "",
+              "facing": "",
+              "value": "wears his usual outfit from the character sheet",
+              "because": "A giant named Grumbold"
+            }
+          ]
+        },
+        {
+          "subject": "Grumbold",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 3,
+              "spot": "",
+              "facing": "",
+              "value": "lonely, chin in his hand",
+              "because": "chin in his hand"
+            },
+            {
+              "page": 9,
+              "spot": "",
+              "facing": "",
+              "value": "curious, big toe wiggling through the hole in his green sock",
+              "because": "a big toe wiggling"
+            },
+            {
+              "page": 10,
+              "spot": "",
+              "facing": "",
+              "value": "glad, face lit up",
+              "because": "Grumbold's whole face lit up"
+            },
+            {
+              "page": 12,
+              "spot": "",
+              "facing": "",
+              "value": "red in the face, just flipped the board",
+              "because": "His face went red as a radish"
+            },
+            {
+              "page": 13,
+              "spot": "",
+              "facing": "",
+              "value": "head hung low, then slowly nodding",
+              "because": "Grumbold hung his head"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "whooping with joy",
+              "because": "whooped with joy"
+            },
+            {
+              "page": 17,
+              "spot": "",
+              "facing": "",
+              "value": "shiny-eyed and laughing, holey toe wiggling",
+              "because": "His eyes went shiny"
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "happy and smiling",
+              "because": "To say thank you"
+            }
+          ]
+        },
+        {
+          "subject": "The grown-up",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 2,
+              "spot": "porch",
+              "facing": "",
+              "value": "beside the low table, only hands shown, no face",
+              "because": "a grown-up's hands helped hop their pieces"
+            },
+            {
+              "page": 8,
+              "spot": "hill-foot",
+              "facing": "right",
+              "value": "a tiny far-away figure at the bottom of the hill, waving",
+              "because": "the grown-up watched and waved them on"
+            }
+          ]
+        },
+        {
+          "subject": "the acorn",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "porch",
+              "facing": "",
+              "value": "on the porch game board as Mei's piece",
+              "because": "her lucky blue acorn as her piece"
+            },
+            {
+              "page": 7,
+              "spot": "porch",
+              "facing": "",
+              "value": "in Mei's cardigan pocket",
+              "because": "tucked her lucky blue acorn into her cardigan pocket"
+            },
+            {
+              "page": 8,
+              "spot": "hill",
+              "facing": "",
+              "value": "in Mei's cardigan pocket",
+              "because": "So they kept climbing"
+            },
+            {
+              "page": 10,
+              "spot": "giant-house",
+              "facing": "",
+              "value": "on the start square of Grumbold's board",
+              "because": "set her tiny blue acorn on the start square"
+            },
+            {
+              "page": 12,
+              "spot": "giant-house",
+              "facing": "",
+              "value": "in Grumbold's soup bowl",
+              "because": "Mei's acorn went plop into his soup"
+            },
+            {
+              "page": 13,
+              "spot": "giant-house",
+              "facing": "",
+              "value": "in Mei's hand, wiped clean",
+              "because": "fished her acorn out of the soup"
+            },
+            {
+              "page": 14,
+              "spot": "giant-house",
+              "facing": "",
+              "value": "on the start square of the board",
+              "because": "began again"
+            },
+            {
+              "page": 18,
+              "spot": "hill",
+              "facing": "",
+              "value": "in Mei's cardigan pocket",
+              "because": "At sunset, the sky glowed gold"
+            }
+          ]
+        },
+        {
+          "subject": "Grumbold's board",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 10,
+              "spot": "",
+              "facing": "",
+              "value": "flat on the floor by the soup bowl",
+              "because": "He set his board"
+            },
+            {
+              "page": 12,
+              "spot": "",
+              "facing": "",
+              "value": "flipped up and over with a great thump",
+              "because": "he flipped the board"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "set right, flat on the floor",
+              "because": "set the board right"
+            },
+            {
+              "page": 15,
+              "spot": "",
+              "facing": "",
+              "value": "tipping a little at one edge under Mei's grip",
+              "because": "it began to tip"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "settled flat on the floor",
+              "because": "the board settled flat on the floor"
+            }
+          ]
+        },
+        {
+          "subject": "the shutters",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "all the valley's shutters flung open",
+              "because": "every window had its shutters flung open"
+            },
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "every shutter in the valley shut",
+              "because": "every neighbor shut their shutters"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "one shutter creaking open, then more peeking out, the rest shut",
+              "because": "one shutter creaked open"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "all shutters open again",
+              "because": "the whole valley climbed the hill"
+            }
+          ]
+        },
+        {
+          "subject": "game pieces",
+          "aspect": "count",
+          "steps": [
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "several barrel-sized pieces lying in the fields",
+              "because": "Game pieces as big as barrels rolled into the fields"
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "several barrel-sized pieces lying in the fields, and some tipped on their sides as sleds on the hill",
+              "because": "tipped barrel-sized game pieces on their sides"
+            }
+          ]
+        },
+        {
+          "subject": "the sky",
+          "aspect": "sky",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "warm sunny morning, clear blue sky",
+              "because": "On a sunny porch"
+            },
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "bright sunny afternoon, clear blue sky",
+              "because": "One afternoon"
+            },
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "soft evening light, deep blue sky",
+              "because": "That evening"
+            },
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "bright sunny morning, clear blue sky",
+              "because": "In the morning"
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "warm gold sunset, glowing golden sky",
+              "because": "the sky glowed gold"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "bright sunny morning, clear blue sky",
+              "because": "The next day"
+            }
+          ]
+        }
+      ]
+    },
+    "setPlate": null,
+    "references": null,
+    "bookCheckKey": "11b72a95e2b74220b879e84eb7f0617e",
+    "bookCheck": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "In Board Game Valley, everybody loved board games. Little villages with red roofs sat among green fields and haystacks, and every window had its shutters flung open. On a sunny porch, Mei set up her favorite game, with her lucky blue acorn as her piece. Her little brother Kai squeezed in beside her.",
+      "scene": {
+        "action": "Mei sits on the left cushion at the porch's low table setting up the game with the lucky blue acorn as her piece, and Kai squeezes in on the right cushion beside her.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)"
+        ],
+        "setting": "the sunny porch with green fields, haystacks and red-roofed houses beyond",
+        "mood": "bright, sunny and cozy",
+        "framing": "small airy vignette, wide view from the side and a little above, with space...",
+        "mustShow": [
+          "the whole valley with red roofs and haystacks",
+          "every window with its shutters flung open",
+          "Mei setting up the game with her lucky blue acorn as her piece",
+          "Kai squeezing in beside her"
+        ],
+        "continuity": "the long steep hill with the stone house stands far right",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Mei: on the left cushion at the low table, sitting on the left cushion at the low table; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; happy and eager.",
+            "Kai: on the right cushion at the low table, right of the left cushion, sitting on the right cushion, right beside Mei; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; happy and squeezed in.",
+            "The acorn: at the porch, on the porch game board as Mei's piece.",
+            "The shutters: all the valley's shutters flung open.",
+            "The sky and light: warm sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "The game was a race to Cloud Castle. You rolled the dice and hopped your piece along the winding path, and the first one to the castle won. Mei and Kai took turns rolling, and a grown-up's hands helped hop their pieces. Kai's piece reached the castle first, and Mei's acorn was far behind. \"Good game!\" Mei said, laughing. \"Again!\"",
+      "scene": {
+        "action": "Mei on the left cushion and Kai on the right cushion take turns rolling the dice while only a grown-up's hands beside the table help hop the pieces along the winding path. Kai's piece sits on the castle and Mei's acorn is far behind; Mei laughs.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "The grown-up (a grown-up whose face is never shown)"
+        ],
+        "setting": "the sunny porch",
+        "mood": "playful and cheerful",
+        "framing": "small vignette, close on the table and the two children",
+        "mustShow": [
+          "a race to Cloud Castle board with a winding path",
+          "the grown-up's hands only, no face, hopping the pieces",
+          "Kai's piece at the castle",
+          "Mei's acorn far behind",
+          "Mei laughing"
+        ],
+        "continuity": "the board shows a winding path to a little castle on a cloud",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Mei: on the left cushion at the low table, sitting on the left cushion at the low table; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; laughing, a good sport after losing.",
+            "The grown-up: at the porch, beside the low table, only hands shown, no face.",
+            "Kai: on the right cushion at the low table, right of the left cushion, sitting on the right cushion, right beside Mei; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; happy and squeezed in.",
+            "The acorn: at the porch, on the porch game board as Mei's piece.",
+            "The sky and light: warm sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei now laughing, a good sport after losing (before: happy and eager).",
+            "New on this page: The grown-up, at the porch, beside the low table, only hands shown, no face."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "Above the valley rose one long, steep hill, and on top stood a stone house. A giant named Grumbold lived there, and he loved board games. But when he lost, he flipped the board. So nobody would play with him. Mei saw him at his window, chin in his hand, and wondered if he was lonely.",
+      "scene": {
+        "action": "Mei sits on the left cushion at the porch table, looking up the long steep hill with Kai on the right cushion beside her. Far up at the stone house's window, Grumbold's big round face rests chin in hand.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "The grown-up",
+          "Grumbold's board"
+        ],
+        "setting": "the porch looking toward the far hill on the right",
+        "mood": "quiet and wondering",
+        "framing": "small vignette, wide view so the hill and the tiny window are clear",
+        "mustShow": [
+          "one long steep hill",
+          "a stone house on top",
+          "a giant at his window, chin in his hand",
+          "Mei wondering if he is lonely"
+        ],
+        "continuity": "the valley is still sunny with shutters open",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Mei: on the left cushion at the low table, sitting on the left cushion at the low table; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; thoughtful, looking up at the hill.",
+            "Kai: on the right cushion at the low table, right of the left cushion, sitting on the right cushion, right beside Mei; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; happy and squeezed in.",
+            "The grown-up: at the porch, beside the low table, only hands shown, no face.",
+            "The acorn: at the porch, on the porch game board as Mei's piece.",
+            "The sky and light: warm sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei now thoughtful, looking up at the hill (before: laughing, a good sport after losing)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "One afternoon, a great thump shook the porch, and the little pieces jumped right off the board. Up on the hill, Grumbold had lost again and flipped his board. Game pieces as big as barrels rolled into the fields. One after another, every neighbor shut their shutters. Bang, bang, bang.",
+      "scene": {
+        "action": "A great thump shakes the porch and the small pieces jump off the board. Mei and Kai stay on their cushions, startled. Barrel-sized game pieces roll into the fields and the neighbors' shutters slam shut.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "The grown-up"
+        ],
+        "setting": "the porch with the fields and neighbors' houses beyond",
+        "mood": "surprised, a bit comic",
+        "framing": "small vignette from the side and a little above",
+        "mustShow": [
+          "the little pieces jumping off the board",
+          "game pieces as big as barrels rolling into the fields",
+          "every neighbor's shutters shut"
+        ],
+        "continuity": "no piece lands on anyone; the far hill stands on the right",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Mei: on the left cushion at the low table, sitting on the left cushion at the low table; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; thoughtful, looking up at the hill.",
+            "Kai: on the right cushion at the low table, right of the left cushion, sitting on the right cushion, right beside Mei; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; happy and squeezed in.",
+            "The grown-up: at the porch, beside the low table, only hands shown, no face.",
+            "The acorn: at the porch, on the porch game board as Mei's piece.",
+            "The shutters: every shutter in the valley shut.",
+            "Game pieces: several barrel-sized pieces lying in the fields.",
+            "The sky and light: bright sunny afternoon, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "The shutters now every shutter in the valley shut (before: all the valley's shutters flung open).",
+            "New on this page: Game pieces, several barrel-sized pieces lying in the fields.",
+            "The sky and light now: bright sunny afternoon, clear blue sky (before: warm sunny morning, clear blue sky)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "That evening, Mei tried to play alone, but it was no fun. The grown-up's kind voice said, \"The grown-ups won't climb that hill again.\" Mei looked at the glowing window. \"A game is no fun alone,\" she thought, \"and Grumbold must feel the same.\" \"I'll ask the neighbors. If they won't come, I'll play him one fair game myself.\" Kai hopped up. \"Me too!\"",
+      "scene": {
+        "action": "Mei sits on the left cushion trying to play alone with Kai hopping up on the right cushion beside her. They look toward the glowing window on the far hill. A grown-up's voice is heard but no one is shown.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "The grown-up"
+        ],
+        "setting": "the porch in the evening with a glowing window on the hill",
+        "mood": "thoughtful and determined",
+        "framing": "small vignette, Mei and Kai at the table, the hill small on the right",
+        "mustShow": [
+          "Mei playing alone",
+          "the glowing window high on the hill",
+          "Kai hopping up"
+        ],
+        "continuity": "all shutters in the valley are shut",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Mei: on the left cushion at the low table, sitting on the left cushion at the low table; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; thoughtful and determined.",
+            "Kai: on the right cushion at the low table, right of the left cushion, sitting on the right cushion, right beside Mei; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; happy and squeezed in.",
+            "The grown-up: at the porch, beside the low table, only hands shown, no face.",
+            "The acorn: at the porch, on the porch game board as Mei's piece.",
+            "The sky and light: soft evening light, deep blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei now thoughtful and determined (before: thoughtful, looking up at the hill).",
+            "The sky and light now: soft evening light, deep blue sky (before: bright sunny afternoon, clear blue sky)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "In the morning, Mei knocked on the neighbors' shutters. \"Please come up the hill with me. Grumbold is lonely, and a game is more fun with lots of players.\" \"Not me,\" said a voice inside. \"He'll flip it!\" The next shutter stayed shut. Nobody wanted to chase game pieces again. Kai held her hand.",
+      "scene": {
+        "action": "On the lane, Mei knocks on a neighbor's shut shutters while Kai holds her hand just right of her.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)"
+        ],
+        "setting": "the village lane with shut shutters",
+        "mood": "hopeful, a little disappointed",
+        "framing": "small vignette from the side, closer on the shutters",
+        "mustShow": [
+          "Mei knocking on a shut shutter",
+          "Kai holding her hand",
+          "the next shutter still shut"
+        ],
+        "continuity": "barrel-sized game pieces lie in the fields behind",
+        "place": "village",
+        "plan": {
+          "lines": [
+            "Mei: on the lane in front of the left house's shutters, standing at the neighbors' shutters, Kai just right of her, facing right; on her own feet, no bike; holds Kai's hand; wears her usual outfit from the character sheet; thoughtful and determined.",
+            "Kai: on the lane in front of the left house's shutters, just right of Mei, holding her hand, facing right; on his own feet, no stroller; holds Mei's hand; wears his usual outfit from the character sheet; happy and squeezed in.",
+            "The shutters: every shutter in the valley shut.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei is now on the lane in front of the left house's shutters, standing at the neighbors' shutters, Kai just right of her, facing right (on the page before: on the left cushion at the low table, sitting on the left cushion at the low table).",
+            "Mei now holds Kai's hand (before: nothing, hands free).",
+            "Kai is now on the lane in front of the left house's shutters, just right of Mei, holding her hand, facing right (on the page before: on the right cushion at the low table, right of the left cushion, sitting on the right cushion, right beside Mei).",
+            "Kai now holds Mei's hand (before: nothing, hands free).",
+            "The sky and light now: bright sunny morning, clear blue sky (before: soft evening light, deep blue sky)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "Nobody would come, so Mei said, \"Then we'll go anyway.\" The grown-up's hands packed jam sandwiches into a basket. \"Grumbold only flips boards, never people,\" said the kind voice. \"Stay together, and be home by dark. I'll watch from the bottom of the hill.\" Mei tucked her lucky blue acorn into her cardigan pocket, and Kai took her hand.",
+      "scene": {
+        "action": "Mei and Kai stand by the porch table while only a grown-up's hands pack jam sandwiches into a basket. Mei tucks the lucky blue acorn into her cardigan pocket and Kai is just right of her.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "The grown-up (a grown-up whose face is never shown)"
+        ],
+        "setting": "the porch in the morning",
+        "mood": "warm and brave",
+        "framing": "small vignette, close on the table, basket and hands",
+        "mustShow": [
+          "the grown-up's hands only packing jam sandwiches into a basket",
+          "Mei tucking the lucky blue acorn into her cardigan pocket",
+          "Kai taking her hand"
+        ],
+        "continuity": "the neighbors' shutters are still shut",
+        "place": "porch",
+        "plan": {
+          "lines": [
+            "Mei: on the left cushion at the low table, standing at the low table by the basket, Kai just right of her; on her own feet, no bike; holds Kai's hand; wears her usual outfit from the character sheet; thoughtful and determined.",
+            "The grown-up: at the porch, beside the low table, only hands shown, no face.",
+            "Kai: on the right cushion at the low table, right of the left cushion, standing by the table just right of Mei; on his own feet, no stroller; holds Mei's hand; wears his usual outfit from the character sheet; happy and squeezed in.",
+            "The acorn: at the porch, in Mei's cardigan pocket.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei is now on the left cushion at the low table, standing at the low table by the basket, Kai just right of her (on the page before: on the lane in front of the left house's shutters, standing at the neighbors' shutters, Kai just right of her, facing right).",
+            "Kai is now on the right cushion at the low table, right of the left cushion, standing by the table just right of Mei (on the page before: on the lane in front of the left house's shutters, just right of Mei, holding her hand, facing right).",
+            "The acorn is now at the porch, in Mei's cardigan pocket (on the page before: at the porch, on the porch game board as Mei's piece)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "The hill was long and steep. \"My legs feel wobbly,\" Mei whispered, and she wondered if she should turn back. Kai squeezed her hand. \"Me too,\" he said. \"But we can go.\" So they kept climbing. Far down at the bottom of the hill, the grown-up watched and waved them on.",
+      "scene": {
+        "action": "Mei and Kai climb the steep path halfway up the hill, Kai just right of Mei holding her hand. Far below, a tiny grown-up figure at the bottom waves.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "Grumbold",
+          "The grown-up"
+        ],
+        "setting": "the long steep hill path",
+        "mood": "wobbly but brave",
+        "framing": "small vignette, wide from the side showing the steep slope and the far figure",
+        "mustShow": [
+          "the long steep hill",
+          "Mei wobbly and Kai squeezing her hand",
+          "a far-away grown-up waving at the bottom"
+        ],
+        "continuity": "the stone house is visible high above on the right",
+        "place": "hill",
+        "plan": {
+          "lines": [
+            "Mei: halfway up the path at the bend, right of the haystack, climbing the path, Kai just right of her, facing right; on her own feet, no bike; holds Kai's hand; wears her usual outfit from the character sheet; wobbly-legged but brave.",
+            "Kai: halfway up the path at the bend, right of the haystack, climbing just right of Mei, facing right; on his own feet, no stroller; holds Mei's hand; wears his usual outfit from the character sheet; happy and squeezed in.",
+            "Grumbold: at the top right on the doorstep of the stone house, at his window in the stone house, far away; wears his usual outfit from the character sheet; lonely, chin in his hand.",
+            "The grown-up: at the bottom left of the path by the haystack, a tiny far-away figure at the bottom of the hill, waving, facing right.",
+            "The acorn: at the hill, in Mei's cardigan pocket.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei is now halfway up the path at the bend, right of the haystack, climbing the path, Kai just right of her, facing right (on the page before: on the left cushion at the low table, standing at the low table by the basket, Kai just right of her).",
+            "Mei now wobbly-legged but brave (before: thoughtful and determined).",
+            "Kai is now halfway up the path at the bend, right of the haystack, climbing just right of Mei, facing right (on the page before: on the right cushion at the low table, right of the left cushion, standing by the table just right of Mei).",
+            "The grown-up is now at the bottom left of the path by the haystack, a tiny far-away figure at the bottom of the hill, waving, facing right (on the page before: at the porch, beside the low table, only hands shown, no face).",
+            "The acorn is now at the hill, in Mei's cardigan pocket (on the page before: at the porch, in Mei's cardigan pocket)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "At the top stood the stone house, and its door was as tall as a tree. Mei knocked. The door creaked open, and all they could see was a big toe wiggling through a hole in a green sock. Then Grumbold bent down, round and bushy and orange-bearded, to look at them.",
+      "scene": {
+        "action": "At the hilltop, Mei knocks on the tree-tall stone door with Kai just right of her. The door creaks open and a big toe wiggles through a hole in a green sock, then Grumbold bends down, round and orange-bearded, to look at them.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "Grumbold (an enormous round giant)",
+          "The grown-up"
+        ],
+        "setting": "the doorstep of the stone house",
+        "mood": "funny and a little nervous",
+        "framing": "small vignette, looking up at the huge door with the children small on the left",
+        "mustShow": [
+          "the door as tall as a tree",
+          "a big toe wiggling through a hole in a green sock",
+          "Grumbold bending down to look at them"
+        ],
+        "continuity": "the children look tiny beside him",
+        "place": "hill",
+        "plan": {
+          "lines": [
+            "Mei: at the top right on the doorstep of the stone house, at the stone door, Kai just right of her, facing right; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; wobbly-legged but brave.",
+            "Grumbold: at the top right on the doorstep of the stone house, bending down at the open door; wears his usual outfit from the character sheet; curious, big toe wiggling through the hole in his green sock.",
+            "Kai: at the top right on the doorstep of the stone house, at the stone door just right of Mei, facing right; on his own feet, no stroller; holds Mei's hand; wears his usual outfit from the character sheet; happy and squeezed in.",
+            "The grown-up: at the bottom left of the path by the haystack, a tiny far-away figure at the bottom of the hill, waving, facing right.",
+            "The acorn: at the hill, in Mei's cardigan pocket.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei moved right, from \"halfway up the path at the bend, right of the haystack\" to \"at the top right on the doorstep of the stone house\".",
+            "Mei now nothing, hands free (before: holds Kai's hand).",
+            "Grumbold is now at the top right on the doorstep of the stone house, bending down at the open door (on the page before: at the top right on the doorstep of the stone house, at his window in the stone house, far away).",
+            "Grumbold now curious, big toe wiggling through the hole in his green sock (before: lonely, chin in his hand).",
+            "Kai moved right, from \"halfway up the path at the bend, right of the haystack\" to \"at the top right on the doorstep of the stone house\"."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "Grumbold's whole face lit up. \"You came to play?\" He set his board, as big as a barn door, beside his soup bowl. Mei set her tiny blue acorn on the start square, and Grumbold set down his red boot piece, as big as a bucket. \"Puddles send you back. Bounce clouds send you ahead. First to Cloud Castle wins.\"",
+      "scene": {
+        "action": "Grumbold sits at the right edge of the board by his chair and soup bowl, face lit up. Mei and Kai stand at the left edge. Mei sets her tiny blue acorn on the start square and Grumbold sets down his red wooden boot piece, as big as a bucket.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "Grumbold (an enormous round giant)",
+          "Grumbold's board"
+        ],
+        "setting": "inside the giant's stone house",
+        "mood": "glad and welcoming",
+        "framing": "small vignette, side view with the board in the middle",
+        "mustShow": [
+          "Grumbold's face lit up",
+          "the board as big as a barn door beside his soup bowl",
+          "the tiny blue acorn on the start square",
+          "the red boot piece as big as a bucket"
+        ],
+        "continuity": "the board shows puddle squares and bounce cloud squares on a winding path to Cloud Castle",
+        "place": "giant-house",
+        "plan": {
+          "lines": [
+            "Mei: on the rug at the left edge of the board, standing at the left edge of the board, Kai just right of her, facing right; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; wobbly-legged but brave.",
+            "Grumbold: at the right edge of the board by the chair and soup bowl, sitting at the right edge of the board by his chair and soup bowl, facing left; wears his usual outfit from the character sheet; glad, face lit up.",
+            "Kai: on the rug at the left edge of the board, just right of Mei at the left edge of the board, facing right; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; happy and squeezed in.",
+            "The acorn: in the stone house, on the start square of Grumbold's board.",
+            "Grumbold's board: flat on the floor by the soup bowl.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei is now on the rug at the left edge of the board, standing at the left edge of the board, Kai just right of her, facing right (on the page before: at the top right on the doorstep of the stone house, at the stone door, Kai just right of her, facing right).",
+            "Grumbold is now at the right edge of the board by the chair and soup bowl, sitting at the right edge of the board by his chair and soup bowl, facing left (on the page before: at the top right on the doorstep of the stone house, bending down at the open door).",
+            "Grumbold now glad, face lit up (before: curious, big toe wiggling through the hole in his green sock).",
+            "Kai is now on the rug at the left edge of the board, just right of Mei at the left edge of the board, facing right (on the page before: at the top right on the doorstep of the stone house, at the stone door just right of Mei, facing right).",
+            "Kai now nothing, hands free (before: holds Mei's hand).",
+            "The acorn is now in the stone house, on the start square of Grumbold's board (on the page before: at the hill, in Mei's cardigan pocket).",
+            "New on this page: Grumbold's board, flat on the floor by the soup bowl."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "Mei rolled the dice, as big as a loaf of bread, with both arms. Her tiny acorn hopped onto a bounce cloud, and she leaped three squares! Grumbold's boot landed on a puddle and slid back two. His eyebrows went up. Kai cheered, and Mei kept playing fair.",
+      "scene": {
+        "action": "Mei at the left edge of the board rolls a dice as big as a loaf of bread with both arms. Her tiny acorn hops onto a bounce cloud, leaping three squares, while Grumbold's boot lands on a puddle and slides back two. Kai just right of Mei cheers.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "Grumbold (an enormous round giant)",
+          "Grumbold's board"
+        ],
+        "setting": "inside the giant's stone house",
+        "mood": "playful and fair",
+        "framing": "small vignette, side view showing the board and the dice",
+        "mustShow": [
+          "the dice as big as a loaf of bread, rolled with both arms",
+          "the acorn on a bounce cloud",
+          "the boot on a puddle sliding back",
+          "Grumbold's eyebrows up",
+          "Kai cheering"
+        ],
+        "continuity": "the boot sits larger than the acorn",
+        "place": "giant-house",
+        "plan": {
+          "lines": [
+            "Mei: on the rug at the left edge of the board, standing at the left edge of the board, Kai just right of her, facing right; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; wobbly-legged but brave.",
+            "Grumbold: at the right edge of the board by the chair and soup bowl, sitting at the right edge of the board by his chair and soup bowl, facing left; wears his usual outfit from the character sheet; glad, face lit up.",
+            "Kai: on the rug at the left edge of the board, just right of Mei at the left edge of the board, facing right; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; cheering with arms up.",
+            "The acorn: in the stone house, on the start square of Grumbold's board.",
+            "Grumbold's board: flat on the floor by the soup bowl.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Kai now cheering with arms up (before: happy and squeezed in)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "Mei did not let Grumbold win on purpose. Her acorn reached Cloud Castle first. Grumbold hated losing more than anything. His face went red as a radish, and he flipped the board with a great thump. The pieces flew out the window and landed in the grass, where nobody was standing. Mei's acorn went plop into his soup.",
+      "scene": {
+        "action": "Grumbold, red as a radish, flips the board up with a great thump. Pieces fly out the window into empty grass. Mei's tiny acorn drops plop into his soup bowl. Mei and Kai stay at the left edge, unharmed.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "Grumbold (an enormous round giant)",
+          "Grumbold's board"
+        ],
+        "setting": "inside the giant's stone house",
+        "mood": "comic and dramatic",
+        "framing": "small vignette, side view including the window and soup bowl",
+        "mustShow": [
+          "Grumbold's face red as a radish",
+          "the board flipped",
+          "pieces flying out the window to empty grass",
+          "the acorn going plop into his soup"
+        ],
+        "continuity": "nobody stands where the pieces land",
+        "place": "giant-house",
+        "plan": {
+          "lines": [
+            "Mei: on the rug at the left edge of the board, standing at the left edge of the board, Kai just right of her, facing right; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; calm and fair, a little worried.",
+            "Grumbold: at the right edge of the board by the chair and soup bowl, sitting at the right edge of the board by his chair and soup bowl, facing left; wears his usual outfit from the character sheet; red in the face, just flipped the board.",
+            "Kai: on the rug at the left edge of the board, just right of Mei at the left edge of the board, facing right; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; cheering with arms up.",
+            "The acorn: in the stone house, in Grumbold's soup bowl.",
+            "Grumbold's board: flipped up and over with a great thump.",
+            "Game pieces: several barrel-sized pieces lying in the fields.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei now calm and fair, a little worried (before: wobbly-legged but brave).",
+            "Grumbold now red in the face, just flipped the board (before: glad, face lit up).",
+            "The acorn is now in the stone house, in Grumbold's soup bowl (on the page before: in the stone house, on the start square of Grumbold's board).",
+            "Grumbold's board now flipped up and over with a great thump (before: flat on the floor by the soup bowl)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "Grumbold hung his head. He was sure the children would leave now. But Mei fished her acorn out of the soup and wiped it on her cardigan. \"A game isn't over just because the board flipped,\" she thought. \"Again?\" she asked. Grumbold looked up and slowly nodded. Nobody had ever stayed before. Kai patted his big toe.",
+      "scene": {
+        "action": "Grumbold sits with his head hung low. Mei fishes the acorn out of the soup bowl and wipes it on her cardigan. Kai pats his big toe. Grumbold looks up and slowly nods.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "Grumbold (an enormous round giant)"
+        ],
+        "setting": "inside the giant's stone house",
+        "mood": "tender and hopeful",
+        "framing": "small vignette, close on Mei and the soup bowl with Grumbold's face at the right",
+        "mustShow": [
+          "Grumbold with his head hung",
+          "Mei fishing the acorn out of the soup",
+          "Mei wiping it on her cardigan",
+          "Kai patting his big toe",
+          "Grumbold slowly nodding"
+        ],
+        "continuity": "the holey green sock is visible",
+        "place": "giant-house",
+        "plan": {
+          "lines": [
+            "Mei: on the rug at the left edge of the board, standing at the left edge of the board, Kai just right of her, facing right; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; kind and hopeful.",
+            "Grumbold: at the right edge of the board by the chair and soup bowl, sitting at the right edge of the board by his chair and soup bowl, facing left; wears his usual outfit from the character sheet; head hung low, then slowly nodding.",
+            "Kai: on the rug at the left edge of the board, just right of Mei at the left edge of the board, facing right; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; patting Grumbold's big toe.",
+            "The acorn: in the stone house, in Mei's hand, wiped clean.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei now kind and hopeful (before: calm and fair, a little worried).",
+            "Grumbold now head hung low, then slowly nodding (before: red in the face, just flipped the board).",
+            "Kai now patting Grumbold's big toe (before: cheering with arms up).",
+            "The acorn is now in the stone house, in Mei's hand, wiped clean (on the page before: in the stone house, in Grumbold's soup bowl)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Grumbold fetched his boot and the dice from the grass, and they set the board right and began again. This time, Mei's acorn landed on a puddle and hopped back two squares. Grumbold rolled a great big six and whooped with joy. Mei frowned a little, but she kept playing fair, one roll at a time.",
+      "scene": {
+        "action": "The board is set right on the floor again. Mei's acorn sits on a puddle square while Grumbold whoops with joy over a great big six. Mei frowns a little but keeps playing. Kai stands just right of her.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "Grumbold (an enormous round giant)"
+        ],
+        "setting": "inside the giant's stone house",
+        "mood": "lively and fair",
+        "framing": "small vignette, side view with the board in the middle",
+        "mustShow": [
+          "the board set right",
+          "the acorn on a puddle square",
+          "Grumbold whooping over a great big six",
+          "Mei frowning a little"
+        ],
+        "continuity": "the boot and dice are back on the board",
+        "place": "giant-house",
+        "plan": {
+          "lines": [
+            "Mei: on the rug at the left edge of the board, standing at the left edge of the board, Kai just right of her, facing right; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; kind and hopeful.",
+            "Grumbold: at the right edge of the board by the chair and soup bowl, sitting at the right edge of the board by his chair and soup bowl, facing left; wears his usual outfit from the character sheet; whooping with joy.",
+            "Kai: on the rug at the left edge of the board, just right of Mei at the left edge of the board, facing right; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; smiling, watching the game.",
+            "The acorn: in the stone house, on the start square of the board.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Grumbold now whooping with joy (before: head hung low, then slowly nodding).",
+            "Kai now smiling, watching the game (before: patting Grumbold's big toe).",
+            "The acorn is now in the stone house, on the start square of the board (on the page before: in the stone house, in Mei's hand, wiped clean)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Then Grumbold rolled the exact number, and his boot landed on Cloud Castle. He had won! Mei's cheeks went hot. Her hands gripped the edge of the board, and it began to tip. \"I could flip it,\" she thought. But then she remembered something from home.",
+      "scene": {
+        "action": "Grumbold's red boot sits on Cloud Castle. Mei's cheeks are hot and her hands grip the board's edge, which begins to tip. Grumbold sits at the right.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "Grumbold (an enormous round giant)",
+          "Grumbold's board"
+        ],
+        "setting": "inside the giant's stone house",
+        "mood": "tense but gentle",
+        "framing": "small vignette, close on Mei's hands and the tipping board",
+        "mustShow": [
+          "the boot on Cloud Castle",
+          "Mei's hot cheeks",
+          "her hands gripping the edge of the board",
+          "the board beginning to tip"
+        ],
+        "continuity": "no one tells her what to do",
+        "place": "giant-house",
+        "plan": {
+          "lines": [
+            "Mei: on the rug at the left edge of the board, standing at the left edge of the board, Kai just right of her, facing right; on her own feet, no bike; grips the edge of the board with both hands; wears her usual outfit from the character sheet; cheeks hot, tempted to flip.",
+            "Grumbold: at the right edge of the board by the chair and soup bowl, sitting at the right edge of the board by his chair and soup bowl, facing left; wears his usual outfit from the character sheet; whooping with joy.",
+            "Kai: on the rug at the left edge of the board, just right of Mei at the left edge of the board, facing right; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; smiling, watching the game.",
+            "The acorn: in the stone house, on the start square of the board.",
+            "Grumbold's board: tipping a little at one edge under Mei's grip.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei now grips the edge of the board with both hands (before: nothing, hands free).",
+            "Mei now cheeks hot, tempted to flip (before: kind and hopeful).",
+            "Grumbold's board now tipping a little at one edge under Mei's grip (before: set right, flat on the floor)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "She remembered the porch, where she had lost, said \"Good game!\" and laughed \"Again!\" Her tight hands loosened, and the board settled flat on the floor. Mei reached up with both hands and shook one of Grumbold's huge fingers. \"Good game, Grumbold,\" she said.",
+      "scene": {
+        "action": "Mei's hands loosen and the board settles flat. She reaches up with both hands and shakes one of Grumbold's huge fingers, smiling. A small memory bubble of the sunny porch floats near her.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "Grumbold (an enormous round giant)",
+          "Grumbold's board"
+        ],
+        "setting": "inside the giant's stone house",
+        "mood": "warm and proud",
+        "framing": "small vignette, side view centered on Mei and the finger",
+        "mustShow": [
+          "the board settled flat",
+          "Mei shaking one huge finger with both hands",
+          "a small memory bubble of the porch"
+        ],
+        "continuity": "the memory shows a small porch game, no text",
+        "place": "giant-house",
+        "plan": {
+          "lines": [
+            "Mei: on the rug at the left edge of the board, standing at the left edge of the board, Kai just right of her, facing right; on her own feet, no bike; shakes one of Grumbold's huge fingers with both hands; wears her usual outfit from the character sheet; calm and smiling.",
+            "Grumbold: at the right edge of the board by the chair and soup bowl, sitting at the right edge of the board by his chair and soup bowl, facing left; wears his usual outfit from the character sheet; whooping with joy.",
+            "Kai: on the rug at the left edge of the board, just right of Mei at the left edge of the board, facing right; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; smiling, watching the game.",
+            "The acorn: in the stone house, on the start square of the board.",
+            "Grumbold's board: settled flat on the floor.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei now shakes one of Grumbold's huge fingers with both hands (before: grips the edge of the board with both hands).",
+            "Mei now calm and smiling (before: cheeks hot, tempted to flip).",
+            "Grumbold's board now settled flat on the floor (before: tipping a little at one edge under Mei's grip)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "Nobody had ever said that to Grumbold before. His eyes went shiny. \"Good game, Mei,\" he said. \"I nearly flipped it too,\" Mei told him. Grumbold laughed so hard that his holey toe wiggled, and Mei and Kai laughed right along with him.",
+      "scene": {
+        "action": "Grumbold, eyes shiny, laughs so hard his holey toe wiggles. Mei and Kai laugh right along with him.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "Grumbold (an enormous round giant)",
+          "Grumbold's board"
+        ],
+        "setting": "inside the giant's stone house",
+        "mood": "joyful and warm",
+        "framing": "small vignette, wide enough to show his toe and all three laughing",
+        "mustShow": [
+          "Grumbold's shiny eyes",
+          "his holey toe wiggling",
+          "Mei and Kai laughing with him"
+        ],
+        "continuity": "the board rests flat between them",
+        "place": "giant-house",
+        "plan": {
+          "lines": [
+            "Mei: on the rug at the left edge of the board, standing at the left edge of the board, Kai just right of her, facing right; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; calm and smiling.",
+            "Grumbold: at the right edge of the board by the chair and soup bowl, sitting at the right edge of the board by his chair and soup bowl, facing left; wears his usual outfit from the character sheet; shiny-eyed and laughing, holey toe wiggling.",
+            "Kai: on the rug at the left edge of the board, just right of Mei at the left edge of the board, facing right; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; smiling, watching the game.",
+            "The acorn: in the stone house, on the start square of the board.",
+            "Grumbold's board: settled flat on the floor.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei now nothing, hands free (before: shakes one of Grumbold's huge fingers with both hands).",
+            "Grumbold now shiny-eyed and laughing, holey toe wiggling (before: whooping with joy)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "At sunset, the sky glowed gold. To say thank you, Grumbold tipped barrel-sized game pieces on their sides like sleds. Mei and Kai rode one all the way down, whoosh, and landed softly in a haystack. Far away at the bottom, the grown-up waved at them.",
+      "scene": {
+        "action": "At sunset Grumbold by the stone house tips barrel-sized game pieces on their sides like sleds. Mei and Kai, Kai just right of Mei, slide down the slope on one, about to land softly in a haystack. A tiny grown-up waves far below.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "Grumbold (an enormous round giant)",
+          "The grown-up (a grown-up whose face is never shown)"
+        ],
+        "setting": "the hill at sunset",
+        "mood": "golden, thrilling and soft",
+        "framing": "small vignette, wide from the side showing the slope, haystack and tiny far...",
+        "mustShow": [
+          "the sky glowing gold",
+          "barrel-sized game pieces tipped like sleds",
+          "Mei and Kai riding one down",
+          "a soft haystack waiting",
+          "the tiny grown-up waving far below"
+        ],
+        "continuity": "the slope runs down from the right to the haystack on the left",
+        "place": "hill",
+        "plan": {
+          "lines": [
+            "Mei: halfway up the path at the bend, right of the haystack, sliding down on a barrel piece, Kai just right of her, facing left; rides a barrel-sized game piece like a sled; nothing, hands free; wears her usual outfit from the character sheet; calm and smiling.",
+            "Grumbold: at the top right on the doorstep of the stone house, standing by the stone house tipping pieces; wears his usual outfit from the character sheet; happy and smiling.",
+            "The grown-up: at the bottom left of the path by the haystack, a tiny far-away figure at the bottom of the hill, waving, facing right.",
+            "Kai: halfway up the path at the bend, right of the haystack, on the same barrel piece, just right of Mei, facing left; rides a barrel-sized game piece like a sled with Mei; nothing, hands free; wears his usual outfit from the character sheet; smiling, watching the game.",
+            "The acorn: at the hill, in Mei's cardigan pocket.",
+            "Game pieces: several barrel-sized pieces lying in the fields, and some tipped on their sides as sleds on the hill.",
+            "The sky and light: warm gold sunset, glowing golden sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei is now halfway up the path at the bend, right of the haystack, sliding down on a barrel piece, Kai just right of her, facing left (on the page before: on the rug at the left edge of the board, standing at the left edge of the board, Kai just right of her, facing right).",
+            "Mei now rides a barrel-sized game piece like a sled (before: on her own feet, no bike).",
+            "Grumbold is now at the top right on the doorstep of the stone house, standing by the stone house tipping pieces (on the page before: at the right edge of the board by the chair and soup bowl, sitting at the right edge of the board by his chair and soup bowl, facing left).",
+            "Grumbold now happy and smiling (before: shiny-eyed and laughing, holey toe wiggling).",
+            "Kai is now halfway up the path at the bend, right of the haystack, on the same barrel piece, just right of Mei, facing left (on the page before: on the rug at the left edge of the board, just right of Mei at the left edge of the board, facing right).",
+            "Kai now rides a barrel-sized game piece like a sled with Mei (before: on his own feet, no stroller).",
+            "The acorn is now at the hill, in Mei's cardigan pocket (on the page before: in the stone house, on the start square of the board).",
+            "Game pieces now several barrel-sized pieces lying in the fields, and some tipped on their sides as sleds on the hill (before: several barrel-sized pieces lying in the fields)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "In the village, Mei and Kai knocked on every shutter. \"The giant said Good game!\" Mei called. \"He said it? To you?\" asked a voice inside. \"And he laughed,\" said Mei. Kai nodded hard. Then one shutter creaked open, and then another, and soon the whole street was peeking out.",
+      "scene": {
+        "action": "Mei knocks on a village shutter with Kai just right of her, who nods hard. One shutter creaks open, then another, and neighbors' faces peek out.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)"
+        ],
+        "setting": "the village lane at sunset",
+        "mood": "hopeful and golden",
+        "framing": "small vignette, side view with several shutters",
+        "mustShow": [
+          "Mei calling at a shutter",
+          "Kai nodding hard",
+          "one shutter creaking open",
+          "neighbors peeking out"
+        ],
+        "continuity": "the golden sunset light falls on red roofs",
+        "place": "village",
+        "plan": {
+          "lines": [
+            "Mei: on the lane in front of the house further right, nearer the fields, at the shutters, Kai just right of her, facing left; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; calm and smiling.",
+            "Kai: on the lane in front of the house further right, nearer the fields, at the shutters just right of Mei, facing left; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; smiling, watching the game.",
+            "The sky and light: warm gold sunset, glowing golden sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei is now on the lane in front of the house further right, nearer the fields, at the shutters, Kai just right of her, facing left (on the page before: halfway up the path at the bend, right of the haystack, sliding down on a barrel piece, Kai just right of her, facing left).",
+            "Mei now on her own feet, no bike (before: rides a barrel-sized game piece like a sled).",
+            "Kai is now on the lane in front of the house further right, nearer the fields, at the shutters just right of Mei, facing left (on the page before: halfway up the path at the bend, right of the haystack, on the same barrel piece, just right of Mei, facing left).",
+            "Kai now on his own feet, no stroller (before: rides a barrel-sized game piece like a sled with Mei)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "The next day, the whole valley climbed the hill to play. Grumbold had saved Mei a seat right beside him. Whoever lost said, \"Good game,\" and everyone said it back. Nobody flipped a thing.",
+      "scene": {
+        "action": "Grumbold sits at the right edge of the board with Mei just left of him in the seat he saved. Kai is at the left edge, and valley neighbors crowd in small around the board, smiling and shaking hands after a game.",
+        "characters": [
+          "Mei (a small human girl, the hero)",
+          "Kai (a small human boy, Mei's little brother)",
+          "Grumbold (an enormous round giant)",
+          "Grumbold's board"
+        ],
+        "setting": "inside the giant's stone house on a sunny morning",
+        "mood": "happy and friendly",
+        "framing": "small airy vignette, wide view of the board",
+        "mustShow": [
+          "Grumbold's saved seat beside Mei",
+          "neighbors playing together",
+          "the board flat and unflipped"
+        ],
+        "continuity": "the neighbors are small background figures with no clear faces needed",
+        "place": "giant-house",
+        "plan": {
+          "lines": [
+            "Mei: at the right edge of the board by the chair and soup bowl, just left of Grumbold, in the seat he saved her; on her own feet, no bike; nothing, hands free; wears her usual outfit from the character sheet; calm and smiling.",
+            "Grumbold: at the right edge of the board by the chair and soup bowl, sitting at the right edge of the board, Mei just left of him, facing left; wears his usual outfit from the character sheet; happy and smiling.",
+            "Kai: on the rug at the left edge of the board, at the left edge of the board, left of Mei; on his own feet, no stroller; nothing, hands free; wears his usual outfit from the character sheet; smiling, watching the game.",
+            "Grumbold's board: settled flat on the floor.",
+            "Game pieces: several barrel-sized pieces lying in the fields, and some tipped on their sides as sleds on the hill.",
+            "The sky and light: bright sunny morning, clear blue sky."
+          ],
+          "away": [],
+          "changed": [
+            "Mei is now at the right edge of the board by the chair and soup bowl, just left of Grumbold, in the seat he saved her (on the page before: on the lane in front of the house further right, nearer the fields, at the shutters, Kai just right of her, facing left).",
+            "Grumbold is now at the right edge of the board by the chair and soup bowl, sitting at the right edge of the board, Mei just left of him, facing left (on the page before: at the top right on the doorstep of the stone house, standing by the stone house tipping pieces).",
+            "Kai is now on the rug at the left edge of the board, at the left edge of the board, left of Mei (on the page before: on the lane in front of the house further right, nearer the fields, at the shutters just right of Mei, facing left).",
+            "The sky and light now: bright sunny morning, clear blue sky (before: warm gold sunset, glowing golden sky)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 2,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.001816,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.263318,
+      "seconds": 147,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.523702,
+      "seconds": 174,
+      "error": null
+    },
+    {
+      "type": "book.artdirect",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.356448,
+      "seconds": 198,
+      "error": null
+    },
+    {
+      "type": "book.set",
+      "status": "queued",
+      "tries": 0,
+      "usd": 0,
+      "seconds": null,
+      "error": null
+    }
+  ]
+}

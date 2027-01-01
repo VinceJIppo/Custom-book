@@ -1,0 +1,12 @@
+[info] Job sample.make smp_3cf8df47fd26b18c_0 done in 34ms
+[info] Job character.bible cmycj68b9000a5a692qqwi7wf done in 6ms
+[info] Job sample.make smp_3cf8df47fd26b18c_1 done in 21ms
+[info] Job character.bible cmycj68cl000c5a69zej4h873 done in 4ms
+[info] Job sample.make smp_3cf8df47fd26b18c_2 done in 2079ms
+[info] Job book.outline cmycj69z3000j5a69sx94esif done in 146989ms
+[warn] rewrite: quality problems, trying again {"attempt":1,"problems":["Page 5 has 61 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Giant Who Flipped the Board {"storyId":"giant-who-flipped-the-board"}
+[info] Job book.pages cmycj9fel000m5a69tel7ra6d done in 174495ms
+[warn] art direction: quality problems, trying again {"attempt":1,"problems":["Page 3 happens in the hill and lists Mei, but their where puts them in the porch from page 1: give their where on the page they move.","Page 4 happens in the village and lists Mei, but their where puts them in the porch from page 1: give their where on the page they move.","Page 4 happens in the village and lists Kai, but their where puts them in the porch from page 1: give their where on the page they move."]}
+[info] Job book.artdirect cmycjd62n001e5a69d9r27kh8 done in 197882ms
+giant-who-flipped-the-board: plans done, 20 pages, $1.145, 522s
