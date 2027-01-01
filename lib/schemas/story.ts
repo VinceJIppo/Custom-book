@@ -172,14 +172,15 @@ export const OutlineBeatSchema = z.object({
 
 export const SetupPayoffSchema = z.object({
   item: note(120, 2),
-  setUpOnPage: z.number().int().min(1),
-  paysOffOnPage: z.number().int().min(1),
+  // Left out once the pages were planned again and it can't be told where it went (lib/books/setup.ts).
+  setUpOnPage: z.number().int().min(1).optional(),
+  paysOffOnPage: z.number().int().min(1).optional(),
 });
 
 export const ContinuityFactSchema = z.object({
   fact: note(240, 3),
-  fromPage: z.number().int().min(1),
-  toPage: z.number().int().min(1),
+  fromPage: z.number().int().min(1).optional(),
+  toPage: z.number().int().min(1).optional(),
 });
 
 /**

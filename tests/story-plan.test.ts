@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { ThemeConfigSchema, type StoryPlan, type ThemeConfig } from "@/lib/schemas/theme";
-import { approvedPlan, blindReadPrompt, editorPrompt, fullRewritePrompt, manuscriptPrompt, openingPrompt, outlinePrompt, rewritePrompt, setupPrompt } from "@/lib/providers/anthropic/storyPrompts";
+import { approvedPlan, blindReadPrompt, editorPrompt, fullRewritePrompt, ideaText, manuscriptPrompt, openingPrompt, outlinePrompt, rewritePrompt, setupPrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import type { StoryContext } from "@/lib/providers/story/types";
 import type { CastMemberSnapshot } from "@/lib/schemas/child";
@@ -77,13 +77,21 @@ describe("an approved page plan", () => {
     const free = " Change the plan where the editor's fixes need it, but keep the story's cause and effect";
     const held = ", and keep the story's cause and effect";
     const stepOf = { plan: "plan", opening: "opening", setup: "setup", write: "write", fullRewrite: "rewrite", edit: "edit", rewrite: "rewrite", polish: "rewrite", parent: "parent" } as const;
-    for (const theme of loadBuiltInThemeFiles()) {
+    // Without a plan, each later step holds to the story's idea instead.
+    const ideaOf = { setup: "setup", write: "write", fullRewrite: "rewrite", edit: "edit", rewrite: "rewrite", polish: "rewrite" } as const;
+    for (const file of loadBuiltInThemeFiles()) {
+      const theme = { ...file, starters: file.starters?.map((x) => ({ ...x, plan: undefined })) };
       for (const [i, s] of (theme.starters ?? []).entries()) {
-        expect(s.plan, `${theme.id}: ${s.id}`).toBeUndefined();
         // A story that keeps its approved words has those in the plan's place (tests/approved-words.test.ts).
         if (s.words) continue;
         const withPlan = ctxFor({ ...theme, starters: theme.starters!.map((x) => ({ ...x, plan })) }, { starter: i });
-        const { listener, ...without } = await prompts(ctxFor(theme, { starter: i }));
+        const { listener, ...bare } = await prompts(ctxFor(theme, { starter: i }));
+        const without = { ...bare };
+        for (const [step, kind] of Object.entries(ideaOf) as Array<[keyof typeof ideaOf, (typeof ideaOf)[keyof typeof ideaOf]]>) {
+          const idea = `${ideaText(ctxFor(theme, { starter: i }), kind)}\n`;
+          expect(bare[step].split(idea), `${theme.id} ${step}`).toHaveLength(2);
+          without[step] = bare[step].replace(idea, "");
+        }
         const { listener: plannedListener, ...added } = await prompts(withPlan);
         expect(plannedListener, theme.id).toBe(listener);
         for (const step of Object.keys(stepOf) as Array<keyof typeof stepOf>) {

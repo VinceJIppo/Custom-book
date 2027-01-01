@@ -9,6 +9,7 @@ import type { ReadingLevel } from "../../schemas/book";
 import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
 import { heroIsGrownUp, heroIsPet, heroSpecies, type CastMemberSnapshot } from "../../schemas/child";
 import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, babyRides, familyPartFor } from "../../schemas/theme";
+import { getConfig } from "../../config";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
 import { approvedWords, talksToTheStar, whoIsInTheCar, type BookWords } from "../../books/approvedWords";
@@ -728,6 +729,29 @@ function starterText(ctx: StoryContext): string {
     : "";
 }
 
+/** What each later step does with the story idea, when that is all the story has. */
+const IDEA_STEP = {
+  setup: "Your opening shows what the idea opens with, and sets up the same problem for the same reason. Never give away the answer early. The pages you plan again keep the idea's tries, its solution and its ending.",
+  write: "Write this story and no other: the detail it plants is shown plainly early on, the same things are tried, the same thing solves it, and it ends the same way.",
+  edit: "Compare the draft with it. Flag as major a draft that has become another story: another problem, a detail the solution needs that is never planted, another solution, or another ending. Another hero, name, detail, family part or number of pages is right, and so is a try that was merged or left out to fit the story budget. Never ask for a change that leads away from the idea.",
+  rewrite: "Fix the problems without leaving this story. If a fix would change its problem, what solves it or how it ends, find a fix that keeps them.",
+  verse: "The verse tells this same story: the same problem, tries, solution and ending.",
+} as const;
+
+/**
+ * The story idea for the steps after the plan, or "": without it nobody later could notice the story
+ * drifting away. A story with a page plan or approved words has those instead (approvedPlan).
+ */
+export function ideaText(ctx: StoryContext, step: keyof typeof IDEA_STEP): string {
+  const starter = chosenStarter(ctx);
+  if (!starter || !getConfig().HOLD_TO_IDEA || approvedPlan(ctx, step === "verse" ? "write" : step)) return "";
+  return [
+    `THE STORY IDEA this book was chosen for, "${starter.title}": ${starter.idea}`,
+    `Hold to this idea. What the parent asked for comes first, then the idea. ${IDEA_STEP[step]}`,
+    ...(step === "edit" ? parentAsked(ctx) : []),
+  ].join("\n");
+}
+
 /** What a book's title may be. */
 function titleRule(ctx: StoryContext): string {
   // A child's book keeps its wording exactly; a pet's book names its own star.
@@ -901,6 +925,7 @@ export function setupPrompt(ctx: StoryContext, outline: Outline, problems?: stri
     JSON.stringify(spine, null, 2),
     "",
     approvedPlan(ctx, "setup"),
+    ideaText(ctx, "setup"),
     budgetText(n, ctx.options.readingLevel),
     audienceTextFor(ctx),
     "",
@@ -933,6 +958,7 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
     voiceBlock(ctx),
     "",
     approvedPlan(ctx, "write"),
+    ideaText(ctx, "write"),
     `Write the whole story now, as one continuous manuscript split into exactly ${n} pages. Write only the words a reader will read aloud; no picture instructions.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
     outline.kidSummary.length
@@ -1050,6 +1076,7 @@ export function fullRewritePrompt(
     issues.map((i) => `- ${i.page ? `Page ${i.page}` : "Whole book"}: ${i.problem} Fix: ${i.fix}`).join("\n"),
     "",
     approvedPlan(ctx, "rewrite"),
+    ideaText(ctx, "rewrite"),
     `Write the whole story again, all ${ctx.options.length} pages, fixing every problem. Keep what already works (good lines, the voice, the ending), but make the story flow as one piece from page 1 to the end: every page follows from the one before, ${lightReasons(ctx) ? "every reason a child needs to follow the plot is said once in the words" : "every reason is said in the words"}, and every sentence of kidSummary happens on a page.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
     budgetText(ctx.options.length, ctx.options.readingLevel),
@@ -1080,6 +1107,7 @@ export function versifyPrompt(ctx: StoryContext, outline: Outline, pages: Array<
     "The story in a few sentences (every one must still come through):",
     outline.kidSummary.map((s) => `- ${s}`).join("\n") || "(see the story above)",
     "",
+    ideaText(ctx, "verse"),
     `Now turn it into verse in the voice above, page for page (exactly ${ctx.options.length} pages, same page breaks).`,
     "- Keep every event, every reason (\"because\", \"so\", \"but\") and every character introduction. The rhyme serves the story: if a rhyme would change what happens, drop a fact or add a reason that isn't there, use a near-rhyme or a plain line instead.",
     "- No filler words picked for the sound, no twisted word order, no new characters, objects or events.",
@@ -1102,6 +1130,7 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
     voiceFor(ctx.options).editorNote ? `About this voice: ${voiceFor(ctx.options).editorNote}` : "",
     ctx.theme.contentRules.length ? `This story's own rules (the draft must keep them; never ask for a change that breaks one): ${ctx.theme.contentRules.join("; ")}` : "",
     approvedPlan(ctx, "edit"),
+    ideaText(ctx, "edit"),
     audienceTextFor(ctx),
     // A newborn's book is meant to be babyish: it is judged by the NEWBORN HERO rules above instead.
     babyGrows(ctx)
@@ -1218,6 +1247,7 @@ export function rewritePrompt(
     issues.map((i) => `- ${i.page ? `Page ${i.page}` : "Whole book"}: ${i.problem} Fix: ${i.fix}`).join("\n"),
     "",
     planned,
+    ideaText(ctx, "rewrite"),
     mode === "polish"
       ? "This is the final polish. Fix every note while changing as little as possible: keep every page that works exactly as it is."
       : planned

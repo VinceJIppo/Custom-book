@@ -562,7 +562,7 @@ export class AnthropicStoryProvider implements StoryProvider {
         if (o.kidSummary.length < aud.summaryMin) problems.push(`Write kidSummary: the whole story in ${aud.summary} ${aud.listener} could say back.`);
         const missingLinks = o.pages.filter((pg) => pg.pageNumber > 1 && !pg.causeFromPrevious.trim()).map((pg) => pg.pageNumber);
         if (missingLinks.length) problems.push(`Give causeFromPrevious for pages ${missingLinks.join(", ")}: how each follows from the page before.`);
-        const badSetups = o.setups.filter((x) => x.setUpOnPage > x.paysOffOnPage).map((x) => x.item);
+        const badSetups = o.setups.filter((x) => (x.setUpOnPage ?? 0) > (x.paysOffOnPage ?? Infinity)).map((x) => x.item);
         if (badSetups.length) problems.push(`Set these up before they pay off: ${badSetups.join(", ")}.`);
         return problems;
       },

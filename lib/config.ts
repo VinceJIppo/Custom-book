@@ -86,6 +86,12 @@ const EnvSchema = z.object({
    * for a book that needs it. Off: the last changes are never read, as before 2027.
    */
   FINAL_READ: bool.default(true),
+  /**
+   * Show the story's own idea to every step that writes or edits, when it has no page plan or approved words
+   * (ideaText in lib/providers/anthropic/storyPrompts.ts), and move the plan's page numbers along when the
+   * opening is planned again (lib/books/setup.ts). Off: only the first step sees the idea.
+   */
+  HOLD_TO_IDEA: bool.default(true),
 
   IMAGE_PROVIDER: z.enum(["auto", "mock", "gemini", "openai"]).default("auto"),
   GEMINI_API_KEY: z.string().optional(),
