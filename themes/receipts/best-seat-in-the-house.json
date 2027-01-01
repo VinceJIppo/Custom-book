@@ -3,39 +3,39 @@
   "kind": "live",
   "hash": "eb9d145a4812721ca9224646c57e7cfd8fce2df5d6742395d8730df5882a4034",
   "result": "parked",
-  "commit": "95db5d0918d6",
+  "commit": "f0390e59f593",
   "date": "2027-01-01",
-  "reason": "Not tested yet.",
+  "reason": "The words failed three times (8.33): the last page says what the story means.",
   "parts": {
     "freeChecks": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "planRead": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "words": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now.",
+      "note": "Not run.",
       "families": []
     },
     "picturePlan": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "hardPages": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now.",
+      "note": "Not run.",
       "pages": []
     },
     "cardPictures": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "wholeBook": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     }
   }
 }

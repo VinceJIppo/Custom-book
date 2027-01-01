@@ -3,39 +3,39 @@
   "kind": "live",
   "hash": "501014125551a997b4ce0d0763f276275a19f2f1bd19fcbfdb49f8bd03c819e4",
   "result": "parked",
-  "commit": "c502a7ae407a",
+  "commit": "f0390e59f593",
   "date": "2027-01-01",
-  "reason": "Not tested yet.",
+  "reason": "Not fully tested, because the money ran out. Real words were read twice and a fault on page 18 was found. Nothing was painted.",
   "parts": {
     "freeChecks": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "planRead": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "words": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now.",
+      "note": "Not run.",
       "families": []
     },
     "picturePlan": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "hardPages": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now.",
+      "note": "Not run.",
       "pages": []
     },
     "cardPictures": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "wholeBook": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     }
   }
 }

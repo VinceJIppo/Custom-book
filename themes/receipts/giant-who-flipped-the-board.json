@@ -3,39 +3,39 @@
   "kind": "live",
   "hash": "386f27b5d6ce73799b50c65b6425889286a8f177e595e45ed1207bfa491c9880",
   "result": "parked",
-  "commit": "95db5d0918d6",
+  "commit": "f0390e59f593",
   "date": "2027-01-01",
-  "reason": "Not tested yet.",
+  "reason": "After three tries one sentence on page 4 (which morning it is) still stopped all three readers.",
   "parts": {
     "freeChecks": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "planRead": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "words": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now.",
+      "note": "Not run.",
       "families": []
     },
     "picturePlan": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "hardPages": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now.",
+      "note": "Not run.",
       "pages": []
     },
     "cardPictures": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "wholeBook": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     }
   }
 }

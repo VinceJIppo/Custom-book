@@ -3,39 +3,39 @@
   "kind": "live",
   "hash": "da82d31ac20e306e3aede6a8bb43cf8ad6194703b6151081d81cd0c3c707b5d7",
   "result": "parked",
-  "commit": "8e16d14b1657",
+  "commit": "f0390e59f593",
   "date": "2027-01-01",
-  "reason": "Not tested yet.",
+  "reason": "The words scored 8.67, and after three tries one sentence on page 12 still stopped two of three readers.",
   "parts": {
     "freeChecks": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "planRead": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "words": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now.",
+      "note": "Not run.",
       "families": []
     },
     "picturePlan": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "hardPages": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now.",
+      "note": "Not run.",
       "pages": []
     },
     "cardPictures": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "wholeBook": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     }
   }
 }

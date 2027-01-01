@@ -3,9 +3,9 @@
   "kind": "new",
   "hash": "3912e1c24e2eabe138924aa202e641bda462bf1e4858a0d3361d87a6aa6890a9",
   "result": "partial",
-  "commit": "8e16d14b1657",
+  "commit": "f0390e59f593",
   "date": "2027-01-01",
-  "reason": "Nothing failed so far, and not everything was run. Still to pass: real words read by the word judges: not run; the picture plan read against the words: not run; the hard pages painted and judged: not run; the card pictures judged: not run; one whole book: not run.",
+  "reason": "It failed at the picture plan read against the words: The picture plan of page 2: Is everyone this page's words put there in the picture, and nobody the words of the book rule out? judge 1 says no (Odile and Grandpa are there, but the tall man in the green coat is also listed. The words put only Odile and Grandpa here; he first comes by in the park on page 18.); judge 2 says no (Odile and Grandpa are there, but the list also puts the tall man in the green coat in their back garden. The words have only Odile and Grandpa here, and he first comes by in the park on page 18.) Still to pass: real words read by the word judges: not run; the picture plan read against the words: failed; the hard pages painted and judged: not run; the card pictures judged: not run; one whole book: not run.",
   "parts": {
     "freeChecks": {
       "status": "passed",
@@ -35,8 +35,8 @@
       ]
     },
     "picturePlan": {
-      "status": "not run",
-      "note": "Not finished yet."
+      "status": "failed",
+      "note": "The picture plan of page 2: Is everyone this page's words put there in the picture, and nobody the words of the book rule out? judge 1 says no (Odile and Grandpa are there, but the tall man in the green coat is also listed. The words put only Odile and Grandpa here; he first comes by in the park on page 18.); judge 2 says no (Odile and Grandpa are there, but the list also puts the tall man in the green coat in their back garden. The words have only Odile and Grandpa here, and he first comes by in the park on page 18.) The picture plan of page 12: Is everyone this page's words put there in t..."
     },
     "hardPages": {
       "status": "not run",

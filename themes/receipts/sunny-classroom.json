@@ -3,39 +3,39 @@
   "kind": "live",
   "hash": "0975d870f1de89c8d6122bd67d1a3bd63f6f45d564e61dacecf7233ba4033c0f",
   "result": "parked",
-  "commit": "448033e591ce",
+  "commit": "f0390e59f593",
   "date": "2027-01-01",
-  "reason": "Not tested yet.",
+  "reason": "Words passed (9.0). Page 12 failed three times: in one of two paintings Minh looks above the plant.",
   "parts": {
     "freeChecks": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "planRead": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "words": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now.",
+      "note": "Not run.",
       "families": []
     },
     "picturePlan": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "hardPages": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now.",
+      "note": "Not run.",
       "pages": []
     },
     "cardPictures": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     },
     "wholeBook": {
       "status": "not run",
-      "note": "Not tested yet, as the story is now."
+      "note": "Not run."
     }
   }
 }

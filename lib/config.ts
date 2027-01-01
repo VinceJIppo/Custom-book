@@ -81,6 +81,11 @@ const EnvSchema = z.object({
     }),
   STORY_FALLBACKS: bool.default(true),
   /**
+   * Who gets the writing and painting steps of 2027 (lib/books/newSteps.ts). "tested": only the stories tested with
+   * them. "all": every book, which may only be the default once five different stories have passed every test.
+   */
+  STORY_STEPS: z.enum(["tested", "all"]).default("tested"),
+  /**
    * Read the finished words once more when they were changed after serious problems, keep the best draft
    * instead of the latest, mend what is still wrong once, and leave an admin a note. About $0.07 to $0.12
    * for a book that needs it. Off: the last changes are never read, as before 2027.
@@ -107,10 +112,10 @@ const EnvSchema = z.object({
   /**
    * Someone who never saw the plan reads the finished words once more, and only the sentences they stopped at are
    * mended (lib/books/lastRead.ts). Measured at $0.07 to $0.16 and up to a minute a book. Never for approved words or
-   * rhyme. Off until five stories pass with it on: in its last test (run 20) two of its mends made a page worse.
-   * FINAL_READ, which also reads the finished words, stays on.
+   * rhyme. Like the others here, only for the stories STORY_STEPS gives it to: in its last test (run 20) it was right to
+   * leave two stories alone, and two of its nine mends in two others made a page worse.
    */
-  LAST_READ: bool.default(false),
+  LAST_READ: bool.default(true),
 
   IMAGE_PROVIDER: z.enum(["auto", "mock", "gemini", "openai"]).default("auto"),
   GEMINI_API_KEY: z.string().optional(),

@@ -14,6 +14,7 @@ import type { JobOutcome } from "../types";
 import { afterPaid, PermanentProviderError, sumUsage, type Usage, type WithUsage } from "../../providers/types";
 import { applySetup } from "../../books/setup";
 import { keepPlan, keepSetup, keepWords } from "../../books/opening";
+import { newSteps } from "../../books/newSteps";
 import { bindFixed } from "../../books/fixedPictures";
 import { keepPainted, openingToKeep, paintedFor, paintedOpening, coverCheckOf, paintedPage } from "../../books/preview";
 import type { DraftCheckpoint, ManuscriptResult } from "../../providers/story/types";
@@ -60,7 +61,7 @@ export async function outlineHandler(job: GenerationJob): Promise<JobOutcome> {
       // The setup agent plans the opening: the hero's world, what goes wrong, and why they set off.
       const res = await provider.planSetup(outline, ctx);
       usages.push(res.usage);
-      outline = applySetup(outline, keepSetup(res.value, opening), getConfig().HOLD_TO_IDEA);
+      outline = applySetup(outline, keepSetup(res.value, opening), getConfig().HOLD_TO_IDEA && newSteps(ctx.theme));
       await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue } });
     }
     await enqueue("book.pages", {}, { userId: book.userId, bookId: book.id });

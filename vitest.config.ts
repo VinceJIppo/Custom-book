@@ -14,6 +14,8 @@ export default defineConfig({
       STORAGE_SIGNING_SECRET: "test-signing-secret-test-signing-secret",
       STORAGE_ENCRYPTION_KEY: "test-encryption-key-test-encryption-key",
       STORY_PROVIDER: "mock",
+      // The newest steps, on for every made-up story too. Who gets them for real: tests/new-steps.test.ts.
+      STORY_STEPS: "all",
       // Tests never call real AI services, even when a key is set in the environment.
       ANTHROPIC_API_KEY: "",
       STORYSTAR_ANTHROPIC_API_KEY: "",

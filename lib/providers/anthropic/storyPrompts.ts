@@ -10,12 +10,25 @@ import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story
 import { heroIsGrownUp, heroIsPet, heroSpecies, type CastMemberSnapshot } from "../../schemas/child";
 import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, babyRides, familyPartFor, playsBaby, type StoryPlan } from "../../schemas/theme";
 import { getConfig } from "../../config";
+import { newSteps } from "../../books/newSteps";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
 import { approvedWords, talksToTheStar, whoIsInTheCar, type BookWords } from "../../books/approvedWords";
 import { carPlanRule, mentionsCar } from "../../books/car";
 import { fixedPlaces, pageByPage } from "../../books/fixedPictures";
 import { callThemFor, coStarCall, coStarNames, coStarsOf, grownUpCall, heroCallName, namesReminder, namingRule, realPeopleForEditor, realPeopleInGuide, starsOf } from "../../books/familyNames";
+
+/* The lines that came with the steps of 2027. A story without those steps is told none of them (systemFor). */
+const NEVER_A_HAND = " The words never say 'a hand' or 'grown-up hands' did something.";
+export const LOOKS_RULE = `\n- Looks are for the pictures. Never list what someone wears or how they look (no "in her blue dress, red cardigan and white socks"): name one thing they wear only on a page where it matters to what happens.`;
+const LISTED_LOOKS = ` Flag as "major" a line that lists someone's clothes or looks when none of it matters to what happens: it sounds like a note to the illustrator.`;
+const ONE_MOMENT = `, as a camera would catch it: when the words tell several things one after another, choose one and leave the others to the words. Never write "then" in an action, never ask one pair of hands or one mouth for two things, and never put anyone in two places. A thing is in one place too: in a hand, or where it lies, never both (somebody laying down the last of three stones has it in their hand and two lie there, or all three lie there and the hand is empty). The moment is: the action, who is present`;
+const LATER_THINGS = ` (never name in one a thing that comes into the story later or goes away: the first pages would be painted with it)`;
+
+/** One of these instructions as a book of this story gets it (lib/books/newSteps.ts). */
+export function systemFor(theme: StoryContext["theme"], prompt: string): string {
+  return newSteps(theme) ? prompt : prompt.replace(LOOKS_RULE, "").replace(LISTED_LOOKS, "").replace(ONE_MOMENT, ": the action, who is present").replace(LATER_THINGS, "");
+}
 
 /**
  * Prompt text for the Claude story adapter. Stories are made in steps, like a
@@ -62,8 +75,7 @@ Real family and friends in the story
 Characters stay the same from page to page
 - Every character keeps the same species, size, colors, clothes and accessories (glasses, hats, bags, capes) on every page. An animal is always the same kind of animal: a red fox on page 2 is the same red fox on page 12, never a dog, a cat or a "furry friend" of another kind. Always call it by its name or its kind consistently.
 - Nobody gains or loses glasses, a hat, an outfit or something they carry in the middle of the story unless a page shows it happening and why (finding a hat, taking off a coat at home). Characters out on an adventure cannot change clothes or fetch things from home.
-- The real people's looks (heroAppearance and each person's appearance) come from their character sheets. Never contradict them in the words: if the hero has no glasses, never mention glasses on the hero; if they wear glasses, they wear them on every page.
-- Looks are for the pictures. Never list what someone wears or how they look (no "in her blue dress, red cardigan and white socks"): name one thing they wear only on a page where it matters to what happens.
+- The real people's looks (heroAppearance and each person's appearance) come from their character sheets. Never contradict them in the words: if the hero has no glasses, never mention glasses on the hero; if they wear glasses, they wear them on every page.${LOOKS_RULE}
 - Do not introduce new physical details about a character late in the book. If a detail matters to the plot, set it up on the first page where that character appears.
 
 Silly worlds still make sense
@@ -107,7 +119,7 @@ Check, in order of importance:
 7. Is any lesson shown through a choice rather than preached? Is any refrain kept free of the lesson, and does it come back only as often as WHO IT'S FOR allows (a join-in phrase on most pages for toddlers; otherwise at most three times)?
 8. Is the reading level and voice respected? For verse, read every line aloud: flag lines that are too long, stumble off the beat, or rhyme by force (an odd word picked only because it rhymes, twisted word order, filler like "you see" or "big, big, BIG"). Quote the line.
 9. Can each page be drawn as one moment? Are lasting visual changes (an upside-down town, night) carried by the words on every page until they end? Are there contradictions (a hat on his head on one page and on his toes the next)?
-10. Do characters stay the same? Check every page against the character guide and appearances: flag any page where an animal changes kind or color, or where a character gains or loses glasses, a hat, an outfit or a carried item without the words showing it happen (no one can change clothes or put on glasses mid-adventure). Flag any physical detail about a character that first appears late in the book, or that contradicts their appearance. Flag as "major" a line that lists someone's clothes or looks when none of it matters to what happens: it sounds like a note to the illustrator.
+10. Do characters stay the same? Check every page against the character guide and appearances: flag any page where an animal changes kind or color, or where a character gains or loses glasses, a hat, an outfit or a carried item without the words showing it happen (no one can change clothes or put on glasses mid-adventure). Flag any physical detail about a character that first appears late in the book, or that contradicts their appearance.${LISTED_LOOKS}
 11. Does the ending resolve the problem and echo the opening?
 
 Mark each issue "major" when a child or parent would be confused or notice a contradiction (a plot hole, a broken rule, an unexplained jump, a character who changes), and "minor" when it is only wording, rhythm or polish.
@@ -117,7 +129,7 @@ Return "pass" only when a parent would find nothing confusing. Otherwise return 
 export const ART_SYSTEM_PROMPT = `You are the art director for a children's picture book. You turn a finished manuscript into precise picture instructions so that every illustration shows exactly what its words say, and the world stays consistent from page to page.
 
 Rules for each page's scene:
-- Describe one clear moment that matches the words on that page, as a camera would catch it: when the words tell several things one after another, choose one and leave the others to the words. Never write "then" in an action, never ask one pair of hands or one mouth for two things, and never put anyone in two places. A thing is in one place too: in a hand, or where it lies, never both (somebody laying down the last of three stones has it in their hand and two lie there, or all three lie there and the hand is empty). The moment is: the action, who is present (the hero by name; the illustrator has a character reference), the setting, the mood and the camera framing.
+- Describe one clear moment that matches the words on that page${ONE_MOMENT} (the hero by name; the illustrator has a character reference), the setting, the mood and the camera framing.
 - mustShow: list every concrete thing the words say that a reader would look for in the picture, phrased exactly as the words describe it (for example "the Mayor upside down, balancing on his teapot hat", "Oliver handing the bigger half of his cheese to the Grumblesnoot"). Never contradict the words.
 - continuity: anything else lasting about the world that must be visible on this page and is not in the set's states (for example "the whole town is upside down: houses hang from the ground above, trees grow downward"). Never put where someone is, how they travel or are carried, what they hold or wear, or the light here: those go in the states, and the app adds each page's states to its picture itself.
 - Characters look the same on every page. Follow the character guide exactly: in each scene, describe every recurring character the same way each time, and always name an animal's kind and color with its name (for example "Pip, the small red fox"), so it can never be drawn as a different animal.
@@ -130,7 +142,7 @@ The set (one for the whole book, so every picture happens in the same world). Wr
 - world: how this story's land looks on every page, in plain color words an illustrator can follow (never hex codes): the ground's color and texture, the rocks, the plants, the sky and the light, and what it never looks like (for example "smooth rust-red dirt with little bumps; red sandstone towers far back under a clear blue sky; grey-green junipers and sage; small cactus in bloom well back from the trail; yellow and orange flowers; warm spring afternoon light; never green lawn, meadow or pale sand"). Start from the theme's setting. The land keeps these colors from the first page to the last unless the words say the place changes.
 - places: every place where two or more pages happen, and every indoor place (at most 4). Each one that pages come back to is drawn once with nobody in it before any page, and every page there is drawn to match that picture. For each give an id (short, lowercase, with dashes), the name the words use, indoor (true or false), layout and spots.
   - layout: the place's fixed look in at most 90 words, seen from one viewpoint, with no people and nothing that happens on only one page. For a room, say where every door, window and piece of furniture the words or the scenes use stands, from left to right, with its color, so nothing moves from page to page. When anyone moves through the place (along a path, up a hill, from one part of a room to another), see it from the side, or at a slant from a little above, so the way runs from left to right across the picture (it may rise or curve a little) and the way toward the story's goal is on the right. Say what stands where from left to right, what is near and far, and how big each thing is next to the hero (for example "seen from the side and a little above, the trail runs from left to right across the lower half: a knee-high red dirt bank rises behind it; in the middle the trail narrows to one small bike wide; the twisty old juniper stands on the near side just right of the narrowest point, its trunk twisting up like a corkscrew under a flat round crown; yellow and orange flowers and soft soil edge the near side of the trail").
-  - spots (never name in one a thing that comes into the story later or goes away: the first pages would be painted with it): the spots in this place where the words put someone, in order from left to right (at most 6): an id (short, lowercase, with dashes, different from every other id) and at: where it is in that view, saying left or right of what (for example {"id": "bend-before-rock", "at": "on the trail left of the round rock"}, {"id": "bend-at-rock", "at": "on the thin smooth strip in front of the round rock, between the rock and the flowers"}, {"id": "bend-past-rock", "at": "on the trail right of the round rock, by the twisty tree"}). A place where people sit or stand together on two or more pages (a table, a porch, a kitchen) gets a spot for each seat or place they use, left to right (for example "left chair at the round table", "right chair at the round table", "top step"), so everyone keeps the same seat on every page. Otherwise a place nobody moves through needs no spots.
+  - spots${LATER_THINGS}: the spots in this place where the words put someone, in order from left to right (at most 6): an id (short, lowercase, with dashes, different from every other id) and at: where it is in that view, saying left or right of what (for example {"id": "bend-before-rock", "at": "on the trail left of the round rock"}, {"id": "bend-at-rock", "at": "on the thin smooth strip in front of the round rock, between the rock and the flowers"}, {"id": "bend-past-rock", "at": "on the trail right of the round rock, by the twisty tree"}). A place where people sit or stand together on two or more pages (a table, a porch, a kitchen) gets a spot for each seat or place they use, left to right (for example "left chair at the round table", "right chair at the round table", "top step"), so everyone keeps the same seat on every page. Otherwise a place nobody moves through needs no spots.
 - props: every object the story's problem depends on (at most 4), by the shortest name the words use for it: its look (color, shape and size next to the hero), the id of the place it sits in, the first page whose words bring it in (fromPage), and the last page it is there (untilPage, or 0 if it stays). If the words say it blocks, fills or hides something, say exactly how much it fills and what space is left, so someone looking only at the pictures sees why it is a problem, and make that agree with every page of the words. Then write that place's layout so the way itself is a clear worn path that looks different from the ground beside it, with what keeps anyone from going round on both sides (a steep bank or wall, a drop, thick bushes, soft soil with plants, water), never open ground all round it (for example "a smooth round rust-red boulder as tall as the hero's handlebars; it fills the narrowest point from the bank behind, leaving only a strip of smooth dirt one wheel wide on the near side, with soft soil and flowers in front of the strip, where wheels must not go").
 - platePlace: the id of the outdoor place most pages happen in, or "" when the whole story is indoors. Every other outdoor page matches the land in its picture, so describe that place and its props as most of those pages show them.
 - states: the plan for how everyone and everything stands on every page. Pictures are drawn one at a time, each from its own page's states, so this is the only way they agree. Write an entry for everything a reader could see change, or could notice changing by mistake, between pages. Each entry has a subject (a name exactly as the character guide, the cast list or a prop gives it, a thing the words name, or "the sky"), an aspect and steps. Each step has the page whose words cause it, the value from that page on, and because: a few words copied exactly from that page's words. The first step is how it is on the first page it is in the story. A value holds on every later page until the next step. Write each value as a short phrase that reads after the subject's name. The aspects:
@@ -189,7 +201,7 @@ function lightReasons(ctx: StoryContext): boolean {
 /** What the editor is told of the book's voice. Quiet wisdom's came later, so it has the switch. */
 function editorNote(ctx: StoryContext): string | undefined {
   const voice = voiceFor(ctx.options);
-  return voice.id === "quiet-wisdom" && !getConfig().GENTLE_EDITOR ? undefined : voice.editorNote;
+  return voice.id === "quiet-wisdom" && !(getConfig().GENTLE_EDITOR && newSteps(ctx.theme)) ? undefined : voice.editorNote;
 }
 
 /**
@@ -197,7 +209,7 @@ function editorNote(ctx: StoryContext): string | undefined {
  * and books came back with lines like "Grumbold never lets anyone win on purpose".
  */
 export function unsaidRules(ctx: StoryContext, step: "write" | "edit"): string {
-  if (!ctx.theme.contentRules.length || !getConfig().GENTLE_EDITOR) return "";
+  if (!ctx.theme.contentRules.length || !getConfig().GENTLE_EDITOR || !newSteps(ctx.theme)) return "";
   const rule = "The story's own rules (contentRules) and the safety rules are for you, never words for the book. A page keeps a rule by what happens on it. Nobody in the story, and not the narrator, quotes one, explains one or says that someone always or never does what a rule asks.";
   return step === "write"
     ? `${rule} When a note asks for a rule to be said, show it being kept instead, or leave it out.`
@@ -229,7 +241,7 @@ export function spotlightName(ctx: StoryContext): string {
 
 /** When the parent adds no grown-up: the story may still need one nearby, but never an invented parent. */
 export const NO_GROWN_UP =
-  "No grown-up from the family is in this book. If the story needs one nearby, call them only 'a grown-up' (never Mom, Dad or a named relative), and keep their face out of the pictures: hands, back, or a voice from a doorway. The words never say 'a hand' or 'grown-up hands' did something.";
+  "No grown-up from the family is in this book. If the story needs one nearby, call them only 'a grown-up' (never Mom, Dad or a named relative), and keep their face out of the pictures: hands, back, or a voice from a doorway." + NEVER_A_HAND;
 
 /**
  * What happens when the parent adds no grown-up (null when there is one): the story's own words for it, else
@@ -239,6 +251,7 @@ function noGrownUpRule(ctx: StoryContext): string | null {
   const coStars = new Set(coStarsOf(ctx).map((m) => m.id));
   if ((ctx.cast ?? []).some((m) => m.kind === "grownup" && !coStars.has(m.id))) return null;
   const own = ctx.theme.familyParts?.withoutGrownUp;
+  if (!newSteps(ctx.theme)) return own ?? (heroIsGrownUp(ctx.child) ? null : NO_GROWN_UP.replace("), and", ") and").replace(NEVER_A_HAND, ""));
   return own ? `${own} What is said here of hands, backs, boots and faces is for the pictures: the words tell what a grown-up does, never "a hand" or "grown-up hands" doing it.` : heroIsGrownUp(ctx.child) ? null : NO_GROWN_UP;
 }
 
@@ -289,7 +302,7 @@ export function petHeroBlock(ctx: StoryContext): string {
     `PET HERO: ${name} is the family's real ${species} and the hero of this book, which is read aloud to the family's children (${listener}). Wherever these rules say "the child", read "the hero", ${name}. The family's children are in otherPeopleInTheStory, and callThem is what they call each person.`,
     `${name} is an animal, not a person, and does only what a real ${species} can do: ${name} never talks, asks or answers in words, never reads, writes or counts, never uses paws like hands, and walks and runs on four paws. ${name} carries things only in ${w.their} mouth, or tied to ${w.their} collar or on a little pack the words give ${w.them}. No clothes unless the story gives them.`,
     `${name} shows feelings and choices in action: ears up, a wag, a low growl, a nudge with the nose, a look back at home, one loud bark. The narrator tells what ${name} thinks and feels ("${name} knew the way home"); ${name} never speaks, so ${name} never has spoken words in quotation marks. When something must be said aloud (a plan, a question, a warning), a companion or the narrator says it.`,
-    `The hero's choices still drive the story: ${name} notices, decides, tries, fails and solves it, in ways a ${species} can (a nose for a trail, ears for a far-off sound, a brave leap, never giving up). Use "${name}" wherever "${w.they}" could mean several animals together. List ${name} in characters with species "${species}". The listener can't see the pictures, so page 1 says in plain words what kind of animal ${name} is.`,
+    `The hero's choices still drive the story: ${name} notices, decides, tries, fails and solves it, in ways a ${species} can (a nose for a trail, ears for a far-off sound, a brave leap, never giving up). Use "${name}" wherever "${w.they}" could mean several animals together. List ${name} in characters with species "${species}".${newSteps(ctx.theme) ? ` The listener can't see the pictures, so page 1 says in plain words what kind of animal ${name} is.` : ""}`,
   ].join(" ");
 }
 
@@ -814,7 +827,7 @@ const IDEA_STEP = {
  */
 export function ideaText(ctx: StoryContext, step: keyof typeof IDEA_STEP): string {
   const starter = chosenStarter(ctx);
-  if (!starter || !getConfig().HOLD_TO_IDEA || approvedPlan(ctx, step === "verse" ? "write" : step)) return "";
+  if (!starter || !getConfig().HOLD_TO_IDEA || !newSteps(ctx.theme) || approvedPlan(ctx, step === "verse" ? "write" : step)) return "";
   return [
     `THE STORY IDEA this book was chosen for, "${starter.title}": ${starter.idea}`,
     `Hold to this idea. What the parent asked for comes first, then the idea. ${IDEA_STEP[step]}`,
@@ -1067,8 +1080,8 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
 }
 
 /** The editor, judging for the book's own listener (a three-, five- or seven-year-old). */
-export function editorSystemPrompt(level: ReadingLevel): string {
-  return EDITOR_SYSTEM_PROMPT.replaceAll("a five-year-old", audienceFor(level).listener);
+export function editorSystemPrompt(level: ReadingLevel, theme?: StoryContext["theme"]): string {
+  return (theme ? systemFor(theme, EDITOR_SYSTEM_PROMPT) : EDITOR_SYSTEM_PROMPT).replaceAll("a five-year-old", audienceFor(level).listener);
 }
 
 /** The blind reader, listening as the grown-up of the book's own listener. */
@@ -1317,7 +1330,7 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
       : heroIsGrownUp(ctx.child)
         ? `Judge this book by the GRANDPARENT HERO rules above and this story's own rules. Here the hero is a grown-up: never flag that a grown-up acts, decides or solves the problem when it is ${starsOf(ctx)}, and never ask for a grandchild to solve it instead. Flag as major any page where a grandparent is frail, forgetful, grumpy or the joke is about being old${coStarsOf(ctx).length ? `, and as major (page 0) a story where ${coStarNames(ctx).join(" or ")} vanishes for pages or only watches and hands things over` : ""}. Flag as minor any grandchild in otherPeopleInTheStory the words never mention. Also flag any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).`
       : heroIsPet(ctx.child)
-        ? `Judge this book by the PET HERO rules above and this story's own rules. Flag as major any page where ${heroCallName(ctx.child)} talks, asks or answers in words, reads, uses paws like hands, stands up like a person, or wears something the character sheet lacks and the words never give, and as major (page 1) words that never say what kind of animal ${heroCallName(ctx.child)} is. Never ask for ${heroCallName(ctx.child)} to say a plan aloud: a companion or the narrator says it. Also flag any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).`
+        ? `Judge this book by the PET HERO rules above and this story's own rules. Flag as major any page where ${heroCallName(ctx.child)} talks, asks or answers in words, reads, uses paws like hands, stands up like a person, or wears something the character sheet lacks and the words never give${newSteps(ctx.theme) ? `, and as major (page 1) words that never say what kind of animal ${heroCallName(ctx.child)} is` : ""}. Never ask for ${heroCallName(ctx.child)} to say a plan aloud: a companion or the narrator says it. Also flag any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).`
         : "Flag as an issue any page or plot choice that doesn't fit that listener (too complicated, too babyish, too long or too scary for this age).",
     "The author's plan:",
     JSON.stringify({ kidSummary: outline.kidSummary, setup: outline.setup ? { homeWorld: outline.setup.homeWorld, heroWant: outline.setup.heroWant, incitingIncident: outline.setup.incitingIncident, whyItMatters: outline.setup.whyItMatters, whyTheHero: outline.setup.whyTheHero, decision: outline.setup.decision } : undefined, worldRule: outline.worldRule, problem: outline.problem, goal: outline.goal, attempts: outline.attempts, turningPoint: outline.turningPoint, resolution: outline.resolution, lessonShown: outline.lessonShown, setups: outline.setups, continuity: outline.continuity, characters: outline.characters }, null, 2),

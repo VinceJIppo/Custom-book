@@ -187,7 +187,7 @@ At most four, and none before stories have passed Step 3. First the stories and 
 For each release:
 
 1. Merge live into `claude/story-reliability`.
-2. Hold back what has not passed. This branch has every plan on it, because the GitHub job tests only this branch. For each story that has not passed: `git checkout origin/claude/storystar-picture-books-9kaqq8 -- themes/<file>.json`. Switch off any shared change that has not passed with five stories. Save this as one commit named "Hold back". Then `git diff --stat origin/claude/storystar-picture-books-9kaqq8 -- themes/` must list only stories that passed, and the hidden rehearsal story.
+2. Hold back what has not passed. This branch has every plan on it, because the GitHub job tests only this branch. For each story that has not passed: `git checkout origin/claude/storystar-picture-books-9kaqq8 -- themes/<file>.json`. Switch off any shared change that has not passed with five stories. (`STORY_STEPS` does that: "tested" gives the new steps only to stories with hard pages in their file.) Save this as one commit named "Hold back". Then `git diff --stat origin/claude/storystar-picture-books-9kaqq8 -- themes/` must list only stories that passed, and the hidden rehearsal story.
 3. Type check, lint, whole test suite, browser tests, `npx next build`.
 4. On an up to date copy of the live branch, `claude/storystar-picture-books-9kaqq8`, run `git merge --no-ff claude/story-reliability` and push that one merge, never forced. That puts it live.
 5. Once the site is healthy, `git revert` the "Hold back" commit on `claude/story-reliability` and carry on.

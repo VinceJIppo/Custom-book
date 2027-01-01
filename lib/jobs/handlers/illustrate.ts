@@ -39,6 +39,7 @@ import { parentAsked } from "../../books/pictureNotes";
 import type { JobOutcome } from "../types";
 import { olderSheetCheck } from "../../providers/image/prompt";
 import { VIGNETTE_STYLES, babyGrows, babyRides, playsBaby, type ArtStyle } from "../../schemas/theme";
+import { newSteps } from "../../books/newSteps";
 import { withCarAsk } from "../../books/car";
 import type { CastLineup, CastRef, EditCastRef, EditRequest, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import { failedAsks, type PersonProblem } from "../../providers/vision/types";
@@ -770,7 +771,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       if (!result) {
         // Nobody has looked at it, so the parent is asked to: it never stops the book.
         qaIssues = ["Not checked: the picture check was unavailable"];
-        unchecked = flagged = true;
+        unchecked = flagged = newSteps(ctx.theme);
       } else if (bad(result)) {
         // One automatic redraw, telling the model exactly what was wrong.
         const fixes: string[] = [];

@@ -374,8 +374,8 @@ export function babyGrows(ctx: { child: { newborn?: boolean | null }; theme: Pic
  * An older child who stars in a story that follows the first year: they are the baby in it, whatever age they
  * are now. Their character sheet shows them as they are today, so the pictures take only their colors from it.
  */
-export function playsBaby(ctx: { child: { newborn?: boolean | null; kind?: string | null }; theme: Pick<ThemeConfig, "newbornGrows"> }): boolean {
-  return !!ctx.theme.newbornGrows && !ctx.child.newborn && !heroIsPet(ctx.child) && !heroIsGrownUp(ctx.child);
+export function playsBaby(ctx: { child: { newborn?: boolean | null; kind?: string | null }; theme: Pick<ThemeConfig, "newbornGrows" | "starters"> }): boolean {
+  return !!ctx.theme.newbornGrows && !!ctx.theme.starters?.some((s) => s.hardPages?.length) && !ctx.child.newborn && !heroIsPet(ctx.child) && !heroIsGrownUp(ctx.child);
 }
 
 /** True when the hero is a newborn whose story has a drive in it (carRide): the baby may be buckled in a car seat too. */

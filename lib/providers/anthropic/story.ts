@@ -57,6 +57,7 @@ import type { ProfileSubject } from "../../schemas/child";
 import { addCost, afterPaid, costOf, PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
 import { mendSentences } from "../../books/lastRead";
+import { newSteps } from "../../books/newSteps";
 import { MAX_TOKENS } from "./limits";
 import {
   ART_SYSTEM_PROMPT,
@@ -95,6 +96,8 @@ import {
   themePrompt,
   openingPagesFor,
   planWords,
+  LOOKS_RULE,
+  systemFor,
 } from "./storyPrompts";
 import { errorMessage, log } from "../../log";
 import { findProtectedNames } from "../../safety/protectedNames";
@@ -550,7 +553,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     };
     const res = await this.claude.generate({
       label: "opening",
-      system: STORY_SYSTEM_PROMPT,
+      system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
       build: (p) => openingPrompt(ctx, p),
       wire: WireOpening,
       schema: OpeningSchema,
@@ -584,7 +587,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     const n = ctx.options.length;
     const res = await this.claude.generate({
       label: "outline",
-      system: STORY_SYSTEM_PROMPT,
+      system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
       build: (p) => outlinePrompt(ctx, p),
       // Every plan gets full thinking: a weak plan can't be fixed by later steps.
       effort: this.effortFor("outline"),
@@ -701,7 +704,8 @@ export class AnthropicStoryProvider implements StoryProvider {
     let manuscript: Manuscript = resume ? { pages: keepWords(resume.pages, ctx.opening), dedication: resume.dedication, backCoverBlurb: resume.backCoverBlurb } : (null as unknown as Manuscript);
     const editorNotes: EditorReport[] = resume ? [...resume.editorNotes] : [];
     // Every draft an editor has judged, so the best one can be kept (its report has the same round).
-    const drafts: CheckedDraft[] = this.finalRead && resume?.drafts ? [...resume.drafts] : [];
+    const finalRead = this.finalRead && newSteps(ctx.theme);
+    const drafts: CheckedDraft[] = finalRead && resume?.drafts ? [...resume.drafts] : [];
     let wordsNote: string[] = resume?.wordsNote ?? [];
     // Older checkpoints: "reviewed" was the old name for after the first rewrite.
     let stage: DraftCheckpoint["stage"] = resume?.stage === "reviewed" ? "rewritten" : (resume?.stage ?? "written");
@@ -714,7 +718,7 @@ export class AnthropicStoryProvider implements StoryProvider {
         await run(
           this.claude.generate({
             label: "manuscript",
-            system: STORY_SYSTEM_PROMPT,
+            system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
             build: (p) => [manuscriptPrompt(proseCtx, outline, p), inVerse ? "Write it in clear, warm storytelling prose (no rhyme): it will be put into verse once the story is checked." : ""].filter(Boolean).join("\n"),
             wire: WireManuscript,
             schema: ManuscriptSchema,
@@ -767,7 +771,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       const report = await run(
         this.claude.generate({
           label: "editor",
-          system: editorSystemPrompt(c.options.readingLevel),
+          system: editorSystemPrompt(c.options.readingLevel, c.theme),
           build: () => editorPrompt(c, outline, manuscript.pages, blind),
           wire: WireEditor,
           schema: EditorReportSchema,
@@ -777,7 +781,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       );
       const full = withSlips({ ...report, issues: report.issues.filter((i) => !isOpeningPage(ctx.opening, i.page)), retelling: retellingText(blind).slice(0, 2000), round });
       editorNotes.push(full);
-      if (this.finalRead) drafts.push({ round, ...manuscript });
+      if (finalRead) drafts.push({ round, ...manuscript });
       return full;
     };
     const check = async (c: StoryContext, round: string): Promise<EditorReport> => {
@@ -789,7 +793,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       const p = await run(
         this.claude.generate({
           label: mode,
-          system: STORY_SYSTEM_PROMPT,
+          system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
           build: (problems) => rewritePrompt(c, outline, manuscript.pages, report.issues, problems, mode),
           wire: WirePatch,
           schema: PatchSchema,
@@ -814,7 +818,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       const m = await run(
         this.claude.generate({
           label: "full rewrite",
-          system: STORY_SYSTEM_PROMPT,
+          system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
           build: (problems) => fullRewritePrompt(c, outline, manuscript.pages, report.issues, problems),
           wire: WireManuscript,
           schema: RedraftSchema,
@@ -862,7 +866,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       const last = editorNotes.filter((r) => rounds.includes(r.round ?? "")).at(-1);
       // The report the last patch answered, and the words it was about.
       const judged = bestOf(rounds) ?? (last ? { draft: null, report: last } : null);
-      if (this.finalRead && judged && needsWork(judged.report) && (hasMajor(judged.report) || editorNotes.some((r) => r.round === "rewrite"))) {
+      if (finalRead && judged && needsWork(judged.report) && (hasMajor(judged.report) || editorNotes.some((r) => r.round === "rewrite"))) {
         await opts.onStage?.("polishing");
         const again = await extra("The last reading", () => read(c, "final"));
         // Saved outside the step that may fail: a book deleted meanwhile still stops here.
@@ -882,7 +886,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           .filter((i) => !slips.some((x) => x.problem === i.problem))
           .map((i) => `${noteOf(i)}${again && text(before, i.page) === text(manuscript, i.page) ? "" : " (Changed since, and not read again.)"}`);
       }
-      wordsNote = [...wordsNote, ...(this.finalRead ? slipsIn : planSlips)(manuscript).map(noteOf)];
+      wordsNote = [...wordsNote, ...(finalRead ? slipsIn : planSlips)(manuscript).map(noteOf)];
       await save("done");
     };
     const PROSE = ["draft", "rewrite"];
@@ -892,7 +896,7 @@ export class AnthropicStoryProvider implements StoryProvider {
      * here leaves the words as they are.
      */
     const lastRead = async () => {
-      if (!this.lastReader) return;
+      if (!this.lastReader || !newSteps(ctx.theme)) return;
       await opts.onStage?.("polishing");
       const faults = (pages: Manuscript["pages"]) => {
         const m = { ...manuscript, pages };
@@ -975,7 +979,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       const v = await run(
         this.claude.generate({
           label: "verse",
-          system: STORY_SYSTEM_PROMPT,
+          system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
           build: (problems) => versifyPrompt(ctx, outline, manuscript.pages, problems),
           wire: WireManuscript,
           schema: RedraftSchema,
@@ -1019,7 +1023,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       const withPatch = (p: Patch): Manuscript => cleanManuscript({ ...applyPatch(base, { ...p, pages: [] }), pages: keepWords(withWritten(words, tidy(p)), ctx.opening) }, fix);
       const out = await this.claude.generate({
         label: "approved words",
-        system: STORY_SYSTEM_PROMPT,
+        system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
         build: (problems) => approvedWordsPrompt(ctx, words, problems),
         wire: WirePatch,
         schema: PatchSchema,
@@ -1046,7 +1050,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     // The judges keep a fixed level (never STORY_STEP_EFFORT), so scores stay comparable across runs.
     const blind = await this.claude.generate({ label: "score: blind reader", system: blindReaderSystemPrompt(ctx.options.readingLevel), build: () => blindReadPrompt(ctx, pages), wire: WireBlind, schema: BlindReadSchema, maxTokens: MAX_TOKENS.blindReader, effort: this.lightEffort });
     const report = await afterPaid(blind.usage, () =>
-      this.claude.generate({ label: "score: editor", system: editorSystemPrompt(ctx.options.readingLevel), build: () => editorPrompt(ctx, outline, pages, blind.value), wire: WireEditor, schema: EditorReportSchema, maxTokens: MAX_TOKENS.editor, effort: this.lightEffort }),
+      this.claude.generate({ label: "score: editor", system: editorSystemPrompt(ctx.options.readingLevel, ctx.theme), build: () => editorPrompt(ctx, outline, pages, blind.value), wire: WireEditor, schema: EditorReportSchema, maxTokens: MAX_TOKENS.editor, effort: this.lightEffort }),
     );
     return {
       value: {
@@ -1137,7 +1141,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     }
     const res = await this.claude.generate({
       label: "art direction",
-      system: ART_SYSTEM_PROMPT,
+      system: systemFor(ctx.theme, ART_SYSTEM_PROMPT),
       effort: this.effortFor("art", this.lightEffort),
       build: (p) => artDirectionPrompt(ctx, outline, manuscriptPages, p, fixedLayouts),
       wire: WireArt,
@@ -1166,7 +1170,7 @@ export class AnthropicStoryProvider implements StoryProvider {
    * breaks something code can see, leaves the plan as it was. What it cost always counts.
    */
   private async readPlan(art: Art, o: { ctx: StoryContext; pages: Array<{ pageNumber: number; text: string }>; kept: ReadonlySet<number>; tidy: (a: Art) => Art; slipsOf: (a: Art) => string[]; names: (a: Art) => PlanNames }): Promise<{ value: Art; usages: Usage[] }> {
-    const reader = this.planReader;
+    const reader = newSteps(o.ctx.theme) ? this.planReader : null;
     const usages: Usage[] = [];
     if (!reader) return { value: art, usages };
     try {
@@ -1231,7 +1235,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     const ageAllow = ageAllowance(ctx, { extra: instruction, growingBaby: babyGrows(ctx) });
     const res = await this.claude.generate({
       label: "rewrite pages",
-      system: STORY_SYSTEM_PROMPT,
+      system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
       build: (problems) => rewritePrompt(ctx, outline, pages, [], problems, "parent", edit),
       effort: this.effortFor("revisePages"),
       wire: WirePatch,
@@ -1270,7 +1274,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     const fix = (t: string) => fixFamilyNames(t, ctx, notes);
     const res = await this.claude.generate({
       label: "revise",
-      system: STORY_SYSTEM_PROMPT,
+      system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
       build: (p) => revisePrompt(page.text, page.scene?.action ?? null, instruction, ctx, around) + retryNote(p),
       wire: WireRevision,
       schema: z.object({ text: z.string().min(1).max(900) }),
@@ -1291,7 +1295,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     const prompt = subject === "pet" ? DESCRIBE_PET_PROMPT : DESCRIBE_CHARACTER_PROMPT;
     return this.claude.generate({
       label: "describeCharacter",
-      system: STORY_SYSTEM_PROMPT,
+      system: STORY_SYSTEM_PROMPT.replace(LOOKS_RULE, ""),
       build: (p) => [imageBlock(sheet), { type: "text", text: prompt + retryNote(p) }],
       wire: WireBible,
       schema: CharacterBibleSchema,

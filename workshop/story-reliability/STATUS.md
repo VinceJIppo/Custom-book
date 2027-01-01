@@ -2,7 +2,7 @@
 
 Read this first, then `PLAYBOOK.md`. Newest decisions are at the bottom of each list.
 
-**Stage:** run 16. Words have passed for kettle, moon, red rock, paddock, misty woods and pinecone. Set aside after three tries: giant, hearthlight, plumtree, best seat. Picture plans are being read for the passed ones and the Littlest Hat; then their hard pages are painted from the session. Live is untouched so far.
+**Stage:** paid work is finished: $46.90 of the $47 stop ($50 limit). Two stories passed everything: The Littlest Hat and Rescue at the Red Door. Next: release 1, then the report.
 
 ## Keys
 - Writer (Anthropic): the session's key is refused (401). Use the GitHub job.
@@ -29,11 +29,19 @@ Read this first, then `PLAYBOOK.md`. Newest decisions are at the bottom of each 
 ## Stories
 Page plans (average of three readers, mark 8.5): best seat 9.0, breezy 9.0, hens 9.0, snow 9.0, frosty 9.0, giant 8.67, hearthlight 9.0, kettle 8.83, low tide 8.83, misty 9.17, paddock 9.0, pinecone 9.0, plumtree 9.0, red rock 9.17, sunny 9.0, moon 8.67, welcome 8.83, big cup 9.0, wishing 8.83. The Littlest Hat has approved words.
 
-No story has passed on its real words and pictures yet.
+**Where each story stands:** `passed/` has the two that passed, and `park.json` has the plain reason for each of the other 18. `tools/receipts.sh` writes all 20 receipts from them.
 
 Changed by the plans, for the report: Hearthlight is now one long night (the sun rises when the Home Lantern is lit). Big Cup's "knife" became "the flat edge of a spatula" (word filter). Best Seat's "He was the big brother" became "the big one" (family-word rule). The Moon's window seat is in the hall. Ranger Fernsby has been the ranger for one week.
 
+## Runs 17 to 21, and What They Settled
+- Run 17: more words and plans. Run 18 was a mistake: the hard pages were painted by the practice painter and its new words were thrown away (about $2.90, nothing tested).
+- Run 19: four saved plans read and mended, words mended. A hard page may now say how to draw it (`show`), which fixed several pages. A place the painter drew wrong (the gap between two houses) was fixed at once by a fixed picture.
+- Run 20: the finished last read on four passed stories. It left two alone. In the other two it changed nine sentences and made two pages worse: half a quotation was left behind, and a small plot change. Code now refuses a mend that breaks a quotation.
+- Run 21: the picture plans of three stories were read and mended a third time. Real faults are left on ordinary pages, so those three are set aside.
+- **Only two stories passed, so no shared change may go to every book.** `STORY_STEPS` is "tested": the new writing and painting steps are used only for a story whose file has hard pages, which on the live site are the ones that passed (`lib/books/newSteps.ts`). Every instruction of the other stories was compared with the live site's, for 20 stories, 3 ages and 4 kinds of star: nothing differs except the baby's car seat in The Littlest Hat. The live site's own tests were run on the new code too.
+- Money shares now: job $38.60, session $8.40.
+
 ## Next
-- Word judges on run 6, then the hard pages, then the other stories, up to 6 a run.
-- One whole real book with `--first-pages`, the gate's rehearsal with a new hidden story, the releases, the report.
+- Release 1: hold back the 18 others (`git checkout origin/<live> -- themes/<file>.json`, then `tools/receipts.sh`), test, merge, check the site, then undo the hold on this branch.
+- To go on later: about $1 to $2 a story for the ones set aside. Once five have passed, `STORY_STEPS` can become "all".
 - After any change to a live theme file: `npm run story-receipt -- --refresh`.

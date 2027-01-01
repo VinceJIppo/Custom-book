@@ -1,0 +1,987 @@
+{
+  "for": "14b4968088418f8819fa1f44ca16fc1737b64aa6c01e7deefec1256cbc38fe76",
+  "answers": [
+    {
+      "picture": "picture-378877",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile hands up a peg while Grandpa hangs a sock, which is what the words say.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa are both there and nobody else.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Peg in Odile's hand, sock in Grandpa's, socks waving and still pegged. Nothing in the words of this page, the first, disagrees. The clash over her mittens is with page 2 and is listed under other.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "Odile already wears a green mitten (and her usual outfit, which on other pages includes boots and the scarf), but page 2 says she pulls on her boots, mittens and scarf only after the washing is all hung."
+      ]
+    },
+    {
+      "picture": "picture-77f71f",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "The picture line has her dressing after the washing is hung, but the plan lines have her still handing up pegs and Grandpa still hanging socks. Those are two different moments, and the second is page 1's.",
+          "answer": "no"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa are there, but the tall man in the green coat is also listed. The words put only Odile and Grandpa here; he first comes by in the park on page 18.",
+          "answer": "no"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Scarf round her neck, green mittens on both hands, boots, two pegs in the coat pocket and a full line all match.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "A stranger, the tall man in the green coat, is listed as being in the family's back garden."
+      ]
+    },
+    {
+      "picture": "picture-1668c5",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "They walk through the park as the leaves roll along the path.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa, who walked to the park on page 2. Nobody else.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One pond, one green bench, two trees. Scarf on, pegs in pocket, as on page 2.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-d25729",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile looks under the leaves beside the mitten, as the words say.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile is there with Grandpa, who came with her.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One yellow mitten with one red button, and the plan says no second mitten. Scarf and pegs as before.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-25d257",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "She holds the mitten up, sees it is too small and decides to find its owner. One line still says bending over the mitten, but the picture is clear that it is in her hand.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa only.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One yellow mitten in her hand, much smaller than her hand. Green mittens and scarf on.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-a4fcf0",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "The man's two hands and the dog's paw are up in answer to Odile's question.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile, the tall man and the big brown dog are there, with Grandpa.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Two gloved hands up, one paw up, one yellow mitten in Odile's hand, scarf on.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "Grandpa's place is given two ways: just right of the dog and man, and just right of Odile."
+      ]
+    },
+    {
+      "picture": "picture-eb19ce",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile is asking the girl on the scooter.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile, the girl and Grandpa are there. The man and dog are marked as gone.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Two purple mittens, both on the handlebars. One yellow mitten in Odile's hand. Scarf on.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-5e2942",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "She pats the mitten she has put on the bench.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Only Odile and Grandpa. The girl is gone, which fits nobody else being about.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One yellow mitten with a red button on the green bench, Odile's hands otherwise empty, scarf on.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-5c4464",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "The mitten is in mid-hop and both are chasing it.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa, nobody else.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One mitten, off the bench and over the path. Hands empty, scarf on.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-23ff1e",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "The mitten is stopped under her boot and the duck is looking at it.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and the duck are there, with Grandpa who ran behind her.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One mitten under one boot on grass, well away from the water. One duck. Scarf on.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "Odile's line says she is standing on the mitten but also has her arms out as she runs, left over from page 9."
+      ]
+    },
+    {
+      "picture": "picture-cffc74",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "She is placing the stone on the mitten.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa. The duck may still be on the grass; no words say it left.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One stone, mitten hidden under it on the bench, scarf on.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The duck has a plan line but is not in the list of who is in the picture, and it is said to be looking at a mitten that is hidden."
+      ]
+    },
+    {
+      "picture": "picture-00fc6f",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "She sits thinking with her hands in her pockets. A stray phrase says she stands on her own feet, but the picture and the must-show list both say sitting.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa are there, but the tall man in the green coat is listed too. Page 8 says nobody else was about, and he first comes by on page 18.",
+          "answer": "no"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Both hands in pockets, two pegs in one pocket, mitten under the stone, scarf on.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "Odile's line says both that she is sitting on the bench and that she stands on her own feet."
+      ]
+    },
+    {
+      "picture": "picture-1baae3",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "The plan gives two different moments: standing on the path with the pegs out, and still sitting on the bench with her hands in her pockets, which is page 12's.",
+          "answer": "no"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa only, with the duck perhaps still on the grass.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "The words have her looking at the two pegs, and the must-show list puts them in her hand, but her plan line says she holds nothing and both hands are in her pockets.",
+          "answer": "no"
+        }
+      ],
+      "other": [
+        "Odile is told to be in two places at once, on the path near the trees and sitting on the bench."
+      ]
+    },
+    {
+      "picture": "picture-6ce4ff",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile is tying and tightening the scarf while Grandpa holds the knot.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One scarf, off her neck and between two trees. Knot in Grandpa's hand. Mitten still hidden.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The park description puts the trees a little more than a scarf-length apart, so the scarf could not reach both trees and be tied."
+      ]
+    },
+    {
+      "picture": "picture-7d5f6a",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "She clips the other peg beside the hanging mitten. Leftover phrases about tying the scarf and holding the knot do not change what the picture shows.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One mitten. Two pegs: one holding the mitten, one being clipped beside it. Scarf on the trees, not on her neck.",
+          "answer": "yes"
+        },
+        {
+          "question": "If it is painted just as this plan says, is this true of the picture: Is a red scarf stretched between two trees?",
+          "how": "The plan says the scarf is tied tight between the two trees, stretched straight across.",
+          "answer": "yes"
+        },
+        {
+          "question": "If it is painted just as this plan says, is this true of the picture: Is exactly one yellow mitten hanging from the scarf?",
+          "how": "One: the yellow mitten on the first peg. The plan calls it the only mitten hanging there, and the second peg is empty.",
+          "answer": "yes"
+        },
+        {
+          "question": "If it is painted just as this plan says, is this true of the picture: Is the child's neck bare of any scarf?",
+          "how": "The plan says a bare neck and no scarf, and turns her to show it.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "Grandpa's line says he is holding the knot and also that he holds nothing."
+      ]
+    },
+    {
+      "picture": "picture-500504",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "She is going home and looking back at the mitten.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Bare neck, one mitten on one peg, the other peg empty, scarf between the trees.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The words have her looking from the gate, but the plan puts her in the middle of the path walking left, away from the gate, which is at the far right by the trees."
+      ]
+    },
+    {
+      "picture": "picture-9cf261",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile runs to the park with Grandpa following.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "The words say the yellow mitten was gone, but the pegs line says one peg is clipped on the scarf holding the yellow mitten. That also contradicts the plan's own statement that it is gone.",
+          "answer": "no"
+        }
+      ],
+      "other": [
+        "Both pegs are to be shown empty here, yet on page 19 the blue glove is already hanging on one and no page shows it arriving."
+      ]
+    },
+    {
+      "picture": "picture-5cc04d",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "The boy comes by on the man's shoulders, waving both mittens.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "The boy and the tall man in the green coat are there, with Odile and Grandpa.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "The boy has two yellow mittens, but the pegs line has a yellow mitten still on the scarf, which would make three. Page 17 says it was gone.",
+          "answer": "no"
+        },
+        {
+          "question": "If it is painted just as this plan says, is this true of the picture: Is a small boy sitting on a man's shoulders?",
+          "how": "The plan says he rides sitting on the tall man's shoulders.",
+          "answer": "yes"
+        },
+        {
+          "question": "If it is painted just as this plan says, is this true of the picture: Is the boy wearing two yellow mittens, one on each hand?",
+          "how": "Two: one on one hand, one on the other, both held up waving.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-1dfb1d",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile looks along the scarf and sees the glove.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile is there with Grandpa. The boy and man came by on page 18 and no words say they have left.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One blue glove with a hole in the thumb on one peg, the other peg empty. Scarf on the trees, neck bare, boy's two mittens on.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-6d544e",
+      "judge": 1,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "It joins two times. Odile is still tying the line, yet the glove, sock and hat that the words say hung there over that week are already on it.",
+          "answer": "no"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa are there and the others are marked as gone.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Three things hang: one blue glove, one striped sock, one very small hat. The spare line is in Odile's hands, the knot in Grandpa's, and the red scarf is round her neck. The words do not count the pegs.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The plan gives only two pegs to hold three things: the glove, the sock and the hat."
+      ]
+    },
+    {
+      "picture": "picture-378877",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile hands up a peg while Grandpa hangs a sock, as the words say.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa are both there and nobody else.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Peg, sock and waving socks agree. But the plan has Odile in green mittens while she hands up pegs, and the words of page 2 say she only pulled on her mittens once the washing was all hung.",
+          "answer": "no"
+        }
+      ],
+      "other": [
+        "Her 'usual outfit' may also bring the boots and red scarf, which the words have her put on only on page 2."
+      ]
+    },
+    {
+      "picture": "picture-77f71f",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile getting dressed under the full line, before the walk, is one moment the words tell.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa are there, but the list also puts the tall man in the green coat in their back garden. The words have only Odile and Grandpa here, and he first comes by in the park on page 18.",
+          "answer": "no"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Scarf round her neck, green mittens on both hands, boots, two pegs in the coat pocket and a full line all agree.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The line-by-line plan still says Odile is handing up pegs and Grandpa is hanging socks, though the washing is all hung."
+      ]
+    },
+    {
+      "picture": "picture-1668c5",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "They walk into the park the words describe, with leaves rolling along the path.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa, who walked to the park on page 2, and nobody else.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One pond, one green bench, two trees, scarf on, pegs in her pocket. All agree.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-d25729",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile looks under the leaves beside the mitten, as told.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile is there, with Grandpa who came with her. Nobody else.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One yellow mitten with one red button on the path and no second one. Scarf on, pegs in pocket.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-25d257",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile compares the small mitten with her own hand and resolves to find its owner.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile, with Grandpa beside her. The unknown owner is rightly not shown.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One yellow mitten with a red button, much smaller than her hand, held by Odile. Scarf and green mittens agree.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The line-by-line plan still has Odile bending over the mitten while she is also holding it up."
+      ]
+    },
+    {
+      "picture": "picture-a4fcf0",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "The man's two hands and the dog's paw are up in answer to Odile's question.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile, the tall man and the big brown dog are there, with Grandpa. Nobody ruled out.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Two gloved hands, one raised paw, one yellow mitten in Odile's hand, scarf on. All agree.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "Grandpa's place is given two ways: just right of Odile, and on the far side of the dog and man."
+      ]
+    },
+    {
+      "picture": "picture-eb19ce",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile asks the girl on the scooter, as told.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and the girl are there, with Grandpa. The man and dog are left out.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Two purple mittens on the handlebars, and one yellow mitten in Odile's hand. Scarf on.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-5e2942",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile pats the mitten she has put on the bench.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa only. The girl is gone and the park is empty, matching 'nobody else was about'.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One yellow mitten with a red button on the green bench, nothing else held, scarf on.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-5c4464",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "The chase, with the mitten in mid-hop over the path, is one moment the words tell.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa are there and nobody else.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One mitten, off the bench and over the path. Odile's hands are empty and her scarf is on.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-23ff1e",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "The mitten is under her boot and the duck is looking at it, as told.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile, the duck and Grandpa are there and nobody else.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One boot on one mitten on the grass, one duck, water well away, scarf on, hands empty.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The line-by-line plan still says 'arms out as she runs' though she is standing still."
+      ]
+    },
+    {
+      "picture": "picture-cffc74",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile puts the stone on the mitten on the bench.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile, with Grandpa. The duck may still be about from page 10.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One stone in her hand going on top, and the mitten hidden beneath it as 'nobody could see it' says. Scarf on.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The duck is still told to look at the mitten on the grass, though the mitten is now hidden on the bench."
+      ]
+    },
+    {
+      "picture": "picture-00fc6f",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile sits thinking with her hands in her pockets, as told.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa are there, but the list also includes the tall man in the green coat. Page 8 says nobody else was about, and he first comes by on page 18, the next morning.",
+          "answer": "no"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Both hands in coat pockets, two pegs in one pocket, scarf on, mitten under the stone. All agree.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The line-by-line plan says Odile is sitting on the bench and also that she stands on her own feet."
+      ]
+    },
+    {
+      "picture": "picture-1baae3",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "The plan gives two different moments: standing on the path with the pegs out, and still sitting on the bench with both hands in her pockets as on page 12. It also asks for one look and then another.",
+          "answer": "no"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile, with Grandpa. Nobody ruled out.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "The words have her looking at the two pegs. One part of the plan puts both pegs in her hand, but the line for Odile says she holds nothing and has both hands in her pockets, which would hide them. The scarf agrees.",
+          "answer": "no"
+        }
+      ],
+      "other": [
+        "Odile is both standing on the path near the trees and sitting on the bench."
+      ]
+    },
+    {
+      "picture": "picture-6ce4ff",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile pulls and ties the scarf while Grandpa holds the knot.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa are there and no other person.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Scarf off her neck and between two trees, Grandpa holding the knot, mitten still hidden under the stone.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The park description sets the trees a little more than a scarf-length apart, so the scarf would be too short to tie to both."
+      ]
+    },
+    {
+      "picture": "picture-7d5f6a",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile clips the other peg beside the waving mitten, as told.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile, with Grandpa. No other person.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Peg one holds the mitten and peg two is being clipped beside it, making two. One mitten. Scarf on the trees, not on her neck.",
+          "answer": "yes"
+        },
+        {
+          "question": "If it is painted just as this plan says, is this true of the picture: Is a red scarf stretched between two trees?",
+          "how": "The plan says it is tied tight between the two trees, stretched straight across.",
+          "answer": "yes"
+        },
+        {
+          "question": "If it is painted just as this plan says, is this true of the picture: Is exactly one yellow mitten hanging from the scarf?",
+          "how": "The plan says exactly one, the only mitten hanging there.",
+          "answer": "yes"
+        },
+        {
+          "question": "If it is painted just as this plan says, is this true of the picture: Is the child's neck bare of any scarf?",
+          "how": "The plan gives Odile a bare neck and no scarf, turned to show it.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The line-by-line plan still says Odile is tying the scarf and Grandpa is holding the knot, left over from page 14."
+      ]
+    },
+    {
+      "picture": "picture-500504",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile, going home, looks back at the small yellow wave between the trees.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile, with Grandpa. No other person.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Bare neck, scarf between the trees, one mitten on one peg and one empty peg. All agree.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The words have her looking from the gate, which is at the right by the trees, but the plan puts her in the middle of the path walking left, away from the gate."
+      ]
+    },
+    {
+      "picture": "picture-9cf261",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile runs to the park with Grandpa following, as told.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa are there and no other person.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "The coil, the scarf and her bare neck agree. But the pegs line has one peg 'holding the yellow mitten', and the words say the mitten was gone. The plan contradicts itself.",
+          "answer": "no"
+        }
+      ],
+      "other": [
+        "Both pegs are shown empty, yet on page 19 a blue glove has been hung on one, with nobody seen hanging it in between."
+      ]
+    },
+    {
+      "picture": "picture-5cc04d",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "The boy comes by on the man's shoulders, waving both mittens.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "The boy and the tall man are there, with Odile and Grandpa. Nobody ruled out.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Yellow mittens: one on the boy's first hand, two on his other hand, and a third on the scarf, because the pegs line still has one peg 'holding the yellow mitten'. Page 17 says that mitten was gone, and the plan's own 'not there' list agrees.",
+          "answer": "no"
+        },
+        {
+          "question": "If it is painted just as this plan says, is this true of the picture: Is a small boy sitting on a man's shoulders?",
+          "how": "The plan has him sitting high on the tall man's shoulders.",
+          "answer": "yes"
+        },
+        {
+          "question": "If it is painted just as this plan says, is this true of the picture: Is the boy wearing two yellow mittens, one on each hand?",
+          "how": "The plan says two yellow mittens with a red button on each, one on each hand.",
+          "answer": "yes"
+        }
+      ],
+      "other": []
+    },
+    {
+      "picture": "picture-1dfb1d",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "Odile looks along the scarf and sees the glove.",
+          "answer": "yes"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile is there. Grandpa, the boy and the man carry over from the page before, and no words send them away.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "One blue glove with a hole in the thumb on the other peg, one peg empty, scarf on the trees, her neck bare, two mittens on the boy.",
+          "answer": "yes"
+        }
+      ],
+      "other": [
+        "The duck is still told to look at the mitten on the grass, which has not been there since page 10."
+      ]
+    },
+    {
+      "picture": "picture-6d544e",
+      "judge": 2,
+      "answers": [
+        {
+          "question": "Is this one single moment, and one that the words of this page tell?",
+          "how": "The plan joins two times. Odile is still tying the line, while the glove, sock and hat that came to hang there over the week are already on it.",
+          "answer": "no"
+        },
+        {
+          "question": "Is everyone this page's words put there in the picture, and nobody the words of the book rule out?",
+          "how": "Odile and Grandpa are there. The boy and man are left out.",
+          "answer": "yes"
+        },
+        {
+          "question": "Does everything held, open, lit, worn or counted agree with the words of this page and of the pages before it?",
+          "how": "Her scarf is back on and the three things are right: glove, sock, hat. But the plan hangs all three on 'the two pegs', one peg too few, and they hang on a line that is still being tied.",
+          "answer": "no"
+        }
+      ],
+      "other": [
+        "Grandpa still carries the coil of spare line over his arm while that same line is being tied between the trees."
+      ]
+    }
+  ]
+}

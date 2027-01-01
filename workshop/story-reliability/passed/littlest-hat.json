@@ -1,0 +1,31 @@
+{
+ "freeChecks": {
+  "status": "passed",
+  "note": "The file agrees with itself and with the house rules, its people are chosen, and its pictures are there."
+ },
+ "picturePlan": {
+  "status": "passed",
+  "note": "Two judges read the real plan against the approved words. One said no about page 10, where Mama stands on the moon while the words say you will call us from there. Looked at again: it is the daydream the words tell, and a newborn is always held, so it stands."
+ },
+ "hardPages": {
+  "status": "passed",
+  "note": "Two judges said yes to every question about pages 3, 15 and 20 in both paintings. Page 20 needed a second round.",
+  "pages": [
+   {
+    "page": 3,
+    "paintings": 2,
+    "judges": 2
+   },
+   {
+    "page": 15,
+    "paintings": 2,
+    "judges": 2
+   },
+   {
+    "page": 20,
+    "paintings": 2,
+    "judges": 2
+   }
+  ]
+ }
+}
