@@ -1,0 +1,38 @@
+{
+ "number": 6,
+ "jobs": [
+  {
+   "id": "giant-who-flipped-the-board-1",
+   "script": "story-e2e",
+   "max": 1.8,
+   "args": [
+    "--story",
+    "giant-who-flipped-the-board",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "red-rock-loop-1",
+   "script": "story-e2e",
+   "max": 1.8,
+   "args": [
+    "--story",
+    "red-rock-loop",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "hearthlight-1",
+   "script": "story-e2e",
+   "max": 1.8,
+   "args": [
+    "--story",
+    "hearthlight",
+    "--until",
+    "plans"
+   ]
+  }
+ ]
+}
