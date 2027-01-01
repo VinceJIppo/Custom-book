@@ -20,6 +20,7 @@ import { artDirectionPrompt, blindReadPrompt, describeContext, editorPrompt, man
 import { buildEditPrompt, buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { castRefsFor } from "@/lib/jobs/handlers/illustrate";
 import { familyPartFor, familyPartLabels, HOUSE_STYLE, NEWBORN_PART, playsBaby } from "@/lib/schemas/theme";
+import type { ThemeConfig } from "@/lib/schemas/theme";
 import { notAGrandparent, type CastMemberSnapshot } from "@/lib/schemas/child";
 import type { StoryContext } from "@/lib/providers/story/types";
 import type { IllustrationRequest } from "@/lib/providers/image/types";
@@ -387,6 +388,9 @@ describe("pets and newborns in books", () => {
     const firstYear = (await listThemesForUser(userId)).find((t) => t.slug === "best-seat-in-the-house")!.id;
     const made = await createAndStartBook(userId, { childId: oliverId, themeId: firstYear, options: { length: 12, readingLevel: "4-6", style: HOUSE_STYLE, trimSize: "square-8.5", includePet: false, includeFriend: false } });
     if (!made.ok) throw new Error(made.message);
+    // As the story is once its hard pages are tested: only then is an older star the baby in it (lib/books/newSteps.ts).
+    const theme = (await db.book.findUniqueOrThrow({ where: { id: made.bookId } })).themeSnapshot as unknown as ThemeConfig;
+    await db.book.update({ where: { id: made.bookId }, data: { themeSnapshot: { ...theme, starters: theme.starters!.map((s) => ({ ...s, hardPages: s.hardPages ?? [{ page: 11, ask: ["Is the baby in the picture held by someone?"] }] })) } as object } });
     await drainQueue();
     const book = await db.book.findUniqueOrThrow({ where: { id: made.bookId } });
     expect(book.status).toBe("ready");
