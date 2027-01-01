@@ -1,0 +1,9 @@
+[info] Job sample.make smp_b8556e87a0faa6a2_0 done in 30ms
+[info] Job character.bible cmycqtz14000a5a97e25l0l2l done in 6ms
+[info] Job sample.make smp_b8556e87a0faa6a2_1 done in 37ms
+[info] Job character.bible cmycqtz2i000c5a97lz1vgpos done in 9ms
+[info] Job sample.make smp_b8556e87a0faa6a2_2 done in 1005ms
+[info] Job book.outline cmycqtzvp000j5a97xjhn6frc done in 8ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Little Plant at Big School {"storyId":"little-plant-big-school"}
+[info] Job book.pages cmycqtzwg000m5a97sxb8wbwr done in 67954ms
+little-plant-big-school: words done, 20 pages, $0.149, 69s

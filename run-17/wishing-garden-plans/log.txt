@@ -1,0 +1,10 @@
+[info] Job sample.make smp_990ddcee3f49249e_0 done in 21ms
+[info] Job character.bible cmycqznqw00065ai00ha1o1qu done in 5ms
+[info] Job sample.make smp_990ddcee3f49249e_1 done in 942ms
+[info] Job book.outline cmycqzohk000d5ai0u2ym6u5h done in 7ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: Luma's Lost Glow {"storyId":"lumas-glow"}
+[info] Job book.pages cmycqzoi7000g5ai0auyozoyw done in 17ms
+[warn] art direction: quality problems, trying again {"attempt":1,"problems":["Page 4's picture shows \"toadstool\", but the words only bring it in on page 12. Remove it from page 4's action, mustShow, continuity and characters.","Page 6 happens in the same place as page 5 but leaves out Pipkin, and no where step sends them away: list them in characters, or give a where \"away\" step on the page whose words make them leave (a thought or feeling is not leaving).","Page 7 happens in the same place as page 6 but leaves out Nia and Clementine, and no where step sends them away: list them in characters, or give a where \"away\" step on the page whose words make them leave (a thought or feeling is not leaving)."]}
+[info] The picture plan was read against the words {"problems":2,"mended":2}
+[info] Job book.artdirect cmycqzoj900165ai0kp4mf8c4 done in 258705ms
+lumas-glow: plans done, 20 pages, $0.544, 260s

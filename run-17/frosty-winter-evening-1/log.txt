@@ -1,0 +1,9 @@
+[info] Job sample.make smp_917bda056c90b41b_0 done in 20ms
+[info] Job character.bible cmycqvip1000a5anehiholpcq done in 4ms
+[info] Job sample.make smp_917bda056c90b41b_1 done in 14ms
+[info] Job character.bible cmycqvipw000c5anefeissqe6 done in 3ms
+[info] Job sample.make smp_917bda056c90b41b_2 done in 887ms
+[info] Job book.outline cmycqvjf1000j5ane81ssh6vl done in 90196ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: Every Beat Says I Love You {"storyId":"every-beat"}
+[info] Job book.pages cmycqxh0v000m5ane3xyfdy2a done in 98777ms
+every-beat: words done, 20 pages, $0.521, 190s

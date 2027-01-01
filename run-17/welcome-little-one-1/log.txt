@@ -1,0 +1,12 @@
+[info] Job sample.make smp_130e66ca514bc7bb_0 done in 21ms
+[info] Job character.bible cmycqxsxf000e5a3xbedj9oik done in 4ms
+[info] Job sample.make smp_130e66ca514bc7bb_1 done in 13ms
+[info] Job character.bible cmycqxsya000g5a3xesagcwmx done in 3ms
+[info] Job sample.make smp_130e66ca514bc7bb_2 done in 13ms
+[info] Job character.bible cmycqxsz6000i5a3xaxconikj done in 3ms
+[info] Job sample.make smp_130e66ca514bc7bb_3 done in 952ms
+[info] Job book.outline cmycqxtq5000p5a3xsnomyyvh done in 60392ms
+[warn] manuscript: quality problems, trying again {"attempt":1,"problems":["Page 1 has 37 words; keep it to 30 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: Welcome Little One {"storyId":"welcome-little-one"}
+[info] Job book.pages cmycqz4bx000s5a3xq41egdxo done in 72525ms
+welcome-little-one: words done, 20 pages, $0.375, 134s

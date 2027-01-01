@@ -1,0 +1,9 @@
+[info] Job sample.make smp_774ce4d571b69fe5_0 done in 31ms
+[info] Job character.bible cmycqtz13000a5a8x86xq2xxp done in 6ms
+[info] Job sample.make smp_774ce4d571b69fe5_1 done in 39ms
+[info] Job character.bible cmycqtz2i000c5a8xaqeiemhe done in 5ms
+[info] Job sample.make smp_774ce4d571b69fe5_2 done in 1093ms
+[info] Job book.outline cmycqtzy7000j5a8xunvexokf done in 136360ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Snow House {"storyId":"snow-house"}
+[info] Job book.pages cmycqwx6e000m5a8x1jgj4plz done in 154349ms
+snow-house: words done, 20 pages, $0.793, 292s

@@ -1,0 +1,2592 @@
+{
+  "story": "lumas-glow",
+  "until": "plans",
+  "ok": true,
+  "why": "plans done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Nia and the Moon Picnic",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Nia",
+      "age": 5,
+      "pronouns": "she",
+      "look": "a five-year-old girl with warm brown skin, brown eyes, a gap-toothed smile, springy dark brown curls in two puffs, wearing a mustard yellow corduroy pinafore over a cream striped long-sleeved shirt, cream tights and small green ankle boots"
+    },
+    "dedication": "For Nia who finds the light in everyone she meets"
+  },
+  "costUsd": 0.5439,
+  "seconds": 260,
+  "opening": null,
+  "editorNotes": [],
+  "outline": {
+    "title": "Nia and the Moon Picnic",
+    "premise": "Nia slips through a tiny painted door into the Wishing Garden and helps a shy firefly get her glow back, just by being kind.",
+    "worldRule": "Luma the firefly lights the bluebell lanterns by touching each one with her glowing tail, and nobody else can do it. Poured moonlight cannot fill a lantern because the bluebells hang upside down, so it runs straight out.",
+    "problem": "Luma's glow went out this morning, so she cannot light the bluebell lanterns, and the Moon Picnic cannot start in the dark.",
+    "goal": "Nia wants the lanterns lit so the Moon Picnic can begin, and she wants to help Luma feel better.",
+    "attempts": [
+      {
+        "attempt": "Nia and Clementine pull a jar of moonlight up from the wishing well and Nia pours it into the first lantern.",
+        "whyItFails": "The bluebell hangs upside down, so the moonlight runs straight out onto the grass."
+      },
+      {
+        "attempt": "Clementine stands on a toadstool and loudly cheers Luma on, telling her to glow.",
+        "whyItFails": "Luma pushes as hard as she can but her tail stays gray, and the loud cheering makes her feel worse, so she hides under her leaf."
+      }
+    ],
+    "turningPoint": "Nia sits quietly beside Luma and asks for nothing. She sees the tiny gold blink again and remembers it first came when she said hello. She thinks about that, and about how Luma has no crown.",
+    "resolution": "Nia ties a tiny daisy crown for Luma from three daisies of her own and says it is just for her. She gives Luma a very small hug. Luma's tail turns bright gold, and she flies off to light every bluebell lantern.",
+    "kidSummary": [
+      "Nia loves making daisy crowns in the garden at home.",
+      "One day she finds a tiny painted door and goes through it into the Wishing Garden.",
+      "Luma the firefly has lost her glow, so the lanterns at the Moon Picnic cannot be lit, and Nia wants to help.",
+      "Nia tries pouring moonlight into a lantern, but the bluebell hangs upside down, so the moonlight runs out.",
+      "Clementine tries a loud cheer, but it only makes Luma hide.",
+      "So Nia sits quietly, then ties Luma a little daisy crown just for her, and gives her a hug.",
+      "Luma's glow comes back, and it lights every lantern."
+    ],
+    "lessonShown": "Nia chooses to sit with Luma and give her a gift that asks for nothing, instead of trying to make her glow. That kindness is what brings the glow back.",
+    "setups": [
+      {
+        "item": "Nia's sideways daisy crown",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 16
+      },
+      {
+        "item": "The painted door in the wall",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "Pipkin's thimble hat",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "One strawberry for everybody",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "Bluebell lanterns hang upside down and Luma lights them with her tail",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 11
+      },
+      {
+        "item": "The wishing well with moonlight in it",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 10
+      },
+      {
+        "item": "Luma's low leaf",
+        "setUpOnPage": 7,
+        "paysOffOnPage": 13
+      },
+      {
+        "item": "The tiny gold blink when Nia says hello",
+        "setUpOnPage": 8,
+        "paysOffOnPage": 15
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "Nia wears her daisy crown sideways on her head on every page.",
+        "fromPage": 1,
+        "toPage": 15
+      },
+      {
+        "fact": "Nia's crown is missing its three smallest daisies, and she wears it sideways again.",
+        "fromPage": 16,
+        "toPage": 20
+      },
+      {
+        "fact": "Nia is tiny, about as tall as Clementine, from the moment she touches the door handle until she goes back out.",
+        "fromPage": 3,
+        "toPage": 19
+      },
+      {
+        "fact": "All the bluebell lanterns hang upside down on ribbons around the meadow and stay unlit until Luma lights them.",
+        "fromPage": 6,
+        "toPage": 18
+      },
+      {
+        "fact": "Luma's tail is dim and gray, except for the tiny gold blinks, until her hug.",
+        "fromPage": 7,
+        "toPage": 17
+      },
+      {
+        "fact": "The sun is setting on page 1 and the moon comes up on page 9. It stays dusk and night in the garden to the end.",
+        "fromPage": 9,
+        "toPage": 20
+      },
+      {
+        "fact": "The silver puddle of spilled moonlight stays in the grass near the first lantern.",
+        "fromPage": 11,
+        "toPage": 13
+      },
+      {
+        "fact": "Luma wears the tiny daisy ring as a crown, a bit sideways.",
+        "fromPage": 17,
+        "toPage": 19
+      },
+      {
+        "fact": "Pipkin wears her thimble hat and carries her tiny woven basket.",
+        "fromPage": 5,
+        "toPage": 19
+      }
+    ],
+    "characters": [
+      {
+        "name": "Nia",
+        "species": "a five-year-old girl, small as a bunny once she goes through the door",
+        "look": "warm brown skin, brown eyes, gap-toothed smile, springy dark brown curls in two puffs, no glasses, mustard yellow corduroy pinafore over a cream striped long-sleeved shirt, cream tights, small green ankle boots, a daisy crown worn sideways"
+      },
+      {
+        "name": "Clementine",
+        "species": "a small cream bunny",
+        "look": "pink-lined ears, butter-yellow knitted cardigan with tiny heart buttons, a daisy tucked behind one ear, about Nia's size in the tiny world"
+      },
+      {
+        "name": "Pipkin",
+        "species": "a little grey field mouse",
+        "look": "blush-pink pinafore, a thimble for a hat, a tiny woven basket, smaller than Nia and Clementine"
+      },
+      {
+        "name": "Luma",
+        "species": "a tiny round firefly",
+        "look": "lacy pale-blue wings, rosy cheeks, a soft golden tail that is dim and gray until page 18, the smallest of all"
+      }
+    ],
+    "endingEcho": "The story begins with Nia tying a daisy crown that sits a bit sideways by the old garden wall. It ends with the crown still sideways and three daisies lighter, and one tiny gold light blinking hello over that same wall.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Nia at home",
+        "summary": "The sun is going down. By the old garden wall, Nia ties the last daisy into a crown and puts it on. It sits a bit sideways. Most good crowns do.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Nia"
+        ],
+        "visualState": "Evening garden at home, low golden sun, an old stone wall with climbing roses, daisies in the grass, Nia sitting by the wall with her daisy crown sideways on her curls."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "The painted door",
+        "summary": "Low in the wall, behind the roses, Nia notices a painted door no taller than a teacup. It was not there yesterday.",
+        "causeFromPrevious": "Nia is sitting by the wall, so she sees something new low down behind the roses.",
+        "characters": [
+          "Nia"
+        ],
+        "visualState": "Close view of the wall, rose leaves, a tiny painted door with a small round handle, Nia crouching and looking closely, crown sideways."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "Shrinking",
+        "summary": "Nia wonders about the door and touches the handle. The roses are suddenly as tall as houses, because she has become very small. The door is just the right size now, and so is her crown.",
+        "causeFromPrevious": "Nia is curious about the new door, so she touches its handle.",
+        "characters": [
+          "Nia"
+        ],
+        "visualState": "Giant rose bushes and grass blades towering over Nia, the painted door now as tall as a normal door, her crown sitting sideways."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "Clementine",
+        "summary": "Behind the door is the Wishing Garden. A small cream bunny in a yellow cardigan holds out a paw. \"I'm Clementine,\" she says loudly and warmly. \"You are just in time for the Moon Picnic.\"",
+        "causeFromPrevious": "Nia opens the door that now fits her and steps through.",
+        "characters": [
+          "Nia",
+          "Clementine"
+        ],
+        "visualState": "Tiny garden with toadstool cottages and lace curtains, soft dusk light, Clementine with her paw out, the painted door open behind Nia."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "Pipkin and the strawberry",
+        "summary": "In the meadow a field mouse with a thimble for a hat is cutting up one strawberry. This is Pipkin. One strawberry is plenty for everybody, because everybody here is small.",
+        "causeFromPrevious": "Clementine leads Nia to the meadow where the picnic is being prepared.",
+        "characters": [
+          "Nia",
+          "Clementine",
+          "Pipkin"
+        ],
+        "visualState": "Meadow with a picnic cloth, Pipkin with her tiny woven basket and thimble hat slicing one big strawberry, Clementine and Nia beside her."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "Unlit lanterns and a decision",
+        "summary": "Bluebell lanterns hang upside down on ribbons all around the meadow, and not one is lit. \"Luma lights them,\" says Clementine. \"She is our firefly. She touches each one with her glowing tail.\" At the edge of the meadow a thimble wishing well holds a little moonlight. \"Where is Luma?\" asks Nia. \"I'd like to help.\"",
+        "causeFromPrevious": "Nia looks up from the picnic and sees the dark lanterns, so Clementine explains. Nia decides to go and find Luma.",
+        "characters": [
+          "Nia",
+          "Clementine",
+          "Pipkin"
+        ],
+        "visualState": "Dusk, many unlit bluebell lanterns hanging upside down on ribbons, a thimble wishing well at the meadow's edge, Nia looking up with a determined face, Clementine beside her, Pipkin at the picnic cloth."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "Luma is alone",
+        "summary": "Clementine points to a low leaf. There, all by herself, sits Luma. Her tail is dim and gray. \"My glow went out this morning,\" she whispers. \"Everybody was so busy.\" She has no crown of her own.",
+        "causeFromPrevious": "Nia asked where Luma was, so Clementine shows her the low leaf.",
+        "characters": [
+          "Nia",
+          "Clementine",
+          "Luma"
+        ],
+        "visualState": "One low green leaf, Luma small and round with pale-blue wings and a gray tail, head down, Nia and Clementine a little way off."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "Hello and a tiny blink",
+        "summary": "\"Hello, Luma,\" says Nia, and holds out a hand. Luma climbs on. Her tail gives one tiny gold blink. Then it is gray again.",
+        "causeFromPrevious": "Nia wants to greet the shy firefly, so she walks up to the leaf and says hello.",
+        "characters": [
+          "Nia",
+          "Luma"
+        ],
+        "visualState": "Nia's open palm with Luma on it, a small gold spark at Luma's tail, then gray. Nobody remarks on the blink."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "The moon comes up",
+        "summary": "Up comes the moon. The picnic can't start in the dark. Clementine looks at Luma. Pipkin looks at Luma. Luma climbs back onto her leaf and looks at her feet.",
+        "causeFromPrevious": "The blink is gone and night is coming, so the lanterns are still unlit and everyone waits.",
+        "characters": [
+          "Nia",
+          "Clementine",
+          "Pipkin",
+          "Luma"
+        ],
+        "visualState": "Moon rising over the meadow, darker blue sky, unlit lanterns, Luma on her leaf with her head down."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "A jar of moonlight",
+        "summary": "There is moonlight down in the wishing well. Clementine and Nia pull up a whole jar of it, silver and cold, and carry it to the first lantern.",
+        "causeFromPrevious": "The lanterns need light and Luma has none, so Nia and Clementine try moonlight from the well.",
+        "characters": [
+          "Nia",
+          "Clementine"
+        ],
+        "visualState": "Thimble well with moonlit water, Nia and Clementine lifting a small jar of glowing silver light together, moon high."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "It runs out",
+        "summary": "Nia pours it in. But a bluebell hangs upside down, and the moonlight runs straight out again. Now there is a silver puddle in the grass, and Pipkin is standing in it.",
+        "causeFromPrevious": "They carry the jar to the lantern and Nia pours, but the bell is upside down.",
+        "characters": [
+          "Nia",
+          "Clementine",
+          "Pipkin"
+        ],
+        "visualState": "Nia holding the empty jar under an upside-down bluebell, a silver puddle on the grass, Pipkin in it with wet feet."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "The loud pep talk",
+        "summary": "Clementine climbs up on a toadstool. \"You can do it, Luma!\" she calls. \"You are the best firefly in the whole garden! One, two, three, glow!\" She is only being kind, and very loud.",
+        "causeFromPrevious": "The moonlight didn't work, so Clementine tries to help by cheering Luma on.",
+        "characters": [
+          "Clementine",
+          "Luma",
+          "Nia",
+          "Pipkin"
+        ],
+        "visualState": "Clementine on a toadstool with paws in the air, Luma small on her leaf, Nia and Pipkin watching, moonlit puddle nearby."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "Luma hides",
+        "summary": "Luma shuts her eyes and pushes. Her cheeks go pink. Her feet go pink. Her tail stays gray. She creeps under her leaf and pulls it down like a blanket.",
+        "causeFromPrevious": "Luma tries to glow because Clementine asked, but she can't, so she feels worse and hides.",
+        "characters": [
+          "Luma",
+          "Clementine",
+          "Nia",
+          "Pipkin"
+        ],
+        "visualState": "Luma with pink cheeks and feet, then only a leaf with a small shape under it, Clementine quiet and a little worried on her toadstool."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Sitting quietly",
+        "summary": "Nia sits down in the grass beside the leaf and doesn't ask for anything. After a while Luma comes out and leans on Nia's hand. There is one tiny gold blink.",
+        "causeFromPrevious": "Luma is hiding, so Nia chooses not to push and just sits beside her.",
+        "characters": [
+          "Nia",
+          "Luma"
+        ],
+        "visualState": "Nia sitting cross-legged by the leaf, crown sideways, Luma leaning on her hand, one tiny gold spark at Luma's tail, friends standing far back."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "Nia notices",
+        "summary": "Nia has seen that blink before. It came when she said hello. She thinks about that, and looks at Luma, who has a leaf for a blanket and no crown at all.",
+        "causeFromPrevious": "The blink comes again, so Nia remembers the first one and thinks about what was the same both times.",
+        "characters": [
+          "Nia",
+          "Luma"
+        ],
+        "visualState": "Close on Nia's thoughtful face and her crown, Luma beside her wrapped in the edge of her leaf, her gray tail dim."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "Making a tiny crown",
+        "summary": "Nia takes off her daisy crown, pulls out the three smallest daisies and ties them into a ring for a firefly. Then the crown goes back on, still sideways.",
+        "causeFromPrevious": "Nia sees that Luma has no crown, so she makes her one from her own daisies.",
+        "characters": [
+          "Nia",
+          "Luma"
+        ],
+        "visualState": "Nia's fingers tying three small daisies into a tiny ring, her own crown now missing three daisies and sideways on her head."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "Just for you",
+        "summary": "\"This is for you,\" says Nia, and puts it on Luma's head. \"Is it for lighting the lanterns?\" asks Luma. \"No,\" says Nia. \"It is just for you.\"",
+        "causeFromPrevious": "The tiny crown is finished, so Nia gives it to Luma.",
+        "characters": [
+          "Nia",
+          "Luma"
+        ],
+        "visualState": "Luma wearing the tiny daisy ring, looking up at Nia, tail still gray, night sky and moon behind."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "A small hug",
+        "summary": "Nia gives her a hug, a very small one. Luma's tail turns gold. It gets brighter and brighter, until Pipkin has to pull her thimble down over both eyes.",
+        "causeFromPrevious": "Nia gives the gift asking for nothing and adds a hug, and Luma feels cared for.",
+        "characters": [
+          "Nia",
+          "Luma",
+          "Pipkin",
+          "Clementine"
+        ],
+        "visualState": "Nia gently hugging Luma, a bright gold glow spreading from Luma's tail, Pipkin with her thimble pulled over her eyes, Clementine smiling."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "The lanterns light",
+        "summary": "Away flies Luma, her daisy crown a bit sideways. She touches every bluebell, and every lantern lights up. The Moon Picnic begins, and there is strawberry for everybody.",
+        "causeFromPrevious": "Luma's glow is back, so she can light the lanterns at last.",
+        "characters": [
+          "Luma",
+          "Nia",
+          "Clementine",
+          "Pipkin"
+        ],
+        "visualState": "Glowing bluebell lanterns all around the meadow, Luma with her sideways crown in the air, friends at the picnic cloth sharing the strawberry."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "Home again",
+        "summary": "Nia goes out through the painted door, and is big again. Her crown has three daisies missing. Over the old garden wall, one tiny gold light blinks hello.",
+        "causeFromPrevious": "The picnic has begun and the night is late, so Nia says goodbye and goes home through the door.",
+        "characters": [
+          "Nia",
+          "Luma"
+        ],
+        "visualState": "Night at home by the old wall with roses, the tiny painted door, Nia full-size with her sideways crown, one small gold light glowing over the wall."
+      }
+    ],
+    "setup": {
+      "homeWorld": "The old garden wall at home, at sundown. Roses climb the stone and daisies dot the grass. Nia sits there often, making daisy crowns, and she is on her own, which is fine for this garden.",
+      "heroWant": "Nia loves making daisy crowns in the garden at home. She likes them a bit sideways, and she is the kind of girl who looks closely at small things.",
+      "innerNeed": "To learn that kindness is sitting close and giving without asking for anything back. It is not cheering someone on or fixing them.",
+      "incitingIncident": "One evening, low in the old wall behind the roses, Nia spots a painted door no taller than a teacup that was not there yesterday. She touches its handle and shrinks to fit it. Inside the Wishing Garden the Moon Picnic lanterns are all unlit.",
+      "whyItMatters": "Nia is a guest at the Moon Picnic and it is her new friends' special night. Clementine and Pipkin are kind to her at once, and she wants the picnic to begin. Nia also meets Luma herself and cares about her.",
+      "whyTheHero": "Only Luma can light the lanterns, by touching each one with her glowing tail, so nobody else can do it. There is no grown-up in this little world. Nia is the new friend who notices tiny things, so she is the one who goes to find Luma.",
+      "decision": "On page 6, looking at the dark lanterns, Nia asks where Luma is and says she would like to help. Clementine points the way, and Nia goes.",
+      "journeyStartsOnPage": 7,
+      "plants": [
+        "Nia's sideways daisy crown on page 1 (three of its daisies become Luma's crown on page 16, and it is still sideways on page 20)",
+        "The tiny painted door in the wall on page 2 (Nia goes back out through it on page 20)",
+        "Pipkin's thimble hat on page 5 (she pulls it over her eyes on page 18)"
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "Nia at home",
+          "summary": "The sun is going down. By the old garden wall, Nia ties the last daisy into a crown and puts it on. It sits a bit sideways. Most good crowns do.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Nia"
+          ],
+          "visualState": "Evening garden at home, low golden sun, an old stone wall with climbing roses, daisies in the grass, Nia sitting by the wall with her daisy crown sideways on her curls."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The painted door",
+          "summary": "Low in the wall, behind the roses, Nia notices a painted door no taller than a teacup. It was not there yesterday.",
+          "causeFromPrevious": "Nia is sitting by the wall, so she sees something new low down behind the roses.",
+          "characters": [
+            "Nia"
+          ],
+          "visualState": "Close view of the wall, rose leaves, a tiny painted door with a small round handle, Nia crouching and looking closely, crown sideways."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "Shrinking",
+          "summary": "Nia wonders about the door and touches the handle. The roses are suddenly as tall as houses, because she has become very small. The door is just the right size now, and so is her crown.",
+          "causeFromPrevious": "Nia is curious about the new door, so she touches its handle.",
+          "characters": [
+            "Nia"
+          ],
+          "visualState": "Giant rose bushes and grass blades towering over Nia, the painted door now as tall as a normal door, her crown sitting sideways."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "Clementine",
+          "summary": "Behind the door is the Wishing Garden. A small cream bunny in a yellow cardigan holds out a paw. \"I'm Clementine,\" she says loudly and warmly. \"You are just in time for the Moon Picnic.\"",
+          "causeFromPrevious": "Nia opens the door that now fits her and steps through.",
+          "characters": [
+            "Nia",
+            "Clementine"
+          ],
+          "visualState": "Tiny garden with toadstool cottages and lace curtains, soft dusk light, Clementine with her paw out, the painted door open behind Nia."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Pipkin and the strawberry",
+          "summary": "In the meadow a field mouse with a thimble for a hat is cutting up one strawberry. This is Pipkin. One strawberry is plenty for everybody, because everybody here is small.",
+          "causeFromPrevious": "Clementine leads Nia to the meadow where the picnic is being prepared.",
+          "characters": [
+            "Nia",
+            "Clementine",
+            "Pipkin"
+          ],
+          "visualState": "Meadow with a picnic cloth, Pipkin with her tiny woven basket and thimble hat slicing one big strawberry, Clementine and Nia beside her."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Unlit lanterns and a decision",
+          "summary": "Bluebell lanterns hang upside down on ribbons all around the meadow, and not one is lit. \"Luma lights them,\" says Clementine. \"She is our firefly. She touches each one with her glowing tail.\" At the edge of the meadow a thimble wishing well holds a little moonlight. \"Where is Luma?\" asks Nia. \"I'd like to help.\"",
+          "causeFromPrevious": "Nia looks up from the picnic and sees the dark lanterns, so Clementine explains. Nia decides to go and find Luma.",
+          "characters": [
+            "Nia",
+            "Clementine",
+            "Pipkin"
+          ],
+          "visualState": "Dusk, many unlit bluebell lanterns hanging upside down on ribbons, a thimble wishing well at the meadow's edge, Nia looking up with a determined face, Clementine beside her, Pipkin at the picnic cloth."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "Nia at home",
+          "summary": "The sun is going down. By the old garden wall, Nia ties the last daisy into a crown and puts it on. It sits a bit sideways. Most good crowns do.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Nia"
+          ],
+          "visualState": "Evening garden at home, low golden sun, an old stone wall with climbing roses, daisies in the grass, Nia sitting by the wall with her daisy crown sideways on her curls."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The painted door",
+          "summary": "Low in the wall, behind the roses, Nia notices a painted door no taller than a teacup. It was not there yesterday.",
+          "causeFromPrevious": "Nia is sitting by the wall, so she sees something new low down behind the roses.",
+          "characters": [
+            "Nia"
+          ],
+          "visualState": "Close view of the wall, rose leaves, a tiny painted door with a small round handle, Nia crouching and looking closely, crown sideways."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "Shrinking",
+          "summary": "Nia wonders about the door and touches the handle. The roses are suddenly as tall as houses, because she has become very small. The door is just the right size now, and so is her crown.",
+          "causeFromPrevious": "Nia is curious about the new door, so she touches its handle.",
+          "characters": [
+            "Nia"
+          ],
+          "visualState": "Giant rose bushes and grass blades towering over Nia, the painted door now as tall as a normal door, her crown sitting sideways."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "Clementine",
+          "summary": "Behind the door is the Wishing Garden. A small cream bunny in a yellow cardigan holds out a paw. \"I'm Clementine,\" she says loudly and warmly. \"You are just in time for the Moon Picnic.\"",
+          "causeFromPrevious": "Nia opens the door that now fits her and steps through.",
+          "characters": [
+            "Nia",
+            "Clementine"
+          ],
+          "visualState": "Tiny garden with toadstool cottages and lace curtains, soft dusk light, Clementine with her paw out, the painted door open behind Nia."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Pipkin and the strawberry",
+          "summary": "In the meadow a field mouse with a thimble for a hat is cutting up one strawberry. This is Pipkin. One strawberry is plenty for everybody, because everybody here is small.",
+          "causeFromPrevious": "Clementine leads Nia to the meadow where the picnic is being prepared.",
+          "characters": [
+            "Nia",
+            "Clementine",
+            "Pipkin"
+          ],
+          "visualState": "Meadow with a picnic cloth, Pipkin with her tiny woven basket and thimble hat slicing one big strawberry, Clementine and Nia beside her."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Unlit lanterns and a decision",
+          "summary": "Bluebell lanterns hang upside down on ribbons all around the meadow, and not one is lit. \"Luma lights them,\" says Clementine. \"She is our firefly. She touches each one with her glowing tail.\" At the edge of the meadow a thimble wishing well holds a little moonlight. \"Where is Luma?\" asks Nia. \"I'd like to help.\"",
+          "causeFromPrevious": "Nia looks up from the picnic and sees the dark lanterns, so Clementine explains. Nia decides to go and find Luma.",
+          "characters": [
+            "Nia",
+            "Clementine",
+            "Pipkin"
+          ],
+          "visualState": "Dusk, many unlit bluebell lanterns hanging upside down on ribbons, a thimble wishing well at the meadow's edge, Nia looking up with a determined face, Clementine beside her, Pipkin at the picnic cloth."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "Luma is alone",
+          "summary": "Clementine points to a low leaf. There, all by herself, sits Luma. Her tail is dim and gray. \"My glow went out this morning,\" she whispers. \"Everybody was so busy.\" She has no crown of her own.",
+          "causeFromPrevious": "Nia asked where Luma was, so Clementine shows her the low leaf.",
+          "characters": [
+            "Nia",
+            "Clementine",
+            "Luma"
+          ],
+          "visualState": "One low green leaf, Luma small and round with pale-blue wings and a gray tail, head down, Nia and Clementine a little way off."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "Hello and a tiny blink",
+          "summary": "\"Hello, Luma,\" says Nia, and holds out a hand. Luma climbs on. Her tail gives one tiny gold blink. Then it is gray again.",
+          "causeFromPrevious": "Nia wants to greet the shy firefly, so she walks up to the leaf and says hello.",
+          "characters": [
+            "Nia",
+            "Luma"
+          ],
+          "visualState": "Nia's open palm with Luma on it, a small gold spark at Luma's tail, then gray. Nobody remarks on the blink."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "The moon comes up",
+          "summary": "Up comes the moon. The picnic can't start in the dark. Clementine looks at Luma. Pipkin looks at Luma. Luma climbs back onto her leaf and looks at her feet.",
+          "causeFromPrevious": "The blink is gone and night is coming, so the lanterns are still unlit and everyone waits.",
+          "characters": [
+            "Nia",
+            "Clementine",
+            "Pipkin",
+            "Luma"
+          ],
+          "visualState": "Moon rising over the meadow, darker blue sky, unlit lanterns, Luma on her leaf with her head down."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "A jar of moonlight",
+          "summary": "There is moonlight down in the wishing well. Clementine and Nia pull up a whole jar of it, silver and cold, and carry it to the first lantern.",
+          "causeFromPrevious": "The lanterns need light and Luma has none, so Nia and Clementine try moonlight from the well.",
+          "characters": [
+            "Nia",
+            "Clementine"
+          ],
+          "visualState": "Thimble well with moonlit water, Nia and Clementine lifting a small jar of glowing silver light together, moon high."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "It runs out",
+          "summary": "Nia pours it in. But a bluebell hangs upside down, and the moonlight runs straight out again. Now there is a silver puddle in the grass, and Pipkin is standing in it.",
+          "causeFromPrevious": "They carry the jar to the lantern and Nia pours, but the bell is upside down.",
+          "characters": [
+            "Nia",
+            "Clementine",
+            "Pipkin"
+          ],
+          "visualState": "Nia holding the empty jar under an upside-down bluebell, a silver puddle on the grass, Pipkin in it with wet feet."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "The loud pep talk",
+          "summary": "Clementine climbs up on a toadstool. \"You can do it, Luma!\" she calls. \"You are the best firefly in the whole garden! One, two, three, glow!\" She is only being kind, and very loud.",
+          "causeFromPrevious": "The moonlight didn't work, so Clementine tries to help by cheering Luma on.",
+          "characters": [
+            "Clementine",
+            "Luma",
+            "Nia",
+            "Pipkin"
+          ],
+          "visualState": "Clementine on a toadstool with paws in the air, Luma small on her leaf, Nia and Pipkin watching, moonlit puddle nearby."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "Luma hides",
+          "summary": "Luma shuts her eyes and pushes. Her cheeks go pink. Her feet go pink. Her tail stays gray. She creeps under her leaf and pulls it down like a blanket.",
+          "causeFromPrevious": "Luma tries to glow because Clementine asked, but she can't, so she feels worse and hides.",
+          "characters": [
+            "Luma",
+            "Clementine",
+            "Nia",
+            "Pipkin"
+          ],
+          "visualState": "Luma with pink cheeks and feet, then only a leaf with a small shape under it, Clementine quiet and a little worried on her toadstool."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "Sitting quietly",
+          "summary": "Nia sits down in the grass beside the leaf and doesn't ask for anything. After a while Luma comes out and leans on Nia's hand. There is one tiny gold blink.",
+          "causeFromPrevious": "Luma is hiding, so Nia chooses not to push and just sits beside her.",
+          "characters": [
+            "Nia",
+            "Luma"
+          ],
+          "visualState": "Nia sitting cross-legged by the leaf, crown sideways, Luma leaning on her hand, one tiny gold spark at Luma's tail, friends standing far back."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "Nia notices",
+          "summary": "Nia has seen that blink before. It came when she said hello. She thinks about that, and looks at Luma, who has a leaf for a blanket and no crown at all.",
+          "causeFromPrevious": "The blink comes again, so Nia remembers the first one and thinks about what was the same both times.",
+          "characters": [
+            "Nia",
+            "Luma"
+          ],
+          "visualState": "Close on Nia's thoughtful face and her crown, Luma beside her wrapped in the edge of her leaf, her gray tail dim."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "Making a tiny crown",
+          "summary": "Nia takes off her daisy crown, pulls out the three smallest daisies and ties them into a ring for a firefly. Then the crown goes back on, still sideways.",
+          "causeFromPrevious": "Nia sees that Luma has no crown, so she makes her one from her own daisies.",
+          "characters": [
+            "Nia",
+            "Luma"
+          ],
+          "visualState": "Nia's fingers tying three small daisies into a tiny ring, her own crown now missing three daisies and sideways on her head."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "Just for you",
+          "summary": "\"This is for you,\" says Nia, and puts it on Luma's head. \"Is it for lighting the lanterns?\" asks Luma. \"No,\" says Nia. \"It is just for you.\"",
+          "causeFromPrevious": "The tiny crown is finished, so Nia gives it to Luma.",
+          "characters": [
+            "Nia",
+            "Luma"
+          ],
+          "visualState": "Luma wearing the tiny daisy ring, looking up at Nia, tail still gray, night sky and moon behind."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "A small hug",
+          "summary": "Nia gives her a hug, a very small one. Luma's tail turns gold. It gets brighter and brighter, until Pipkin has to pull her thimble down over both eyes.",
+          "causeFromPrevious": "Nia gives the gift asking for nothing and adds a hug, and Luma feels cared for.",
+          "characters": [
+            "Nia",
+            "Luma",
+            "Pipkin",
+            "Clementine"
+          ],
+          "visualState": "Nia gently hugging Luma, a bright gold glow spreading from Luma's tail, Pipkin with her thimble pulled over her eyes, Clementine smiling."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "The lanterns light",
+          "summary": "Away flies Luma, her daisy crown a bit sideways. She touches every bluebell, and every lantern lights up. The Moon Picnic begins, and there is strawberry for everybody.",
+          "causeFromPrevious": "Luma's glow is back, so she can light the lanterns at last.",
+          "characters": [
+            "Luma",
+            "Nia",
+            "Clementine",
+            "Pipkin"
+          ],
+          "visualState": "Glowing bluebell lanterns all around the meadow, Luma with her sideways crown in the air, friends at the picnic cloth sharing the strawberry."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "Home again",
+          "summary": "Nia goes out through the painted door, and is big again. Her crown has three daisies missing. Over the old garden wall, one tiny gold light blinks hello.",
+          "causeFromPrevious": "The picnic has begun and the night is late, so Nia says goodbye and goes home through the door.",
+          "characters": [
+            "Nia",
+            "Luma"
+          ],
+          "visualState": "Night at home by the old wall with roses, the tiny painted door, Nia full-size with her sideways crown, one small gold light glowing over the wall."
+        }
+      ]
+    },
+    "draft": null,
+    "editorNotes": [],
+    "wordsNote": null,
+    "drafting": null,
+    "coverScene": {
+      "action": "Nia stands joyfully in the middle of the meadow with arms out, Clementine hopping beside her, Pipkin with her basket and Luma sitting on a leaf, all whole heads and bodies visible.",
+      "characters": [
+        "Nia (a five-year-old girl)",
+        "Clementine (a small cream bunny)",
+        "Pipkin (a little grey field mouse)",
+        "Luma (a tiny round firefly)"
+      ],
+      "setting": "The Wishing Garden meadow at dusk, unlit bluebell lanterns hanging upside down all around.",
+      "mood": "whimsical, enchanted, joyful",
+      "framing": "small airy vignette from the side, all four full-length",
+      "mustShow": [
+        "Nia joyful with her daisy crown sideways",
+        "all four friends fully visible",
+        "unlit bluebell lanterns hanging around"
+      ],
+      "continuity": "Luma's tail is dim and gray.",
+      "place": "meadow",
+      "plan": {
+        "lines": [
+          "Nia: on her own feet, no bike; nothing, hands at her sides; wears their usual outfit from the character sheet plus a daisy crown worn sideways.",
+          "Clementine: nothing, both paws cupped at her mouth to call; wears their usual outfit from the character sheet.",
+          "Pipkin: carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+          "Luma: on her own tiny feet, lacy wings folded; wears a tiny ring of three daisies on her head like a crown, a bit sideways."
+        ],
+        "away": [],
+        "changed": []
+      }
+    },
+    "storySummary": "Nia, age 5, finds a tiny painted door in the old garden wall at sunset, touches its handle and shrinks to bunny size. Inside the Wishing Garden she meets the loud, kind bunny Clementine and the careful mouse Pipkin, who are getting ready for the Moon Picnic. The bluebell lanterns hang unlit because the little firefly Luma has lost her glow. Moonlight poured into a lantern runs straight out, and Clementine's loud cheering makes Luma hide. Nia sits quietly beside her, asks for nothing, and gives her a little daisy ring just for her, and a small hug brings Luma's glow back. Luma lights every lantern, the picnic begins, and Nia goes home through the door to see one tiny gold light blink over the wall.",
+    "artText": {
+      "1": "The sun was going down. By the old garden wall, Nia tied the last daisy into a crown and put it on. It sat a bit sideways. Most good crowns do.",
+      "2": "Low down in the wall, behind the roses, Nia saw a painted door. It was no taller than a teacup. It had not been there yesterday.",
+      "3": "Nia touched the little round handle. Whoosh! The roses were as tall as houses. Nia was very small now. The door was just the right size, and so was her crown.",
+      "4": "Behind the door was the Wishing Garden. A small cream bunny held out a paw. \"I'm Clementine,\" she said, very loudly and very warmly. \"You are just in time for the Moon Picnic!\"",
+      "5": "In the meadow, a field mouse with a thimble for a hat was cutting up one strawberry. \"This is Pipkin,\" said Clementine. One strawberry was plenty for everybody. Everybody here was small.",
+      "6": "Bluebell lanterns hung upside down all around the meadow, and not one was lit. \"Luma lights them,\" said Clementine. \"She is our firefly. She touches each one with her glowing tail.\" \"Where is Luma?\" asked Nia. \"I'd like to help.\"",
+      "7": "On a low leaf, all by herself, sat Luma. \"My glow went out this morning,\" she whispered. \"Everybody was so busy.\"",
+      "8": "\"Hello, Luma,\" said Nia, and she held out her hand. Luma climbed on. Her tail gave one tiny gold blink. Then it was gray again.",
+      "9": "Up came the moon. The picnic couldn't start in the dark. Clementine looked at Luma. Pipkin looked at Luma. Luma climbed back onto her leaf and looked at her feet.",
+      "10": "There was moonlight down in the thimble wishing well at the edge of the meadow. Clementine and Nia pulled up a whole jar of it, silver and cold. They carried it to the first lantern.",
+      "11": "Nia poured it in. But a bluebell hangs upside down, and the moonlight ran straight out again. Now there was a silver puddle in the grass, and Pipkin was standing in it.",
+      "12": "Clementine climbed up on a toadstool. \"You can do it, Luma!\" she called. \"You are the best firefly in the whole garden! One, two, three, glow!\" Clementine was kind. She was also very, very loud.",
+      "13": "Luma shut her eyes and pushed. Her cheeks went pink. Her feet went pink. Her tail stayed gray. She crept under her leaf and pulled it down like a blanket.",
+      "14": "Nia sat down in the grass beside the leaf. She didn't ask for anything. After a while Luma came out and leaned on Nia's hand. There was one tiny gold blink.",
+      "15": "Nia had seen that blink before. It had come when she said hello. Nia thought about that. She looked at Luma, who had a leaf for a blanket and no crown at all.",
+      "16": "Nia took off her daisy crown. She pulled out the three smallest daisies and tied them into a ring for a firefly. Then the crown went back on, still sideways.",
+      "17": "\"This is for you,\" said Nia, and she put the daisy ring on Luma's head. \"Is it for lighting the lanterns?\" asked Luma. \"No,\" said Nia. \"It is just for you.\"",
+      "18": "Nia gave her a hug, a very small one. Luma's tail turned gold. It got brighter and brighter, until Pipkin had to pull her thimble down over both eyes.",
+      "19": "Away flew Luma, her daisy crown a bit sideways. She touched every bluebell, and every lantern lit up. The Moon Picnic began, and there was strawberry for everybody.",
+      "20": "Nia went out through the painted door, and was big again. The crown had three daisies missing. And over the old garden wall, one tiny gold light blinked hello."
+    },
+    "set": {
+      "world": "A tiny secret garden at dusk: soft moss-green meadow grass with little clover and white daisies; rose bushes as tall as houses in pink and deep red far back; small round cottages with lace curtains in the distance; a violet-blue evening sky and warm golden glow, later a silver moon and soft moonlight; gentle, cozy and glowing; never harsh noon light, never dark or scary, never bare ground or bright neon colors.",
+      "places": [
+        {
+          "id": "wall",
+          "name": "the old garden wall",
+          "indoor": false,
+          "layout": "Seen from the side: a long old mossy brick wall runs left to right across the back. Rose bushes in pink and red grow along its foot, in the middle. A patch of soft green lawn with a few daisies lies in front. A low stone edge runs along the far left. Soft dusk light. Nobody here.",
+          "spots": [
+            {
+              "id": "wall-left",
+              "at": "on the lawn left of the rose bushes"
+            },
+            {
+              "id": "wall-door",
+              "at": "on the lawn in front of the rose bushes at the foot of the wall"
+            }
+          ]
+        },
+        {
+          "id": "meadow",
+          "name": "the Wishing Garden meadow",
+          "indoor": false,
+          "layout": "Seen from the side and a little above, the meadow runs left to right across the lower half: a small round mossy door-arch in a low wall at the far left; soft moss-green grass with clover and tiny daisies all across; tall rose bushes far back like houses; little round cottages with lace curtains far back; open grass at the far right edge. Small friends are about one daisy tall. Nothing else stands here.",
+          "spots": [
+            {
+              "id": "door-side",
+              "at": "on the grass just inside the small mossy door at the far left"
+            },
+            {
+              "id": "left-meadow",
+              "at": "on the grass left of the middle of the meadow"
+            },
+            {
+              "id": "nook",
+              "at": "on the grass a little right of left-meadow, still left of the middle"
+            },
+            {
+              "id": "mid-meadow",
+              "at": "in the middle of the meadow"
+            },
+            {
+              "id": "right-meadow",
+              "at": "on the grass right of the middle of the meadow"
+            },
+            {
+              "id": "meadow-edge",
+              "at": "at the far right edge of the meadow"
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "name": "painted door",
+          "look": "a teacup-tall pale blue painted door with a small round gold handle, low in the old wall behind the roses",
+          "place": "wall",
+          "fromPage": 2,
+          "untilPage": 0
+        },
+        {
+          "name": "bluebell lanterns",
+          "look": "blue bell-shaped flowers hanging upside down on ribbons all around the meadow, each as tall as Nia, unlit and dull until page 19",
+          "place": "meadow",
+          "fromPage": 6,
+          "untilPage": 0
+        },
+        {
+          "name": "thimble wishing well",
+          "look": "a silver thimble standing as a well, about as tall as Nia, at the far right edge of the meadow",
+          "place": "meadow",
+          "fromPage": 10,
+          "untilPage": 0
+        },
+        {
+          "name": "daisy ring",
+          "look": "a tiny ring of three small white daisies with yellow centers, just big enough for Luma's head",
+          "place": "meadow",
+          "fromPage": 16,
+          "untilPage": 0
+        }
+      ],
+      "platePlace": "meadow",
+      "states": [
+        {
+          "subject": "the sky",
+          "aspect": "sky",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "sun setting, warm low golden evening light, soft pink and orange sky",
+              "because": "The sun was going down"
+            },
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "deepening dusk, soft violet-blue sky, no moon yet",
+              "because": "just in time for the Moon Picnic"
+            },
+            {
+              "page": 9,
+              "spot": "",
+              "facing": "",
+              "value": "night with a big silver moon risen, deep blue sky, soft silver moonlight",
+              "because": "Up came the moon"
+            }
+          ]
+        },
+        {
+          "subject": "Nia",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "wall-left",
+              "facing": "right",
+              "value": "standing on the lawn, tying her daisy crown",
+              "because": "Nia tied the last daisy"
+            },
+            {
+              "page": 2,
+              "spot": "wall-door",
+              "facing": "right",
+              "value": "crouching on the lawn in front of the roses, looking at the painted door",
+              "because": "Nia saw a painted door"
+            },
+            {
+              "page": 4,
+              "spot": "door-side",
+              "facing": "right",
+              "value": "just inside the door, just left of Clementine",
+              "because": "Behind the door was the Wishing Garden"
+            },
+            {
+              "page": 5,
+              "spot": "left-meadow",
+              "facing": "right",
+              "value": "just left of Clementine",
+              "because": "In the meadow"
+            },
+            {
+              "page": 10,
+              "spot": "meadow-edge",
+              "facing": "right",
+              "value": "at the thimble wishing well, just left of Clementine",
+              "because": "Clementine and Nia pulled up a whole jar"
+            },
+            {
+              "page": 11,
+              "spot": "right-meadow",
+              "facing": "right",
+              "value": "just left of Pipkin, under the first lantern",
+              "because": "Nia poured it in"
+            },
+            {
+              "page": 14,
+              "spot": "nook",
+              "facing": "right",
+              "value": "sitting in the grass just left of Luma's leaf",
+              "because": "Nia sat down in the grass beside the leaf"
+            },
+            {
+              "page": 20,
+              "spot": "wall-door",
+              "facing": "left",
+              "value": "stepping out of the painted door onto the lawn",
+              "because": "Nia went out through the painted door"
+            }
+          ]
+        },
+        {
+          "subject": "Nia",
+          "aspect": "moves",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "on her own feet, no bike",
+              "because": "By the old garden wall"
+            }
+          ]
+        },
+        {
+          "subject": "Nia",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "normal five-year-old size",
+              "because": "Nia tied the last daisy"
+            },
+            {
+              "page": 3,
+              "spot": "",
+              "facing": "",
+              "value": "tiny, about as tall as Clementine",
+              "because": "Nia was very small now"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "big again, normal five-year-old size",
+              "because": "was big again"
+            }
+          ]
+        },
+        {
+          "subject": "Nia",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet plus a daisy crown worn sideways",
+              "because": "put it on. It sat a bit sideways"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet plus a daisy crown with its three smallest daisies missing, worn sideways",
+              "because": "the crown went back on, still sideways"
+            }
+          ]
+        },
+        {
+          "subject": "Nia",
+          "aspect": "holds",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "holds the last daisy, tying it into her crown",
+              "because": "tied the last daisy into a crown"
+            },
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, hands resting on her knees",
+              "because": "Nia saw a painted door"
+            },
+            {
+              "page": 3,
+              "spot": "",
+              "facing": "",
+              "value": "touches the little round handle with one hand",
+              "because": "Nia touched the little round handle"
+            },
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, hands at her sides",
+              "because": "A small cream bunny held out a paw"
+            },
+            {
+              "page": 8,
+              "spot": "",
+              "facing": "",
+              "value": "holds out her open hand with Luma standing on it",
+              "because": "she held out her hand"
+            },
+            {
+              "page": 9,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, hands at her sides",
+              "because": "Luma climbed back onto her leaf"
+            },
+            {
+              "page": 10,
+              "spot": "",
+              "facing": "",
+              "value": "holds a jar of silver moonlight together with Clementine",
+              "because": "pulled up a whole jar of it"
+            },
+            {
+              "page": 11,
+              "spot": "",
+              "facing": "",
+              "value": "tips the jar up over a bluebell, pouring",
+              "because": "Nia poured it in"
+            },
+            {
+              "page": 12,
+              "spot": "",
+              "facing": "",
+              "value": "the empty jar at her side",
+              "because": "ran straight out again"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "one open hand resting on the grass for Luma",
+              "because": "leaned on Nia's hand"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "the small ring of three daisies in both hands",
+              "because": "tied them into a ring for a firefly"
+            },
+            {
+              "page": 17,
+              "spot": "",
+              "facing": "",
+              "value": "one open palm with Luma standing on it",
+              "because": "put the daisy ring on Luma's head"
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "Luma held gently close in a very small hug",
+              "because": "Nia gave her a hug"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, hands clasped, watching",
+              "because": "The Moon Picnic began"
+            }
+          ]
+        },
+        {
+          "subject": "Clementine",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 4,
+              "spot": "left-meadow",
+              "facing": "left",
+              "value": "just right of Nia, holding out a paw to her",
+              "because": "A small cream bunny held out a paw"
+            },
+            {
+              "page": 5,
+              "spot": "left-meadow",
+              "facing": "right",
+              "value": "just right of Nia, pointing toward Pipkin",
+              "because": "This is Pipkin"
+            },
+            {
+              "page": 10,
+              "spot": "meadow-edge",
+              "facing": "right",
+              "value": "at the thimble wishing well, just right of Nia",
+              "because": "Clementine and Nia pulled up"
+            },
+            {
+              "page": 11,
+              "spot": "right-meadow",
+              "facing": "right",
+              "value": "just left of Nia, steadying the jar",
+              "because": "Nia poured it in"
+            },
+            {
+              "page": 12,
+              "spot": "meadow",
+              "facing": "right",
+              "value": "on top of a red-capped toadstool just left of Nia, calling out",
+              "because": "climbed up on a toadstool"
+            },
+            {
+              "page": 19,
+              "spot": "mid-meadow",
+              "facing": "right",
+              "value": "on the grass at the picnic, just left of Pipkin",
+              "because": "The Moon Picnic began"
+            },
+            {
+              "page": 20,
+              "spot": "away",
+              "facing": "",
+              "value": "back inside the garden, not in the picture",
+              "because": "Nia went out through the painted door"
+            }
+          ]
+        },
+        {
+          "subject": "Clementine",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet",
+              "because": "A small cream bunny"
+            }
+          ]
+        },
+        {
+          "subject": "Clementine",
+          "aspect": "holds",
+          "steps": [
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "holds out one paw to Nia",
+              "because": "held out a paw"
+            },
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, one paw raised toward Pipkin",
+              "because": "This is Pipkin"
+            },
+            {
+              "page": 10,
+              "spot": "",
+              "facing": "",
+              "value": "holds a jar of silver moonlight together with Nia",
+              "because": "pulled up a whole jar of it"
+            },
+            {
+              "page": 12,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, both paws cupped at her mouth to call",
+              "because": "she called"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "nothing, paws clasped happily",
+              "because": "The Moon Picnic began"
+            }
+          ]
+        },
+        {
+          "subject": "Pipkin",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 5,
+              "spot": "mid-meadow",
+              "facing": "left",
+              "value": "cutting one strawberry, just right of Clementine",
+              "because": "a field mouse with a thimble for a hat was cutting up one strawberry"
+            },
+            {
+              "page": 11,
+              "spot": "right-meadow",
+              "facing": "left",
+              "value": "standing in the silver puddle, just right of Nia",
+              "because": "Pipkin was standing in it"
+            },
+            {
+              "page": 20,
+              "spot": "away",
+              "facing": "",
+              "value": "back inside the garden, not in the picture",
+              "because": "Nia went out through the painted door"
+            }
+          ]
+        },
+        {
+          "subject": "Pipkin",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat",
+              "because": "a thimble for a hat"
+            }
+          ]
+        },
+        {
+          "subject": "Pipkin",
+          "aspect": "holds",
+          "steps": [
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "slices one strawberry with a small round-tipped butter knife, the tiny woven basket on the grass beside her",
+              "because": "cutting up one strawberry"
+            },
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "carries the tiny woven basket on her arm",
+              "because": "Bluebell lanterns hung upside down"
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "both paws pulling her thimble hat down over both eyes",
+              "because": "Pipkin had to pull her thimble down"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "carries the tiny woven basket on her arm again",
+              "because": "there was strawberry for everybody"
+            }
+          ]
+        },
+        {
+          "subject": "Luma",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 7,
+              "spot": "nook",
+              "facing": "left",
+              "value": "on a low leaf, just right of Nia",
+              "because": "On a low leaf, all by herself, sat Luma"
+            },
+            {
+              "page": 8,
+              "spot": "left-meadow",
+              "facing": "left",
+              "value": "standing on Nia's open hand",
+              "because": "Luma climbed on"
+            },
+            {
+              "page": 9,
+              "spot": "nook",
+              "facing": "left",
+              "value": "on her low leaf, looking at her feet",
+              "because": "Luma climbed back onto her leaf"
+            },
+            {
+              "page": 14,
+              "spot": "nook",
+              "facing": "left",
+              "value": "on her leaf, leaning on Nia's hand, just right of Nia",
+              "because": "Luma came out and leaned on Nia's hand"
+            },
+            {
+              "page": 17,
+              "spot": "nook",
+              "facing": "left",
+              "value": "standing on Nia's open palm, just right of Nia",
+              "because": "put the daisy ring on Luma's head"
+            },
+            {
+              "page": 18,
+              "spot": "nook",
+              "facing": "left",
+              "value": "held close against Nia in a hug, just right of Nia",
+              "because": "Nia gave her a hug"
+            },
+            {
+              "page": 19,
+              "spot": "meadow",
+              "facing": "right",
+              "value": "flying among the bluebell lanterns, touching each bluebell",
+              "because": "Away flew Luma"
+            },
+            {
+              "page": 20,
+              "spot": "away",
+              "facing": "",
+              "value": "not in the picture, only her tiny gold light blinking over the old garden wall",
+              "because": "one tiny gold light blinked hello"
+            }
+          ]
+        },
+        {
+          "subject": "Luma",
+          "aspect": "moves",
+          "steps": [
+            {
+              "page": 7,
+              "spot": "",
+              "facing": "",
+              "value": "on her own tiny feet, lacy wings folded",
+              "because": "sat Luma"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "flies on her lacy pale-blue wings",
+              "because": "Away flew Luma"
+            }
+          ]
+        },
+        {
+          "subject": "Luma",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 7,
+              "spot": "",
+              "facing": "",
+              "value": "sad and shy, no glow",
+              "because": "My glow went out this morning"
+            },
+            {
+              "page": 13,
+              "spot": "",
+              "facing": "",
+              "value": "hiding under her leaf, pulled down like a blanket over her, cheeks and feet pink",
+              "because": "She crept under her leaf and pulled it down like a blanket"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "out from under the leaf, the leaf still around her shoulders like a blanket",
+              "because": "Luma came out"
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "happy and glowing",
+              "because": "Luma's tail turned gold"
+            }
+          ]
+        },
+        {
+          "subject": "Luma's tail",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 7,
+              "spot": "",
+              "facing": "",
+              "value": "dim and gray",
+              "because": "My glow went out this morning"
+            },
+            {
+              "page": 8,
+              "spot": "",
+              "facing": "",
+              "value": "giving one tiny gold blink, otherwise dim gray",
+              "because": "Her tail gave one tiny gold blink"
+            },
+            {
+              "page": 9,
+              "spot": "",
+              "facing": "",
+              "value": "dim and gray",
+              "because": "looked at her feet"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "giving one tiny gold blink, otherwise dim gray",
+              "because": "There was one tiny gold blink"
+            },
+            {
+              "page": 15,
+              "spot": "",
+              "facing": "",
+              "value": "dim and gray",
+              "because": "a leaf for a blanket"
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "bright glowing gold, getting brighter and brighter",
+              "because": "It got brighter and brighter"
+            }
+          ]
+        },
+        {
+          "subject": "Luma",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 17,
+              "spot": "",
+              "facing": "",
+              "value": "wears a tiny ring of three daisies on her head like a crown, a bit sideways",
+              "because": "put the daisy ring on Luma's head"
+            }
+          ]
+        },
+        {
+          "subject": "the daisy ring",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 16,
+              "spot": "meadow",
+              "facing": "",
+              "value": "in Nia's hands",
+              "because": "tied them into a ring for a firefly"
+            },
+            {
+              "page": 17,
+              "spot": "meadow",
+              "facing": "",
+              "value": "on Luma's head",
+              "because": "put the daisy ring on Luma's head"
+            }
+          ]
+        },
+        {
+          "subject": "the bluebell lanterns",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "all unlit, hanging upside down on ribbons all around the meadow",
+              "because": "not one was lit"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "all lit and glowing softly",
+              "because": "every lantern lit up"
+            }
+          ]
+        },
+        {
+          "subject": "the silver puddle",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 11,
+              "spot": "right-meadow",
+              "facing": "",
+              "value": "in the grass under the first bluebell lantern, with Pipkin standing in it",
+              "because": "a silver puddle in the grass"
+            }
+          ]
+        },
+        {
+          "subject": "the jar",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 10,
+              "spot": "meadow",
+              "facing": "",
+              "value": "full of silver moonlight, held by Clementine and Nia at the well",
+              "because": "pulled up a whole jar of it"
+            },
+            {
+              "page": 11,
+              "spot": "meadow",
+              "facing": "",
+              "value": "tipped over the bluebell in Nia's hands, emptying",
+              "because": "Nia poured it in"
+            },
+            {
+              "page": 12,
+              "spot": "meadow",
+              "facing": "",
+              "value": "empty, at Nia's side",
+              "because": "ran straight out again"
+            }
+          ]
+        },
+        {
+          "subject": "the painted door",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "closed, teacup-tall, low in the wall behind the roses",
+              "because": "a painted door"
+            },
+            {
+              "page": 4,
+              "spot": "",
+              "facing": "",
+              "value": "open, with the garden behind it",
+              "because": "Behind the door was the Wishing Garden"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "teacup-tall and closed behind Nia",
+              "because": "Nia went out through the painted door"
+            }
+          ]
+        },
+        {
+          "subject": "the strawberry",
+          "aspect": "count",
+          "steps": [
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "one strawberry being cut up",
+              "because": "cutting up one strawberry"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "one strawberry cut in small pieces, enough for everybody",
+              "because": "strawberry for everybody"
+            }
+          ]
+        }
+      ]
+    },
+    "setPlate": null,
+    "references": null,
+    "bookCheckKey": "805abc1112f94034ac8ac049c225c2f8",
+    "bookCheck": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "The sun was going down. By the old garden wall, Nia tied the last daisy into a crown and put it on. It sat a bit sideways. Most good crowns do.",
+      "scene": {
+        "action": "Nia stands on the lawn left of the rose bushes by the old garden wall, tying the last daisy into her daisy crown and lifting it onto her head, a little sideways.",
+        "characters": [
+          "Nia (a five-year-old girl)"
+        ],
+        "setting": "The old garden wall at sunset: mossy brick wall, rose bushes at its foot, soft lawn with daisies.",
+        "mood": "calm, warm, nostalgic",
+        "framing": "small airy vignette seen from the side, Nia full-length with space around her",
+        "mustShow": [
+          "Nia tying the last daisy into a crown",
+          "the crown sitting a bit sideways on her head"
+        ],
+        "continuity": "No door is in the wall yet.",
+        "place": "wall",
+        "plan": {
+          "lines": [
+            "Nia: on the lawn left of the rose bushes, standing on the lawn, tying her daisy crown, facing right; on her own feet, no bike; holds the last daisy, tying it into her crown; wears their usual outfit from the character sheet plus a daisy crown worn sideways; normal five-year-old size.",
+            "The sky and light: sun setting, warm low golden evening light, soft pink and orange sky."
+          ],
+          "away": [],
+          "changed": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "Low down in the wall, behind the roses, Nia saw a painted door. It was no taller than a teacup. It had not been there yesterday.",
+      "scene": {
+        "action": "Nia crouches on the lawn in front of the rose bushes, looking at a small painted door low in the wall behind the roses.",
+        "characters": [
+          "Nia (a five-year-old girl)"
+        ],
+        "setting": "The old garden wall at sunset, the teacup-tall pale blue painted door low in the wall behind the roses.",
+        "mood": "curious, hushed, wondering",
+        "framing": "small airy vignette seen from the side, door visible low in the wall beside Nia",
+        "mustShow": [
+          "a painted door no taller than a teacup, low in the wall behind the roses",
+          "Nia crouching to look at it"
+        ],
+        "continuity": "The roses are still ordinary rose bushes.",
+        "place": "wall",
+        "plan": {
+          "lines": [
+            "Nia: on the lawn in front of the rose bushes at the foot of the wall, crouching on the lawn in front of the roses, looking at the painted door, facing right; on her own feet, no bike; nothing, hands resting on her knees; wears their usual outfit from the character sheet plus a daisy crown worn sideways.",
+            "The painted door: closed, teacup-tall, low in the wall behind the roses.",
+            "The sky and light: sun setting, warm low golden evening light, soft pink and orange sky."
+          ],
+          "away": [],
+          "changed": [
+            "Nia moved right, from \"on the lawn left of the rose bushes\" to \"on the lawn in front of the rose bushes at the foot of the wall\".",
+            "Nia now nothing, hands resting on her knees (before: holds the last daisy, tying it into her crown).",
+            "New on this page: The painted door, closed, teacup-tall, low in the wall behind the roses."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "Nia touched the little round handle. Whoosh! The roses were as tall as houses. Nia was very small now. The door was just the right size, and so was her crown.",
+      "scene": {
+        "action": "Nia, now tiny, stands on the lawn in front of the roses and touches the little round gold handle of the painted door with one hand.",
+        "characters": [
+          "Nia (a five-year-old girl, now tiny)"
+        ],
+        "setting": "The old garden wall at sunset, roses towering above her like houses.",
+        "mood": "magical, surprised, delighted",
+        "framing": "small airy vignette seen from the side, looking up a little at the huge roses",
+        "mustShow": [
+          "the roses as tall as houses",
+          "Nia very small, touching the round handle",
+          "the door just the right size for Nia",
+          "her crown just the right size too"
+        ],
+        "continuity": "Everything around Nia looks huge now: blades of grass, daisies and roses.",
+        "place": "wall",
+        "plan": {
+          "lines": [
+            "Nia: on the lawn in front of the rose bushes at the foot of the wall, crouching on the lawn in front of the roses, facing right; on her own feet, no bike; touches the little round handle with one hand; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny, about as tall as Clementine.",
+            "The painted door: closed, teacup-tall, low in the wall behind the roses.",
+            "The sky and light: sun setting, warm low golden evening light, soft pink and orange sky."
+          ],
+          "away": [],
+          "changed": [
+            "Nia now touches the little round handle with one hand (before: nothing, hands resting on her knees).",
+            "Nia now tiny, about as tall as Clementine (before: normal five-year-old size)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "Behind the door was the Wishing Garden. A small cream bunny held out a paw. \"I'm Clementine,\" she said, very loudly and very warmly. \"You are just in time for the Moon Picnic!\"",
+      "scene": {
+        "action": "Nia stands just inside the open door on the grass at the far left of the meadow. Clementine stands just right of her, facing left and holding out one paw to greet her.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)"
+        ],
+        "setting": "The Wishing Garden meadow at deepening dusk, the small mossy door at far left, rose bushes and round cottages far back.",
+        "mood": "warm, welcoming, excited",
+        "framing": "small airy vignette from the side, both full-length with space around them",
+        "mustShow": [
+          "Clementine, a small cream bunny with a paw held out",
+          "Clementine with pink-lined ears, butter-yellow cardigan and a daisy behind one ear",
+          "the open door behind Nia"
+        ],
+        "continuity": "The garden is tiny and storybook-like.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass just inside the small mossy door at the far left, just inside the door, just left of Clementine, facing right; on her own feet, no bike; nothing, hands at her sides; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny.",
+            "Clementine: on the grass left of the middle of the meadow, just right of Nia, holding out a paw to her, facing left; holds out one paw to Nia; wears their usual outfit from the character sheet.",
+            "The painted door: open, with the garden behind it.",
+            "The sky and light: deepening dusk, soft violet-blue sky, no moon yet."
+          ],
+          "away": [],
+          "changed": [
+            "Nia is now on the grass just inside the small mossy door at the far left, just inside the door, just left of Clementine, facing right (on the page before: on the lawn in front of the rose bushes at the foot of the wall, crouching on the lawn in front of the roses, looking at the painted door, facing right).",
+            "Nia now nothing, hands at her sides (before: touches the little round handle with one hand).",
+            "New on this page: Clementine, on the grass left of the middle of the meadow, just right of Nia, holding out a paw to her, facing left.",
+            "New on this page: Clementine, holds out one paw to Nia.",
+            "New on this page: Clementine, wears their usual outfit from the character sheet.",
+            "The painted door now open, with the garden behind it (before: closed, teacup-tall, low in the wall behind the roses).",
+            "The sky and light now: deepening dusk, soft violet-blue sky, no moon yet (before: sun setting, warm low golden evening light, soft pink and orange sky)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "In the meadow, a field mouse with a thimble for a hat was cutting up one strawberry. \"This is Pipkin,\" said Clementine. One strawberry was plenty for everybody. Everybody here was small.",
+      "scene": {
+        "action": "In the meadow, Pipkin stands in the middle of the meadow slicing one big strawberry. Nia stands on the grass left of the middle, Clementine just right of her pointing toward Pipkin.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)"
+        ],
+        "setting": "The Wishing Garden meadow at dusk.",
+        "mood": "cheerful, cozy",
+        "framing": "small airy vignette from the side, all three full-length, strawberry clearly...",
+        "mustShow": [
+          "Pipkin, a little grey field mouse with a thimble for a hat, cutting up one strawberry",
+          "one big strawberry",
+          "Pipkin much smaller than Nia and Clementine"
+        ],
+        "continuity": "Everyone here is small.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass left of the middle of the meadow, just left of Clementine, facing right; on her own feet, no bike; nothing; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny.",
+            "Clementine: on the grass left of the middle of the meadow, just right of Nia, pointing toward Pipkin, facing right; nothing, one paw raised toward Pipkin; wears their usual outfit from the character sheet.",
+            "Pipkin: in the middle of the meadow, cutting one strawberry, just right of Clementine, facing left; slices one strawberry with a small round-tipped butter knife, the tiny woven basket on the grass beside her; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "The strawberry: one strawberry being cut up.",
+            "The sky and light: deepening dusk, soft violet-blue sky, no moon yet."
+          ],
+          "away": [],
+          "changed": [
+            "Nia moved right, from \"on the grass just inside the small mossy door at the far left\" to \"on the grass left of the middle of the meadow\".",
+            "Clementine is now on the grass left of the middle of the meadow, just right of Nia, pointing toward Pipkin, facing right (on the page before: on the grass left of the middle of the meadow, just right of Nia, holding out a paw to her, facing left).",
+            "Clementine now nothing, one paw raised toward Pipkin (before: holds out one paw to Nia).",
+            "New on this page: Pipkin, in the middle of the meadow, cutting one strawberry, just right of Clementine, facing left.",
+            "New on this page: Pipkin, slices one strawberry with a small round-tipped butter knife, the tiny woven basket on the grass beside her.",
+            "New on this page: Pipkin, wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "New on this page: The strawberry, one strawberry being cut up."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "Bluebell lanterns hung upside down all around the meadow, and not one was lit. \"Luma lights them,\" said Clementine. \"She is our firefly. She touches each one with her glowing tail.\" \"Where is Luma?\" asked Nia. \"I'd like to help.\"",
+      "scene": {
+        "action": "Nia and Clementine stand on the grass left of the middle of the meadow, Clementine gesturing toward the lanterns and Nia looking up. Pipkin stands in the middle of the meadow with her tiny woven basket.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)"
+        ],
+        "setting": "The Wishing Garden meadow at dusk, bluebell lanterns hanging around.",
+        "mood": "hopeful, gentle",
+        "framing": "small airy vignette from the side, lanterns visible above and around the friends",
+        "mustShow": [
+          "bluebell lanterns hanging upside down all around the meadow",
+          "not one lantern lit",
+          "Nia looking up eagerly"
+        ],
+        "continuity": "The lanterns hang on ribbons and are dull and dark.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass left of the middle of the meadow, just left of Clementine, facing right; on her own feet, no bike; nothing; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny.",
+            "Clementine: on the grass left of the middle of the meadow, just right of Nia, facing right; nothing; wears their usual outfit from the character sheet.",
+            "Pipkin: in the middle of the meadow, just right of Clementine, facing left; carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "The bluebell lanterns: all unlit, hanging upside down on ribbons all around the meadow.",
+            "The sky and light: deepening dusk, soft violet-blue sky, no moon yet."
+          ],
+          "away": [],
+          "changed": [
+            "Pipkin now carries the tiny woven basket on her arm (before: slices one strawberry with a small round-tipped butter knife, the tiny woven basket on the grass beside her).",
+            "New on this page: The bluebell lanterns, all unlit, hanging upside down on ribbons all around the meadow."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "On a low leaf, all by herself, sat Luma. \"My glow went out this morning,\" she whispered. \"Everybody was so busy.\"",
+      "scene": {
+        "action": "Luma sits alone on a low leaf on the grass just right of Nia, looking down and whispering. Nia stands on the grass left of the middle, Clementine just right of her; Pipkin stands in the middle of the meadow.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma (a tiny round firefly)",
+          "Luma's tail"
+        ],
+        "setting": "The Wishing Garden meadow at dusk with unlit bluebell lanterns in the background.",
+        "mood": "quiet, tender, a little sad",
+        "framing": "small airy vignette from the side, Luma clear in the middle of the frame",
+        "mustShow": [
+          "Luma, a tiny round firefly with lacy pale-blue wings and rosy cheeks, on a low leaf",
+          "her dim gray tail"
+        ],
+        "continuity": "Luma is the smallest of all.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass left of the middle of the meadow, just left of Clementine, facing right; on her own feet, no bike; nothing; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny.",
+            "Clementine: on the grass left of the middle of the meadow, just right of Nia, facing right; nothing; wears their usual outfit from the character sheet.",
+            "Pipkin: in the middle of the meadow, just right of Clementine, facing left; carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: on the grass a little right of left-meadow, still left of the middle, on a low leaf, just right of Nia, facing left; on her own tiny feet, lacy wings folded; sad and shy, no glow.",
+            "Luma's tail: dim and gray.",
+            "The sky and light: deepening dusk, soft violet-blue sky, no moon yet."
+          ],
+          "away": [],
+          "changed": [
+            "New on this page: Luma, on the grass a little right of left-meadow, still left of the middle, on a low leaf, just right of Nia, facing left.",
+            "New on this page: Luma, on her own tiny feet, lacy wings folded.",
+            "New on this page: Luma, sad and shy, no glow.",
+            "New on this page: Luma's tail, dim and gray."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "\"Hello, Luma,\" said Nia, and she held out her hand. Luma climbed on. Her tail gave one tiny gold blink. Then it was gray again.",
+      "scene": {
+        "action": "Nia holds out her open hand at left-meadow and Luma stands on it, her tail giving one tiny gold blink. Clementine stands just right of Nia; Pipkin is in the middle of the meadow.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma (a tiny round firefly)",
+          "Luma's tail"
+        ],
+        "setting": "The Wishing Garden meadow at dusk, lanterns unlit behind.",
+        "mood": "tender, hopeful",
+        "framing": "small airy vignette, closer on Nia's hand and Luma",
+        "mustShow": [
+          "Luma standing on Nia's open hand",
+          "one tiny gold blink from her tail"
+        ],
+        "continuity": "Luma is small enough to stand in Nia's palm.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass left of the middle of the meadow, just left of Clementine, facing right; on her own feet, no bike; holds out her open hand with Luma standing on it; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny.",
+            "Clementine: on the grass left of the middle of the meadow, just right of Nia, facing right; nothing; wears their usual outfit from the character sheet.",
+            "Pipkin: in the middle of the meadow, just right of Clementine, facing left; carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: on the grass left of the middle of the meadow, standing on Nia's open hand, facing left; on her own tiny feet, lacy wings folded.",
+            "Luma's tail: giving one tiny gold blink, otherwise dim gray.",
+            "The sky and light: deepening dusk, soft violet-blue sky, no moon yet."
+          ],
+          "away": [],
+          "changed": [
+            "Nia now holds out her open hand with Luma standing on it (before: nothing, hands at her sides).",
+            "Luma moved left, from \"on the grass a little right of left-meadow, still left of the middle\" to \"on the grass left of the middle of the meadow\".",
+            "Luma's tail now giving one tiny gold blink, otherwise dim gray (before: dim and gray)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "Up came the moon. The picnic couldn't start in the dark. Clementine looked at Luma. Pipkin looked at Luma. Luma climbed back onto her leaf and looked at her feet.",
+      "scene": {
+        "action": "The moon rises over the meadow. Luma sits back on her low leaf looking at her feet. Clementine and Pipkin look toward Luma. Nia stands left of the leaf.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma (a tiny round firefly)"
+        ],
+        "setting": "The Wishing Garden meadow at night with a big silver moon rising, lanterns unlit.",
+        "mood": "hushed, a little worried",
+        "framing": "small airy vignette from the side, moon visible over the friends",
+        "mustShow": [
+          "the moon coming up",
+          "Clementine and Pipkin looking at Luma",
+          "Luma on her leaf looking at her feet"
+        ],
+        "continuity": "The picnic is dark and waiting.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass left of the middle of the meadow, just left of Clementine, facing right; on her own feet, no bike; nothing, hands at her sides; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny.",
+            "Clementine: on the grass left of the middle of the meadow, just right of Nia, facing right; nothing; wears their usual outfit from the character sheet.",
+            "Pipkin: in the middle of the meadow, just right of Clementine, facing left; carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: on the grass a little right of left-meadow, still left of the middle, on her low leaf, looking at her feet, facing left; on her own tiny feet, lacy wings folded.",
+            "The sky and light: night with a big silver moon risen, deep blue sky, soft silver moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Nia now nothing, hands at her sides (before: holds out her open hand with Luma standing on it).",
+            "Luma moved right, from \"on the grass left of the middle of the meadow\" to \"on the grass a little right of left-meadow, still left of the middle\".",
+            "Luma's tail now dim and gray (before: giving one tiny gold blink, otherwise dim gray).",
+            "The sky and light now: night with a big silver moon risen, deep blue sky, soft silver moonlight (before: deepening dusk, soft violet-blue sky, no moon yet)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "There was moonlight down in the thimble wishing well at the edge of the meadow. Clementine and Nia pulled up a whole jar of it, silver and cold. They carried it to the first lantern.",
+      "scene": {
+        "action": "At the far right edge of the meadow, Clementine and Nia hold a jar of silver moonlight together beside the thimble wishing well. Pipkin stands in the middle and Luma sits on her leaf.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma (a tiny round firefly)"
+        ],
+        "setting": "The Wishing Garden meadow at night, the thimble wishing well at the right edge.",
+        "mood": "magical, determined",
+        "framing": "small airy vignette from the side, well and jar clear on the right",
+        "mustShow": [
+          "a thimble wishing well at the edge of the meadow",
+          "a whole jar of silver moonlight, silver and cold",
+          "Clementine and Nia carrying it together"
+        ],
+        "continuity": "The lanterns are still unlit.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: at the far right edge of the meadow, at the thimble wishing well, just left of Clementine, facing right; on her own feet, no bike; holds a jar of silver moonlight together with Clementine; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny.",
+            "Clementine: at the far right edge of the meadow, at the thimble wishing well, just right of Nia, facing right; holds a jar of silver moonlight together with Nia; wears their usual outfit from the character sheet.",
+            "Pipkin: in the middle of the meadow, just right of Clementine, facing left; carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: on the grass a little right of left-meadow, still left of the middle, on her low leaf, facing left; on her own tiny feet, lacy wings folded.",
+            "The jar: at the Wishing Garden meadow, full of silver moonlight, held by Clementine and Nia at the well.",
+            "The sky and light: night with a big silver moon risen, deep blue sky, soft silver moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Nia moved right, from \"on the grass left of the middle of the meadow\" to \"at the far right edge of the meadow\".",
+            "Nia now holds a jar of silver moonlight together with Clementine (before: nothing, hands at her sides).",
+            "Clementine moved right, from \"on the grass left of the middle of the meadow\" to \"at the far right edge of the meadow\".",
+            "Clementine now holds a jar of silver moonlight together with Nia (before: nothing, one paw raised toward Pipkin).",
+            "New on this page: The jar, at the Wishing Garden meadow, full of silver moonlight, held by Clementine and Nia at the well."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "Nia poured it in. But a bluebell hangs upside down, and the moonlight ran straight out again. Now there was a silver puddle in the grass, and Pipkin was standing in it.",
+      "scene": {
+        "action": "Nia tips the jar over the first hanging bluebell and silver moonlight runs straight out of its bottom. A silver puddle lies in the grass under it, with Pipkin standing in it. Clementine stands just left of Nia.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma"
+        ],
+        "setting": "The Wishing Garden meadow at night, the first bluebell lantern hanging over the right of the meadow.",
+        "mood": "funny, surprised, gentle",
+        "framing": "small airy vignette from the side, the whole bluebell, stream of moonlight...",
+        "mustShow": [
+          "silver moonlight running out of the bottom of the hanging bluebell",
+          "a silver puddle on the ground under that bluebell",
+          "Pipkin standing in the puddle",
+          "all the other bluebell lanterns unlit"
+        ],
+        "continuity": "The bluebells hang upside down and cannot hold the moonlight.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass right of the middle of the meadow, just left of Pipkin, under the first lantern, facing right; on her own feet, no bike; tips the jar up over a bluebell, pouring; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny.",
+            "Clementine: on the grass right of the middle of the meadow, just left of Nia, steadying the jar, facing right; holds a jar of silver moonlight together with Nia; wears their usual outfit from the character sheet.",
+            "Pipkin: on the grass right of the middle of the meadow, standing in the silver puddle, just right of Nia, facing left; carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: on the grass a little right of left-meadow, still left of the middle, on her low leaf, facing left; on her own tiny feet, lacy wings folded.",
+            "The bluebell lanterns: all unlit, hanging upside down on ribbons all around the meadow.",
+            "The silver puddle: on the grass right of the middle of the meadow, in the grass under the first bluebell lantern, with Pipkin standing in it.",
+            "The jar: at the Wishing Garden meadow, tipped over the bluebell in Nia's hands, emptying.",
+            "The sky and light: night with a big silver moon risen, deep blue sky, soft silver moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Nia moved left, from \"at the far right edge of the meadow\" to \"on the grass right of the middle of the meadow\".",
+            "Nia now tips the jar up over a bluebell, pouring (before: holds a jar of silver moonlight together with Clementine).",
+            "Clementine moved left, from \"at the far right edge of the meadow\" to \"on the grass right of the middle of the meadow\".",
+            "Pipkin moved right, from \"in the middle of the meadow\" to \"on the grass right of the middle of the meadow\".",
+            "New on this page: The silver puddle, on the grass right of the middle of the meadow, in the grass under the first bluebell lantern, with Pipkin standing in it.",
+            "The jar is now at the Wishing Garden meadow, tipped over the bluebell in Nia's hands, emptying (on the page before: at the Wishing Garden meadow, full of silver moonlight, held by Clementine and Nia at the well)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "Clementine climbed up on a toadstool. \"You can do it, Luma!\" she called. \"You are the best firefly in the whole garden! One, two, three, glow!\" Clementine was kind. She was also very, very loud.",
+      "scene": {
+        "action": "Clementine stands on top of a red-capped toadstool just left of Nia, paws cupped at her mouth, calling loudly. Nia stands with the empty jar; Pipkin stands in the puddle; Luma sits on her leaf looking worried.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma (a tiny round firefly)"
+        ],
+        "setting": "The Wishing Garden meadow at night, moonlit, lanterns unlit.",
+        "mood": "loud, kind, slightly overwhelming",
+        "framing": "small airy vignette from the side, Clementine prominent on the left, Luma...",
+        "mustShow": [
+          "Clementine on a toadstool calling out",
+          "Luma on her leaf",
+          "the silver puddle near the first lantern"
+        ],
+        "continuity": "A red-capped toadstool with white spots stands in the grass.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass right of the middle of the meadow, just left of Pipkin, under the first lantern, facing right; on her own feet, no bike; the empty jar at her side; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny.",
+            "Clementine: at the Wishing Garden meadow, on top of a red-capped toadstool just left of Nia, calling out, facing right; nothing, both paws cupped at her mouth to call; wears their usual outfit from the character sheet.",
+            "Pipkin: on the grass right of the middle of the meadow, standing in the silver puddle, just right of Nia, facing left; carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: on the grass a little right of left-meadow, still left of the middle, on her low leaf, facing left; on her own tiny feet, lacy wings folded.",
+            "The silver puddle: on the grass right of the middle of the meadow, in the grass under the first bluebell lantern, with Pipkin standing in it.",
+            "The jar: at the Wishing Garden meadow, empty, at Nia's side.",
+            "The sky and light: night with a big silver moon risen, deep blue sky, soft silver moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Nia now the empty jar at her side (before: tips the jar up over a bluebell, pouring).",
+            "Clementine is now at the Wishing Garden meadow, on top of a red-capped toadstool just left of Nia, calling out, facing right (on the page before: on the grass right of the middle of the meadow, just left of Nia, steadying the jar, facing right).",
+            "Clementine now nothing, both paws cupped at her mouth to call (before: holds a jar of silver moonlight together with Nia).",
+            "The jar is now at the Wishing Garden meadow, empty, at Nia's side (on the page before: at the Wishing Garden meadow, tipped over the bluebell in Nia's hands, emptying)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "Luma shut her eyes and pushed. Her cheeks went pink. Her feet went pink. Her tail stayed gray. She crept under her leaf and pulled it down like a blanket.",
+      "scene": {
+        "action": "Luma hides under her low leaf on the grass a little right of left-meadow, still left of the middle, pulling it down like a blanket over her, her cheeks and feet pink, her tail gray. Nia stands on the grass right of the middle of the meadow, just left of the silver puddle and just left of Pipkin, who stands in the silver puddle, with the empty jar at her side. Clementine stays on top of the...",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma (a tiny round firefly)",
+          "Luma's tail"
+        ],
+        "setting": "The Wishing Garden meadow at night, moonlit, lanterns unlit.",
+        "mood": "quiet, tender and a little sad",
+        "framing": "small airy vignette, closer on Luma under her leaf",
+        "mustShow": [
+          "Luma under her leaf pulled down like a blanket",
+          "pink cheeks and pink feet",
+          "a gray tail",
+          "Nia standing just left of the silver puddle where Pipkin stands"
+        ],
+        "continuity": "The silver puddle stays in the grass near the first lantern.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass right of the middle of the meadow, just left of Pipkin, under the first lantern, facing right; on her own feet, no bike; the empty jar at her side; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny.",
+            "Clementine: at the Wishing Garden meadow, on top of a red-capped toadstool just left of Nia, facing right; nothing; wears their usual outfit from the character sheet.",
+            "Pipkin: on the grass right of the middle of the meadow, standing in the silver puddle, just right of Nia, facing left; carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: on the grass a little right of left-meadow, still left of the middle, on her low leaf, facing left; on her own tiny feet, lacy wings folded; hiding under her leaf, pulled down like a blanket over her, cheeks and feet pink.",
+            "The silver puddle: on the grass right of the middle of the meadow, in the grass under the first bluebell lantern, with Pipkin standing in it.",
+            "The jar: at the Wishing Garden meadow, empty, at Nia's side.",
+            "The sky and light: night with a big silver moon risen, deep blue sky, soft silver moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Luma now hiding under her leaf, pulled down like a blanket over her, cheeks and feet pink (before: sad and shy, no glow)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Nia sat down in the grass beside the leaf. She didn't ask for anything. After a while Luma came out and leaned on Nia's hand. There was one tiny gold blink.",
+      "scene": {
+        "action": "Nia sits in the grass just left of Luma's leaf with one open hand on the grass. Luma has come out and leans on Nia's hand, her tail giving one tiny gold blink. Clementine and Pipkin stay back in the meadow.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma (a tiny round firefly)",
+          "Luma's tail"
+        ],
+        "setting": "The Wishing Garden meadow at night, moonlit, lanterns unlit.",
+        "mood": "quiet, patient, tender",
+        "framing": "small airy vignette from the side, close on Nia and Luma",
+        "mustShow": [
+          "Nia sitting in the grass beside the leaf",
+          "Luma leaning on Nia's hand",
+          "one tiny gold blink"
+        ],
+        "continuity": "Everyone is being quiet and still.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass a little right of left-meadow, still left of the middle, sitting in the grass just left of Luma's leaf, facing right; on her own feet, no bike; one open hand resting on the grass for Luma; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny.",
+            "Clementine: at the Wishing Garden meadow, on top of a red-capped toadstool just left of Nia, facing right; nothing; wears their usual outfit from the character sheet.",
+            "Pipkin: on the grass right of the middle of the meadow, standing in the silver puddle, just right of Nia, facing left; carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: on the grass a little right of left-meadow, still left of the middle, on her leaf, leaning on Nia's hand, just right of Nia, facing left; on her own tiny feet, lacy wings folded; out from under the leaf, the leaf still around her shoulders like a blanket.",
+            "Luma's tail: giving one tiny gold blink, otherwise dim gray.",
+            "The silver puddle: on the grass right of the middle of the meadow, in the grass under the first bluebell lantern, with Pipkin standing in it.",
+            "The jar: at the Wishing Garden meadow, empty, at Nia's side.",
+            "The sky and light: night with a big silver moon risen, deep blue sky, soft silver moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Nia moved left, from \"on the grass right of the middle of the meadow\" to \"on the grass a little right of left-meadow, still left of the middle\".",
+            "Nia now one open hand resting on the grass for Luma (before: the empty jar at her side).",
+            "Luma is now on the grass a little right of left-meadow, still left of the middle, on her leaf, leaning on Nia's hand, just right of Nia, facing left (on the page before: on the grass a little right of left-meadow, still left of the middle, on her low leaf, looking at her feet, facing left).",
+            "Luma now out from under the leaf, the leaf still around her shoulders like a blanket (before: hiding under her leaf, pulled down like a blanket over her, cheeks and feet pink).",
+            "Luma's tail now giving one tiny gold blink, otherwise dim gray (before: dim and gray)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Nia had seen that blink before. It had come when she said hello. Nia thought about that. She looked at Luma, who had a leaf for a blanket and no crown at all.",
+      "scene": {
+        "action": "Nia sits beside the leaf thinking, looking at Luma, who has a leaf around her shoulders like a blanket and no crown. Clementine and Pipkin watch from the meadow.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma (a tiny round firefly)",
+          "Luma's tail"
+        ],
+        "setting": "The Wishing Garden meadow at night, moonlit, lanterns unlit.",
+        "mood": "thoughtful, soft",
+        "framing": "small airy vignette from the side, Nia and Luma in focus",
+        "mustShow": [
+          "Nia thoughtfully looking at Luma",
+          "Luma with a leaf for a blanket",
+          "no crown on Luma's head"
+        ],
+        "continuity": "The quiet moment continues.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass a little right of left-meadow, still left of the middle, sitting in the grass just left of Luma's leaf, facing right; on her own feet, no bike; one open hand resting on the grass for Luma; wears their usual outfit from the character sheet plus a daisy crown worn sideways; tiny.",
+            "Clementine: at the Wishing Garden meadow, on top of a red-capped toadstool just left of Nia, facing right; nothing; wears their usual outfit from the character sheet.",
+            "Pipkin: on the grass right of the middle of the meadow, standing in the silver puddle, just right of Nia, facing left; carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: on the grass a little right of left-meadow, still left of the middle, on her leaf, just right of Nia, facing left; on her own tiny feet, lacy wings folded.",
+            "Luma's tail: dim and gray.",
+            "The silver puddle: on the grass right of the middle of the meadow, in the grass under the first bluebell lantern, with Pipkin standing in it.",
+            "The jar: at the Wishing Garden meadow, empty, at Nia's side.",
+            "The sky and light: night with a big silver moon risen, deep blue sky, soft silver moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Luma's tail now dim and gray (before: giving one tiny gold blink, otherwise dim gray)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Nia took off her daisy crown. She pulled out the three smallest daisies and tied them into a ring for a firefly. Then the crown went back on, still sideways.",
+      "scene": {
+        "action": "Nia sits beside Luma's leaf, her daisy crown back on, sideways, missing its three smallest daisies, and ties three daisies into a tiny ring in both hands. Luma watches from her leaf.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma (a tiny round firefly)",
+          "Luma's tail"
+        ],
+        "setting": "The Wishing Garden meadow at night, moonlit, lanterns unlit.",
+        "mood": "gentle, thoughtful",
+        "framing": "small airy vignette, close on Nia's hands and the tiny ring",
+        "mustShow": [
+          "a tiny ring of three daisies in Nia's hands",
+          "Nia's crown on her head, sideways, with daisies missing"
+        ],
+        "continuity": "The ring is small enough to fit a firefly's head.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass a little right of left-meadow, still left of the middle, sitting in the grass just left of Luma's leaf, facing right; on her own feet, no bike; the small ring of three daisies in both hands; wears their usual outfit from the character sheet plus a daisy crown with its three smallest daisies missing, worn sideways; tiny.",
+            "Clementine: at the Wishing Garden meadow, on top of a red-capped toadstool just left of Nia, facing right; nothing; wears their usual outfit from the character sheet.",
+            "Pipkin: on the grass right of the middle of the meadow, standing in the silver puddle, just right of Nia, facing left; carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: on the grass a little right of left-meadow, still left of the middle, on her leaf, just right of Nia, facing left; on her own tiny feet, lacy wings folded.",
+            "The daisy ring: at the Wishing Garden meadow, in Nia's hands.",
+            "The silver puddle: on the grass right of the middle of the meadow, in the grass under the first bluebell lantern, with Pipkin standing in it.",
+            "The jar: at the Wishing Garden meadow, empty, at Nia's side.",
+            "The sky and light: night with a big silver moon risen, deep blue sky, soft silver moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Nia now the small ring of three daisies in both hands (before: one open hand resting on the grass for Luma).",
+            "Nia now wears their usual outfit from the character sheet plus a daisy crown with its three smallest daisies missing, worn sideways (before: wears their usual outfit from the character sheet plus a daisy crown worn sideways).",
+            "New on this page: The daisy ring, at the Wishing Garden meadow, in Nia's hands."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "\"This is for you,\" said Nia, and she put the daisy ring on Luma's head. \"Is it for lighting the lanterns?\" asked Luma. \"No,\" said Nia. \"It is just for you.\"",
+      "scene": {
+        "action": "Luma stands on Nia's open palm as Nia puts the tiny daisy ring on Luma's head. Nia sits just left of Luma's leaf; Clementine and Pipkin watch.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma (a tiny round firefly)",
+          "Luma's tail"
+        ],
+        "setting": "The Wishing Garden meadow at night, moonlit, with the bluebell lanterns hanging unlit all around.",
+        "mood": "sweet, tender",
+        "framing": "small airy vignette showing Luma on Nia's palm, with several unlit lanterns...",
+        "mustShow": [
+          "Luma wearing a tiny ring of daisies on her head",
+          "Luma much smaller than Nia, standing on Nia's palm",
+          "all the bluebell lanterns still unlit"
+        ],
+        "continuity": "Luma's tail is still dim and gray.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass a little right of left-meadow, still left of the middle, sitting in the grass just left of Luma's leaf, facing right; on her own feet, no bike; one open palm with Luma standing on it; wears their usual outfit from the character sheet plus a daisy crown with its three smallest daisies missing, worn sideways; tiny.",
+            "Clementine: at the Wishing Garden meadow, on top of a red-capped toadstool just left of Nia, facing right; nothing; wears their usual outfit from the character sheet.",
+            "Pipkin: on the grass right of the middle of the meadow, standing in the silver puddle, just right of Nia, facing left; carries the tiny woven basket on her arm; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: on the grass a little right of left-meadow, still left of the middle, standing on Nia's open palm, just right of Nia, facing left; on her own tiny feet, lacy wings folded; wears a tiny ring of three daisies on her head like a crown, a bit sideways.",
+            "The daisy ring: at the Wishing Garden meadow, on Luma's head.",
+            "The bluebell lanterns: all unlit, hanging upside down on ribbons all around the meadow.",
+            "The silver puddle: on the grass right of the middle of the meadow, in the grass under the first bluebell lantern, with Pipkin standing in it.",
+            "The jar: at the Wishing Garden meadow, empty, at Nia's side.",
+            "The sky and light: night with a big silver moon risen, deep blue sky, soft silver moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Nia now one open palm with Luma standing on it (before: the small ring of three daisies in both hands).",
+            "Luma is now on the grass a little right of left-meadow, still left of the middle, standing on Nia's open palm, just right of Nia, facing left (on the page before: on the grass a little right of left-meadow, still left of the middle, on her leaf, leaning on Nia's hand, just right of Nia, facing left).",
+            "New on this page: Luma, wears a tiny ring of three daisies on her head like a crown, a bit sideways.",
+            "The daisy ring is now at the Wishing Garden meadow, on Luma's head (on the page before: at the Wishing Garden meadow, in Nia's hands)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "Nia gave her a hug, a very small one. Luma's tail turned gold. It got brighter and brighter, until Pipkin had to pull her thimble down over both eyes.",
+      "scene": {
+        "action": "Nia sits in the grass just left of Luma's leaf and gently hugs Luma close against her, with both arms around her in a very small hug; Luma is held against Nia, not standing on her palm. Luma's tail glows bright gold. Pipkin, standing in the silver puddle at the right, pulls her thimble hat down over both eyes against the brightness. Clementine watches from the toadstool.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma (a tiny round firefly)",
+          "Luma's tail"
+        ],
+        "setting": "The Wishing Garden meadow at night, moonlit, lanterns still unlit.",
+        "mood": "warm, joyful and glowing",
+        "framing": "small airy vignette, Luma's glowing tail at the center, Pipkin visible to...",
+        "mustShow": [
+          "Luma's tail bright gold",
+          "Nia giving a very small hug, Luma held close against her",
+          "Pipkin pulling her thimble hat down over both eyes"
+        ],
+        "continuity": "Luma's daisy ring is still on her head.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass a little right of left-meadow, still left of the middle, sitting in the grass just left of Luma's leaf, facing right; on her own feet, no bike; Luma held gently close in a very small hug; wears their usual outfit from the character sheet plus a daisy crown with its three smallest daisies missing, worn sideways; tiny.",
+            "Clementine: at the Wishing Garden meadow, on top of a red-capped toadstool just left of Nia, facing right; nothing; wears their usual outfit from the character sheet.",
+            "Pipkin: on the grass right of the middle of the meadow, standing in the silver puddle, just right of Nia, facing left; both paws pulling her thimble hat down over both eyes; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: on the grass a little right of left-meadow, still left of the middle, held close against Nia in a hug, just right of Nia, facing left; on her own tiny feet, lacy wings folded; wears a tiny ring of three daisies on her head like a crown, a bit sideways; happy and glowing.",
+            "Luma's tail: bright glowing gold, getting brighter and brighter.",
+            "The daisy ring: at the Wishing Garden meadow, on Luma's head.",
+            "The silver puddle: on the grass right of the middle of the meadow, in the grass under the first bluebell lantern, with Pipkin standing in it.",
+            "The jar: at the Wishing Garden meadow, empty, at Nia's side.",
+            "The sky and light: night with a big silver moon risen, deep blue sky, soft silver moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Nia now Luma held gently close in a very small hug (before: one open palm with Luma standing on it).",
+            "Pipkin now both paws pulling her thimble hat down over both eyes (before: carries the tiny woven basket on her arm).",
+            "Luma is now on the grass a little right of left-meadow, still left of the middle, held close against Nia in a hug, just right of Nia, facing left (on the page before: on the grass a little right of left-meadow, still left of the middle, standing on Nia's open palm, just right of Nia, facing left).",
+            "Luma now happy and glowing (before: out from under the leaf, the leaf still around her shoulders like a blanket).",
+            "Luma's tail now bright glowing gold, getting brighter and brighter (before: dim and gray)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "Away flew Luma, her daisy crown a bit sideways. She touched every bluebell, and every lantern lit up. The Moon Picnic began, and there was strawberry for everybody.",
+      "scene": {
+        "action": "Luma flies among the bluebell lanterns touching each one, and every lantern glows. Clementine sits on the grass left of Pipkin; Pipkin has her basket; Nia watches from beside the leaf.",
+        "characters": [
+          "Nia (a five-year-old girl)",
+          "Clementine (a small cream bunny)",
+          "Pipkin (a little grey field mouse)",
+          "Luma (a tiny round firefly)"
+        ],
+        "setting": "The Wishing Garden meadow at night, moonlit, warm with glowing lanterns.",
+        "mood": "joyful, glowing, celebratory",
+        "framing": "small airy vignette, lanterns glowing all around the friends",
+        "mustShow": [
+          "Luma flying with her daisy crown a bit sideways",
+          "every bluebell lantern lit",
+          "strawberry cut for everybody"
+        ],
+        "continuity": "The picnic is set on the grass.",
+        "place": "meadow",
+        "plan": {
+          "lines": [
+            "Nia: on the grass a little right of left-meadow, still left of the middle, sitting in the grass just left of Luma's leaf, facing right; on her own feet, no bike; nothing, hands clasped, watching; wears their usual outfit from the character sheet plus a daisy crown with its three smallest daisies missing, worn sideways; tiny.",
+            "Clementine: in the middle of the meadow, on the grass at the picnic, just left of Pipkin, facing right; nothing, paws clasped happily; wears their usual outfit from the character sheet.",
+            "Pipkin: on the grass right of the middle of the meadow, standing in the silver puddle, just right of Nia, facing left; carries the tiny woven basket on her arm again; wears their usual outfit from the character sheet, blush-pink pinafore and thimble hat.",
+            "Luma: at the Wishing Garden meadow, flying among the bluebell lanterns, touching each bluebell, facing right; flies on her lacy pale-blue wings; wears a tiny ring of three daisies on her head like a crown, a bit sideways; happy and glowing.",
+            "The daisy ring: at the Wishing Garden meadow, on Luma's head.",
+            "The bluebell lanterns: all lit and glowing softly.",
+            "The silver puddle: on the grass right of the middle of the meadow, in the grass under the first bluebell lantern, with Pipkin standing in it.",
+            "The jar: at the Wishing Garden meadow, empty, at Nia's side.",
+            "The strawberry: one strawberry cut in small pieces, enough for everybody.",
+            "The sky and light: night with a big silver moon risen, deep blue sky, soft silver moonlight."
+          ],
+          "away": [],
+          "changed": [
+            "Nia now nothing, hands clasped, watching (before: Luma held gently close in a very small hug).",
+            "Clementine is now in the middle of the meadow, on the grass at the picnic, just left of Pipkin, facing right (on the page before: at the Wishing Garden meadow, on top of a red-capped toadstool just left of Nia, calling out, facing right).",
+            "Clementine now nothing, paws clasped happily (before: nothing, both paws cupped at her mouth to call).",
+            "Pipkin now carries the tiny woven basket on her arm again (before: both paws pulling her thimble hat down over both eyes).",
+            "Luma is now at the Wishing Garden meadow, flying among the bluebell lanterns, touching each bluebell, facing right (on the page before: on the grass a little right of left-meadow, still left of the middle, held close against Nia in a hug, just right of Nia, facing left).",
+            "Luma now flies on her lacy pale-blue wings (before: on her own tiny feet, lacy wings folded).",
+            "The bluebell lanterns now all lit and glowing softly (before: all unlit, hanging upside down on ribbons all around the meadow).",
+            "The strawberry now one strawberry cut in small pieces, enough for everybody (before: one strawberry being cut up)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Nia went out through the painted door, and was big again. The crown had three daisies missing. And over the old garden wall, one tiny gold light blinked hello.",
+      "scene": {
+        "action": "Nia steps out of the small closed painted door onto the lawn, big again, looking back. Above the old garden wall, one tiny gold light blinks.",
+        "characters": [
+          "Nia (a five-year-old girl)"
+        ],
+        "setting": "The old garden wall at night, moonlit, the rose bushes at its foot.",
+        "mood": "nostalgic, sweet, wondering",
+        "framing": "small airy vignette from the side, Nia and the wall top with the tiny light",
+        "mustShow": [
+          "Nia big again, her crown with three daisies missing",
+          "one tiny gold light blinking over the old garden wall"
+        ],
+        "continuity": "The door is teacup-tall again.",
+        "place": "wall",
+        "plan": {
+          "lines": [
+            "Nia: on the lawn in front of the rose bushes at the foot of the wall, stepping out of the painted door onto the lawn, facing left; on her own feet, no bike; nothing; wears their usual outfit from the character sheet plus a daisy crown with its three smallest daisies missing, worn sideways; big again, normal five-year-old size.",
+            "The painted door: teacup-tall and closed behind Nia.",
+            "The sky and light: night with a big silver moon risen, deep blue sky, soft silver moonlight."
+          ],
+          "away": [
+            "Clementine (back inside the garden, not in the picture)",
+            "Pipkin (back inside the garden, not in the picture)",
+            "Luma (not in the picture, only her tiny gold light blinking over the old garden wall)"
+          ],
+          "changed": [
+            "Nia is now on the lawn in front of the rose bushes at the foot of the wall, stepping out of the painted door onto the lawn, facing left (on the page before: on the grass a little right of left-meadow, still left of the middle, sitting in the grass just left of Luma's leaf, facing right).",
+            "Nia now big again, normal five-year-old size (before: tiny, about as tall as Clementine).",
+            "Clementine has left the picture (back inside the garden, not in the picture).",
+            "Pipkin has left the picture (back inside the garden, not in the picture).",
+            "Luma has left the picture (not in the picture, only her tiny gold light blinking over the old garden wall).",
+            "The painted door now teacup-tall and closed behind Nia (before: open, with the garden behind it)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.00202,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "book.artdirect",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.541846,
+      "seconds": 259,
+      "error": null
+    },
+    {
+      "type": "book.set",
+      "status": "queued",
+      "tries": 0,
+      "usd": 0,
+      "seconds": null,
+      "error": null
+    }
+  ]
+}

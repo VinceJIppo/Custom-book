@@ -1,0 +1,1568 @@
+{
+  "story": "snow-house",
+  "until": "words",
+  "ok": true,
+  "why": "words done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Clara and the Snow House",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Clara",
+      "age": 6,
+      "pronouns": "she",
+      "look": "a six-year-old girl with fair skin, blue eyes and light brown hair in one messy braid, wearing a teal knitted sweater, dark gray trousers and thick red woolen socks"
+    },
+    "family": [
+      {
+        "kind": "child",
+        "name": "Gus",
+        "age": 3,
+        "pronouns": "he",
+        "look": "a three-year-old boy with fair skin, blue eyes and light brown curls, wearing an orange knitted sweater, denim dungarees and green woolen socks",
+        "about": "Clara's little brother. He pats everything flat."
+      }
+    ],
+    "dedication": "For Clara and Gus and every snow house still to come"
+  },
+  "costUsd": 0.7934,
+  "seconds": 292,
+  "opening": null,
+  "editorNotes": [
+    {
+      "verdict": "revise",
+      "overall": "A calm, well-paced story with clear failed tries and a good turn, but the grown-up rule is bent in places, Gus's role is muddled, and a few lines explain what the pictures and plan already carry.",
+      "issues": [
+        {
+          "page": 5,
+          "problem": "\"Someone in big boots\" reads like a puzzle, and the listener asked who it was. The plan has a grown-up shoveling; here it sounds oddly mysterious.",
+          "fix": "Say plainly that the path is being shoveled from the back door to the shed, with no mystery about who does it.",
+          "severity": "major"
+        },
+        {
+          "page": 6,
+          "problem": "\"Nobody was going to build a house out of it but Clara\" adds a motive the plan does not have and confuses the listener (who else would?). The shovel line also sits oddly.",
+          "fix": "Cut that sentence. Keep the shovel sound, \"All this snow!\", and Clara's plan to build a house big enough to sit in.",
+          "severity": "major"
+        },
+        {
+          "page": 3,
+          "problem": "Gus appears with no introduction, and the listener asked who he is. Gus is a real child, so his name is enough, but he needs to be plainly there with Clara.",
+          "fix": "Keep it simple: \"Clara and Gus\" at the window, with Gus patting the glass. Do not add age or relation.",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "\"Nobody said anything for a while\" made the listener think someone was with her. Also Clara's thought \"not a snow house day\" names a feeling the quiet voice can leave to the action.",
+          "fix": "Say \"It was very quiet.\" instead of \"Nobody said anything\", and cut the \"not a snow house day\" thought.",
+          "severity": "minor"
+        },
+        {
+          "page": 13,
+          "problem": "Listener unsure where the seat came from. The plan has Clara see the seat where she sat, but the page does not say it was made by her sitting.",
+          "fix": "Say in plain words that the dent was where Clara had just sat: \"There, where she had sat, was a seat, just Clara's shape.\"",
+          "severity": "major"
+        },
+        {
+          "page": 15,
+          "problem": "\"He had seen the bucket through the window\" is an explanation added for Gus, and it says he came out with no visible reason. Listener was confused about why he is suddenly outside.",
+          "fix": "Cut the explanation. Just say Gus came down the path in his coat, hat and boots to help.",
+          "severity": "minor"
+        },
+        {
+          "page": 19,
+          "problem": "\"Warm cups came out along the path from the back door\" leaves it unclear who brought them, and the listener asked. The rules want unnamed hands, shown by what a grown-up does.",
+          "fix": "Say someone carried warm cups along the path from the back door and set them by the door gap, using plain action words.",
+          "severity": "major"
+        },
+        {
+          "page": 2,
+          "problem": "\"Clara thought it was the best way to build anything\" tells the listener the bucket matters, which spoils the secret before page 14 and is a stated opinion.",
+          "fix": "Cut that last sentence; keep the tower line.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.85,
+      "retelling": "Wanted: Clara wanted to build a real snow house big enough to sit in.\nWhat went wrong: The snow wall she heaped up kept sliding down, and her snowball would not grow. Why: The snow was loose and powdery and would not cling together.\nTries: She heaped armfuls of snow onto the circle to make a wall. (failed: The loose powdery snow slid down like sugar.); She rolled a small snowball along the fence to make a big ball. (failed: The loose snow would not cling, so it did not grow and fell apart.)\nSolved: She saw that the snow she sat on stayed hard, so she used the yellow bucket to press snow into bricks and built the wall with them.\nEnding: Clara, Gus and the bear sat in the finished snow house with warm cups and the sky on top.\nConfusing: page 3: Who is Gus? Nobody said who he is, is he her brother? | page 5: Who is the person in big boots shoveling? Is it Gus? Gus is in the kitchen, so who is it? | page 6: Why does it say nobody was going to build a house out of the snow but Clara? Who would have? | page 12: Who was Nobody saying anything? Was someone there with her? | page 13: Where did the seat in the snow come from? Did Clara make it when she sat down? | page 15: How did Gus know to come out, and why did he bring her the bucket idea? Why was he suddenly outside after being in the kitchen? | page 19: Who sent out the warm cups from the back door? Who brought them? | page 2: Why does the story tell about the summer beach and bucket? Is the bucket going to matter?",
+      "round": "draft"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A gentle, well-built draft with clear failed tries and a satisfying bucket solution. But a few lines contradict the no-grown-up rule, the wording does not match the plan, and Gus's movements and the page 15 line spoil the secret.",
+      "issues": [
+        {
+          "page": 15,
+          "problem": "Clara announces \"Snow that is pressed hard stays!\" and then remembers the bucket. The plan keeps the bucket as a quiet, wordless turn, and this line states the lesson aloud.",
+          "fix": "Cut the spoken line. Let Clara look at the seat, then at the shed, then go along the path for the bucket.",
+          "severity": "major"
+        },
+        {
+          "page": 5,
+          "problem": "\"The path ... was being shoveled\" leaves an unseen shoveler, and the listener asks who it is. It also clashes with the rule that no grown-up is in the book.",
+          "fix": "Say the path to the shed was already shoveled, scrape and all finished, with the back door open behind it. Do not name anyone doing it.",
+          "severity": "major"
+        },
+        {
+          "page": 6,
+          "problem": "\"Behind her the shovel went scrape, scrape\" puts a shoveler in the yard again, which confuses listeners. It also does not match the plan's reason the child builds it herself.",
+          "fix": "Cut the shovel line. Keep the silent yard and the warm window as Clara decides to build the house.",
+          "severity": "major"
+        },
+        {
+          "page": 4,
+          "problem": "Gus stays at the table on page 4, watches from the window on page 5, and is in the yard on page 15. His movements feel jumpy, and the listener doesn't know who he is.",
+          "fix": "Keep Gus at the kitchen window on pages 4 and 5. On page 15, say he pulled on his coat and came out the back door.",
+          "severity": "minor"
+        },
+        {
+          "page": 3,
+          "problem": "Gus appears with no hint of who he is. Per the rules, his name is introduction enough, so this is not a relationship question.",
+          "fix": "No added relationship. Simply keep his name and his patting of the glass as it is.",
+          "severity": "minor"
+        },
+        {
+          "page": 19,
+          "problem": "\"Someone carried warm cups along the path\" is vague. It also says Gus squeezes in and makes it less than Clara's size, which blurs the planned quiet ending.",
+          "fix": "Say warm cups came out through the back door and were set by the gap. Drop the squeeze, or keep it very short.",
+          "severity": "minor"
+        },
+        {
+          "page": 7,
+          "problem": "\"Then she pushed up her mittens\" is an unneeded action that puzzles a listener.",
+          "fix": "Cut the mitten line. End on \"Now for the wall.\"",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.85,
+      "retelling": "Wanted: Clara wanted to build a real snow house big enough for her to sit in.\nWhat went wrong: The snow wall she heaped up kept sliding down, and her snowball would not grow. Why: The snow was loose and powdery and would not stick together.\nTries: She heaped armfuls of snow onto a circle to make a wall. (failed: The powdery snow slid down like sugar.); She rolled a small snowball along the fence to make a big ball. (failed: The loose snow would not cling and the snowball fell apart.)\nSolved: She noticed the snow she sat on was pressed hard and stayed, so she used the yellow bucket to press snow into hard bricks.\nEnding: Clara, Gus and the bear sat in the finished snow house with warm cups.\nConfusing: page 3: Who is Gus? Is he a brother, a friend, a pet? | page 1: Why does the story start with a block house and a bear's seat? Does it matter later? | page 5: Who is shoveling the path? Nobody was introduced to do it. | page 6: Who is shoveling behind her? Where did the shoveler come from? | page 4: Gus was at the table eating, so why is he at the window on page 5 and then in the yard on page 15? | page 7: Why does she push up her mittens? Why does the door face the kitchen window? | page 13: Where did the seat come from? Did she make it on purpose, or did she just sit down? | page 16: How does the bucket make a brick? It was a summer sand tower tool, and she then fills it with snow. | page 19: Who carried the warm cups? It is not said. | page 19: Why does she sit in the middle and it is 'just Clara's size' when the wall was said to be built big enough for her?",
+      "round": "rewrite"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A calm, well-paced story that follows the plan closely and is easy to retell. A few small slips remain: Gus is never introduced, a few lines explain or repeat more than needed, and the page 5 phrase about the back door is odd. These are mostly minor.",
+      "issues": [
+        {
+          "page": 3,
+          "problem": "Gus appears at the window with no introduction, and the reader asks who he is. His name is introduction enough, but the page gives him no small action tying him to Clara's home.",
+          "fix": "Keep the name. Let the sentence place him plainly beside Clara at the window, so the listener takes him as part of the household, with no age or relation stated.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "\"The back door stood open behind her\" is an odd, unneeded detail. \"Already shoveled\" leaves the listener wondering who did it, and the plan's grown-up is out of the book.",
+          "fix": "Cut the open-door clause. Say only that the path to the shed was shoveled, and leave the shoveler unnamed.",
+          "severity": "minor"
+        },
+        {
+          "page": 11,
+          "problem": "\"The loose snow would not cling to it as it rolled\" explains the failure early. It is clear and fits the plan's mechanics, but it leans toward lecture.",
+          "fix": "Show it instead: the snow stayed in a loose crumble, and the ball fell apart at the end of the fence.",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "The bear looking out of the pocket at the still yard adds a small detail the page does not need.",
+          "fix": "Cut the bear clause. Keep the rosy cheeks and the quiet.",
+          "severity": "minor"
+        },
+        {
+          "page": 15,
+          "problem": "Gus suddenly pulls on his coat and comes out \"ready to help\". The reason for it is not stated, and the last clause is a little flat.",
+          "fix": "Keep his coming out, but show it simply: Gus came down the path in his coat, hat and boots, and the bucket was waiting for him.",
+          "severity": "minor"
+        },
+        {
+          "page": 19,
+          "problem": "\"Warm cups came out through the back door and were set down\" leaves the listener wondering who carried them. Nobody is named, which the book wants, but the passive phrasing sounds odd.",
+          "fix": "Use plain words for what a grown-up does, for example that someone brought warm cups out along the path and set them by the gap, with no hands named.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.9,
+      "retelling": "Wanted: Clara wanted to build a real snow house big enough for her to sit in.\nWhat went wrong: The snow was loose and powdery, so the wall kept sliding down and the snowball wouldn't get bigger. Why: The loose snow would not cling together.\nTries: She heaped armfuls of snow onto the circle to make a wall. (failed: The snow slid down like sugar.); She rolled a small snowball along the fence to make a big round ball. (failed: The loose snow would not cling to it, and it fell apart.)\nSolved: Clara noticed the snow she sat on stayed hard, so she packed snow hard into the yellow bucket and turned out firm bricks to build the wall.\nEnding: Clara, Gus and the bear sat in the finished snow house with warm cups.\nConfusing: page 3: Who is Gus? He just shows up at the window with Clara and nobody says who he is. | page 3: Why did Gus pat the glass flat with his hand? | page 1: Why does the story start with a block house and a bear's seat, and why is it repeated at the end? | page 13: Why does it matter that the seat's sides hadn't slid down? Where did the seat come from, she just sat there? | page 19: Who brought the warm cups? Nobody was said to make them. | page 5: Who shoveled the path? It was already done and nobody said who. | page 15: Why did Gus decide to come out now, and how did he know to help?",
+      "round": "final"
+    },
+    {
+      "round": "last",
+      "verdict": "revise",
+      "overall": "The last read stopped at 14, and 14 were mended.",
+      "issues": [
+        {
+          "page": 2,
+          "problem": "It stumbles: Slips into present-tense commands in a past-tense story. \"Fill it with sand, turn it over, lift it up, and there stood a tower.\"",
+          "fix": "She filled it with sand, turned it over, lifted it up, and there stood a tower.",
+          "severity": "minor"
+        },
+        {
+          "page": 3,
+          "problem": "It is stray: Gus is new and never explained, and patting the glass cuts into the snowfall. \"Clara and Gus stood at the glowing kitchen window and watched, and Gus patted the cold glass flat with his hand.\"",
+          "fix": "Clara and her little brother Gus stood at the glowing kitchen window and watched.",
+          "severity": "minor"
+        },
+        {
+          "page": 4,
+          "problem": "It stumbles: Lists clothes. \"Clara put on her coat, her wooly hat, her boots and her red mittens.\"",
+          "fix": "Clara put on her coat, hat, boots and red mittens, all wooly and warm.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "It stumbles: Opens with the yard and path, then the open door 'behind her' is muddled; who shoveled is unsaid. \"Out in the yard, the path from the back door to the shed was already shoveled, and the back door stood open behind her.\"",
+          "fix": "Out in the yard, someone had already shoveled the path from the back door to the shed.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "It isn't true: Bucket was used at the beach; fine to have it, but it matters later and was not set up; also her being inside the shed is unstated. \"Inside the shed stood the sled, and beside it the yellow bucket from summer, with a little sand still in it.\"",
+          "fix": "Clara stepped into the shed. There stood the sled, and beside it the yellow bucket from summer, with a little sand still in it.",
+          "severity": "minor"
+        },
+        {
+          "page": 11,
+          "problem": "It explains: Gives the reason the ball did not grow, just after showing it. \"The loose snow would not cling to it as it rolled.\"",
+          "fix": "Left out.",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "It is stray: Singles out the tree's snow, which nothing picks up. \"A little snow slid off the maple tree.\"",
+          "fix": "Left out.",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "It explains: Tells why the seat is different before showing it. \"Then she poked the seat, where the snow had got sat on.\"",
+          "fix": "Then she poked the seat.",
+          "severity": "minor"
+        },
+        {
+          "page": 15,
+          "problem": "It stumbles: Lists clothes; 'ready to help' is tacked on. \"Gus pulled on his coat, hat and boots and came out the back door and down the path, ready to help.\"",
+          "fix": "Gus came out the back door and down the path in his coat and boots.",
+          "severity": "minor"
+        },
+        {
+          "page": 17,
+          "problem": "It stumbles: Says Clara built it herself, but Gus scooped and patted. \"Clara built the wall herself, one press at a time.\"",
+          "fix": "Clara pressed every brick into place, one at a time.",
+          "severity": "minor"
+        },
+        {
+          "page": 19,
+          "problem": "It isn't true: Nobody is in the house to bring them; no one was mentioned making or carrying cups. \"Warm cups came out through the back door and were set down by the gap.\"",
+          "fix": "Warm cups came out through the back door and were set down by the gap, and Clara took one.",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "\"It\" isn't clear when it is heard. It seems to mean: the yard and everything around. \"It was very quiet.\"",
+          "fix": "The whole yard was very quiet.",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "\"It\" isn't clear when it is heard. It seems to mean: the loose snow next to the seat. \"It fell apart like sugar.\"",
+          "fix": "The loose snow fell apart like sugar.",
+          "severity": "minor"
+        },
+        {
+          "page": 16,
+          "problem": "\"it\" isn't clear when it is heard. It seems to mean: the bucket. \"Then over it went, and up it came.\"",
+          "fix": "Then over went the bucket, and up it came.",
+          "severity": "minor"
+        },
+        {
+          "page": 11,
+          "problem": "It no longer fits its page: the snowball breaks at the fence end \"At the end of the fence the snowball fell apart.\"",
+          "fix": "The loose snow would not cling as it rolled, and at the end of the fence the snowball fell apart.",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "It no longer fits its page: Her is Clara; bear looks at the yard \"Her cheeks were rosy, and the bear looked out of her pocket at the still yard.\"",
+          "fix": "Her cheeks were rosy, and the bear looked out of her pocket.",
+          "severity": "minor"
+        },
+        {
+          "page": 15,
+          "problem": "It no longer fits its page: Gus comes out dressed \"Gus came out the back door and down the path in his coat and boots.\"",
+          "fix": "Gus pulled on his coat and boots and came out the back door and down the path, ready to help.",
+          "severity": "minor"
+        },
+        {
+          "page": 17,
+          "problem": "It no longer fits its page: Clara does the pressing \"Clara pressed every brick into place, one at a time.\"",
+          "fix": "Clara built the wall herself, one press at a time.",
+          "severity": "minor"
+        }
+      ]
+    }
+  ],
+  "outline": {
+    "title": "Clara and the Snow House",
+    "premise": "After the first big snow, Clara wants a house made of snow that is big enough for her to sit in, and learns how to make loose snow stay.",
+    "worldRule": "Fresh cold snow is loose powder that slides apart when it is heaped and will not cling when it is rolled, but snow pressed hard holds its shape. The grown-up is busy shoveling the path and cannot build it anyway, because the house is Clara's own idea and her own job.",
+    "problem": "The snow is so cold and powdery that it will not hold together, so Clara's walls keep sliding down and her snowball will not grow, and she cannot get the snow house she wants.",
+    "goal": "Clara wants to build a round snow house with a wall big enough to sit inside, because the only houses she has built so far have had seats the size of her toy bear.",
+    "attempts": [
+      {
+        "attempt": "Clara heaps armfuls of snow onto the circle she drew to make a wall.",
+        "whyItFails": "The snow is loose, cold powder, so it slides down like sugar and leaves only a low, soft bump."
+      },
+      {
+        "attempt": "Clara rolls a snowball along the fence, hoping to make it big and round for a wall.",
+        "whyItFails": "Loose powder will not cling as it rolls, so the ball stays small and falls apart at the end of the fence."
+      }
+    ],
+    "turningPoint": "After resting, Clara stands up and sees that the seat she sat in has kept its shape, while snow poked beside it falls apart. She understands that snow pressed hard stays, and she remembers the yellow sand bucket she saw in the shed.",
+    "resolution": "Clara fetches the yellow bucket, packs it with snow and presses it hard with both mittens, then tips out brick after brick. Gus helps fill the bucket and pats each brick. Three rows rise around the circle with a gap for the door, and Clara sits inside the finished snow house.",
+    "kidSummary": [
+      "Clara loves building houses, and she wants to build a snow house big enough to sit inside.",
+      "But the new snow is cold and powdery, so it will not stay in a wall.",
+      "Clara tries heaping snow on a circle, but the powder slides down like sugar.",
+      "Then she tries rolling a snowball to make it big, but the loose snow will not cling, so it stays small and falls apart.",
+      "After a rest, Clara sees that the snow she sat on has stayed hard in the shape of a seat.",
+      "So she fetches the yellow sand bucket from the shed, packs it with snow and presses hard, and the bricks stay.",
+      "Brick by brick she builds the wall with Gus's help, and she sits inside the snow house with a warm drink."
+    ],
+    "lessonShown": "After two failed tries Clara rests, then gets up and looks again instead of giving up. She pokes the snow to find out what really works, goes back to the shed and keeps pressing brick after brick, row after row, until the wall is done.",
+    "setups": [
+      {
+        "item": "block house with the toy bear in a bear-sized seat",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "yellow summer bucket that makes a standing tower out of sand",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 16
+      },
+      {
+        "item": "yellow bucket in the shed beside the sled, with a little sand in it",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "Gus patting things flat (the window glass)",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 16
+      },
+      {
+        "item": "toy bear in the coat pocket with its head out",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "shoveled path from the back door to the shed",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "door gap in the circle facing the kitchen window",
+        "setUpOnPage": 7,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "maple tree in the middle of the yard",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 12
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "It has snowed and the whole yard is white: fence with caps of snow, shed, bare maple tree, sky pale and the snow stopped.",
+        "fromPage": 4,
+        "toPage": 20
+      },
+      {
+        "fact": "Clara wears a warm coat, wooly hat, boots and red mittens over her teal sweater and gray trousers, and her light brown braid is messy; no glasses.",
+        "fromPage": 4,
+        "toPage": 20
+      },
+      {
+        "fact": "The small brown toy bear rides in Clara's coat pocket with its head out, except when it falls out on page 9.",
+        "fromPage": 4,
+        "toPage": 19
+      },
+      {
+        "fact": "The yellow sand bucket has a little sand in it until page 15, then is clean and used for the bricks.",
+        "fromPage": 5,
+        "toPage": 20
+      },
+      {
+        "fact": "The sled is left leaning by the maple tree after page 6.",
+        "toPage": 20
+      },
+      {
+        "fact": "The circle in the snow is drawn with a stick near the maple tree, and the door gap faces the kitchen window.",
+        "fromPage": 7,
+        "toPage": 20
+      },
+      {
+        "fact": "The shoveled path runs from the back door to the shed.",
+        "fromPage": 5,
+        "toPage": 20
+      },
+      {
+        "fact": "The kitchen window glows warm the whole time.",
+        "fromPage": 3,
+        "toPage": 20
+      },
+      {
+        "fact": "Light goes from pale morning to long blue afternoon shadows by page 18.",
+        "fromPage": 4,
+        "toPage": 20
+      },
+      {
+        "fact": "The wall has three rows only, is as tall as Clara sitting down, has a gap for the door and no roof.",
+        "fromPage": 17,
+        "toPage": 20
+      }
+    ],
+    "characters": [
+      {
+        "name": "Clara",
+        "species": "a six-year-old girl",
+        "look": "fair skin, blue eyes, light brown hair in one messy braid, no glasses; teal knitted sweater, dark gray trousers, thick red woolen socks; outdoors also a warm coat, wooly hat, boots and red mittens"
+      },
+      {
+        "name": "Gus",
+        "species": "a three-year-old boy, much smaller than Clara",
+        "look": "fair skin, blue eyes, light brown curls, no glasses; orange knitted sweater, denim dungarees, green woolen socks; outdoors also a warm coat, hat and boots"
+      },
+      {
+        "name": "Bear",
+        "species": "a small brown toy teddy bear, palm-sized, only a toy and never talks",
+        "look": "plain brown fur, no clothes, no hat, sews-on eyes"
+      }
+    ],
+    "endingEcho": "The last page returns to the first: a seat that is just the bear's size, now pressed into the snow beside Clara's own seat inside a snow house she built herself.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Clara's world: she builds houses",
+        "summary": "Clara liked building houses. This one was made of blocks, on the kitchen floor, and a small toy bear was sitting inside it. The little seat was just the bear's size.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Clara",
+          "Bear"
+        ],
+        "visualState": "Warm kitchen floor, a small block house with a little seat inside and the brown toy bear sitting in it. Clara kneels beside it, teal sweater, red socks, messy braid."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "Summer sandcastles",
+        "summary": "In summer, at the beach, Clara had built castles with a yellow bucket. Fill it with sand, turn it over, lift it up, and there stood a tower. It was her favorite thing to build with.",
+        "causeFromPrevious": "Thinking about houses, Clara remembers the best ones she ever built, the ones made with the bucket.",
+        "characters": [
+          "Clara"
+        ],
+        "visualState": "Sunny beach memory, soft and bright. Clara pats sand into a yellow bucket, and a sand tower stands beside it."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "The first big snow",
+        "summary": "One winter evening the first big snow came down. Clara and Gus stood at the kitchen window and watched, and Gus patted the cold glass flat with his hand. The fence went white, then the shed, then the maple tree.",
+        "causeFromPrevious": "Winter arrives after the summer memory, and one evening the snow begins to fall.",
+        "characters": [
+          "Clara",
+          "Gus"
+        ],
+        "visualState": "Dusk outside the kitchen window, thick snow falling on the fence, shed and bare maple tree in the yard. Clara and Gus stand at the glowing window, and Gus has one flat hand on the glass."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "Morning, ready to go out",
+        "summary": "In the morning the snow had stopped. Clara put on a coat, a wooly hat, boots and red mittens. The bear went in her coat pocket, with its head out. Gus was still at the kitchen table with his breakfast.",
+        "causeFromPrevious": "The snow fell all evening and night, so the yard is white when Clara wakes and she wants to go out in it.",
+        "characters": [
+          "Clara",
+          "Bear",
+          "Gus"
+        ],
+        "visualState": "Pale winter morning light. Clara at the back door in coat, wooly hat, boots and red mittens, bear peeking from her pocket. Gus sits at the kitchen table in his orange sweater with his breakfast."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "The path, the shed, the bucket",
+        "summary": "Out in the yard, someone in big boots was shoveling a path from the back door to the shed. Inside the shed were the sled and, beside it, the yellow bucket from summer, with a little sand still in it. Clara took the sled. Behind her, Gus watched from the kitchen window.",
+        "causeFromPrevious": "Clara steps out the door, and the shoveled path leads her to the shed.",
+        "characters": [
+          "Clara",
+          "Bear",
+          "Gus"
+        ],
+        "visualState": "Shoveled path between white banks, a figure in big boots and coat seen from behind, shoveling. In the open shed stand the sled and the yellow bucket with sand in it. Gus's face is at the warm kitchen window, a small hand on the glass."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "The big idea and the decision",
+        "summary": "Clara pulled the sled around the backyard and stopped by the maple tree. All this snow! Behind her the shovel went scrape, scrape. Nobody was going to build a house out of it but Clara. \"I'll build a snow house,\" she told the bear. \"A real one, big enough for me to sit in.\"",
+        "causeFromPrevious": "Clara has the sled and the yard is full of fresh snow, so she looks at all of it and gets an idea. The shoveling goes on, so it is up to her.",
+        "characters": [
+          "Clara",
+          "Bear"
+        ],
+        "visualState": "Untouched snow all across the yard. Clara by the bare maple tree with the sled's rope in her red mitten and the bear's head out of her pocket. Sled left leaning at the trunk, and a shoveling figure small in the distance."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "Drawing the circle",
+        "summary": "Clara picked up a stick and drew a big circle in the snow. \"The wall will go all the way around,\" she said. \"And the door will go here, facing the kitchen window.\" Then she pushed up her mittens. Now for the wall.",
+        "causeFromPrevious": "Clara has decided to build a house, so she marks out where it will stand.",
+        "characters": [
+          "Clara",
+          "Bear"
+        ],
+        "visualState": "A big round circle drawn in the snow beside the maple tree, with a stick in Clara's mitten. The kitchen window glows in the distance at the door spot. Bear's head out of her pocket."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "First try: heaping",
+        "summary": "Clara heaped armfuls of snow on the circle to make a wall. The snow was cold and powdery. It slid down like sugar. Clara heaped up more. More slid down.",
+        "causeFromPrevious": "With the circle drawn, Clara starts on the wall by piling snow on it.",
+        "characters": [
+          "Clara",
+          "Bear"
+        ],
+        "visualState": "Clara's arms full of powder, snow sifting away down the sides of the heap. The circle is covered in low, spreading mounds."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "A soft bump and the bear falls",
+        "summary": "Now there was a low, soft bump where the wall should be. Clara bent down to look at it, and the bear fell out of the pocket, headfirst. Only its feet stuck out.",
+        "causeFromPrevious": "The heaps keep sliding, so only a bump is left, and Clara bends over it and the bear tips out.",
+        "characters": [
+          "Clara",
+          "Bear"
+        ],
+        "visualState": "A low soft bump of snow on the circle. The toy bear is upside down in the snow with only its feet sticking out. Clara bends over it."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "Second try: the snowball",
+        "summary": "Clara pulled the bear out and tucked it back in her pocket. Then she tried a snowball, to roll it big and round for a wall. She rolled it all the way along the fence. It did not get any bigger.",
+        "causeFromPrevious": "The heap would not stay, so she tries a different way: rolling snow into a big ball.",
+        "characters": [
+          "Clara",
+          "Bear"
+        ],
+        "visualState": "A small snowball and a long line of tracks along the snow-capped fence. Clara bends over rolling it, bear back in her pocket with its head out."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "The snowball falls apart",
+        "summary": "At the end of the fence the snowball fell apart. All Clara had now was two mittens with snow on them.",
+        "causeFromPrevious": "The ball stayed small all along the fence and could not hold together.",
+        "characters": [
+          "Clara",
+          "Bear"
+        ],
+        "visualState": "Crumbs of snow at the end of the fence. Clara holds out both red mittens, dusted with snow."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "A quiet rest",
+        "summary": "Clara sat down in the deep snow by the circle. Flump. Nobody said anything for a while. A little snow slid off the maple tree. \"Maybe today is not a snow house day,\" Clara thought.",
+        "causeFromPrevious": "With two tries failed and only snowy mittens to show for it, Clara needs a rest.",
+        "characters": [
+          "Clara",
+          "Bear"
+        ],
+        "visualState": "Clara sits in a deep dent of snow near the circle, bear's head out of her pocket. A little snow slides off a branch of the maple tree. Cheeks rosy, cold blue shadows on the snow."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "The seat that stayed",
+        "summary": "Clara got up and looked back. There in the snow was a seat, just Clara's shape. Its sides had not slid down at all.",
+        "causeFromPrevious": "When she stands up, she looks at the place where she was sitting.",
+        "characters": [
+          "Clara",
+          "Bear"
+        ],
+        "visualState": "A clear seat shape with firm sides in the snow, just Clara's size, beside the circle. Clara stands looking at it."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Poking and noticing",
+        "summary": "Clara poked the snow next to the seat. It fell apart like sugar. Then she poked the seat, where the snow had got sat on. It was hard. It stayed.",
+        "causeFromPrevious": "Clara wonders why the seat stayed, so she tests the snow beside it and the snow in it.",
+        "characters": [
+          "Clara",
+          "Bear"
+        ],
+        "visualState": "Clara's red mitten poking loose powder that crumbles, and then the firm seat that holds. Her face is thoughtful."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "Back to the shed",
+        "summary": "\"Snow that is pressed hard stays!\" said Clara. And she remembered the yellow bucket. She went along the path to the shed, shook the last summer sand out of it and carried it back to the circle. Gus came down the path, bundled up in his coat, hat and boots, because he had seen the bucket through the window.",
+        "causeFromPrevious": "Now Clara knows that hard-pressed snow stays, and she remembers the bucket that shapes things.",
+        "characters": [
+          "Clara",
+          "Bear",
+          "Gus"
+        ],
+        "visualState": "Shoveled path, shed door open, sand falling out of the yellow bucket onto the boards. Clara carries the bucket back. The back door is open behind Gus, who walks down the path in coat, hat and boots."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "The first brick",
+        "summary": "Gus scooped loose snow into the bucket with his mittens, and Clara filled the rest. She pressed it down hard with both mittens. Then over it went, and up it came. There stood one white brick, and it stayed. Gus patted it flat on top.",
+        "causeFromPrevious": "With the bucket and Gus's help, Clara has what she needs to make snow that stays.",
+        "characters": [
+          "Clara",
+          "Gus",
+          "Bear"
+        ],
+        "visualState": "Yellow bucket upside down lifted off a tidy white brick on the circle. Clara presses with red mittens. Gus pats the brick's top, crouched beside it."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "Brick after brick",
+        "summary": "Brick after brick went around the circle, with a gap left for the door, facing the kitchen window. Gus patted each brick once it was standing. Clara built the wall herself, one press at a time.",
+        "causeFromPrevious": "The first brick stayed, so Clara keeps making more, one at a time.",
+        "characters": [
+          "Clara",
+          "Gus",
+          "Bear"
+        ],
+        "visualState": "A ring of white bricks around most of the circle, a gap toward the kitchen window. Gus patting a brick, Clara lifting the bucket."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "Three rows",
+        "summary": "One row. Two rows. Three rows. The shadows were long and blue now. The wall was as tall as Clara sitting down, and above it there was only sky.",
+        "causeFromPrevious": "Clara keeps stacking and pressing until the afternoon light is low.",
+        "characters": [
+          "Clara",
+          "Gus",
+          "Bear"
+        ],
+        "visualState": "Late afternoon, long blue shadows across the snow. A round wall of three rows of bricks with a door gap and no roof. Clara and Gus stand beside it, the wall about as tall as Clara sitting."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "Inside the snow house",
+        "summary": "Clara stepped in through the gap and sat down in the middle. It was just Clara's size. Warm drinks came out along the path from the kitchen door. Then Gus squeezed in beside her, and it was a little less than just her size.",
+        "causeFromPrevious": "The wall is finished, so Clara goes inside and sits in the house she built.",
+        "characters": [
+          "Clara",
+          "Gus",
+          "Bear"
+        ],
+        "visualState": "Clara sits inside the round wall with the sky open above. A figure in big boots walks away up the path from the kitchen door, steaming cups on the snow by the gap. Gus squeezes in beside her."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "The bear's seat",
+        "summary": "Clara pressed one more seat into the snow, a very small one, and sat the bear in it. And there they were in the snow house, with a warm cup and the sky on top. The little seat was just the bear's size.",
+        "causeFromPrevious": "With a seat for herself and Gus, Clara makes one for the bear too.",
+        "characters": [
+          "Clara",
+          "Gus",
+          "Bear"
+        ],
+        "visualState": "Inside the snow house in blue afternoon light. Clara holds a warm cup, Gus beside her, and the small brown bear sits in a very small pressed seat. The sky is pale above."
+      }
+    ],
+    "setup": {
+      "homeWorld": "A family house and fenced backyard. Clara builds houses on the kitchen floor with blocks and her toy bear. The warm kitchen window looks out on the yard, and Gus is close by, patting things flat.",
+      "heroWant": "Clara loves building houses, and after the first big snow she wants a snow house big enough for her to sit inside, not just bear-sized like her block house.",
+      "innerNeed": "Perseverance: when the snow will not stay, Clara has to rest, look again, try something new and keep pressing brick after brick instead of giving up.",
+      "incitingIncident": "One winter evening the first big snow falls and covers the fence, the shed and the maple tree. In the pale morning the snow has stopped and the whole yard is a blank white page, full of snow to build with.",
+      "whyItMatters": "Every house Clara has ever built has had a seat the size of her toy bear. She wants one she can sit in herself, and the new snow is the biggest building stuff she has ever seen.",
+      "whyTheHero": "The grown-up is busy shoveling the path and cannot build it. The house is Clara's own idea and her own job, and nobody else is going to build it for her.",
+      "decision": "Standing by the maple tree, Clara says, \"I'll build a snow house, a real one, big enough for me to sit in.\" Then she draws the circle with a stick to show where it will go.",
+      "journeyStartsOnPage": 8,
+      "plants": [
+        "The block house with a bear-sized seat (page 1), which pays off when Clara presses a small seat for the bear in the snow house (page 20)",
+        "The yellow summer bucket that makes a standing tower (page 2), seen in the shed with a little sand in it (page 5), which pays off when it makes the bricks (pages 15-16)",
+        "Gus patting things flat, like the window glass (page 3), which pays off when he pats each brick once it is standing (page 16)"
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "Clara's world: she builds houses",
+          "summary": "Clara liked building houses. This one was made of blocks, on the kitchen floor, and a small toy bear was sitting inside it. The little seat was just the bear's size.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "Warm kitchen floor, a small block house with a little seat inside and the brown toy bear sitting in it. Clara kneels beside it, teal sweater, red socks, messy braid."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "Summer sandcastles",
+          "summary": "In summer, at the beach, Clara had built castles with a yellow bucket. Fill it with sand, turn it over, lift it up, and there stood a tower. It was her favorite thing to build with.",
+          "causeFromPrevious": "Thinking about houses, Clara remembers the best ones she ever built, the ones made with the bucket.",
+          "characters": [
+            "Clara"
+          ],
+          "visualState": "Sunny beach memory, soft and bright. Clara pats sand into a yellow bucket, and a sand tower stands beside it."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The first big snow",
+          "summary": "One winter evening the first big snow came down. Clara and Gus stood at the kitchen window and watched, and Gus patted the cold glass flat with his hand. The fence went white, then the shed, then the maple tree.",
+          "causeFromPrevious": "Winter arrives after the summer memory, and one evening the snow begins to fall.",
+          "characters": [
+            "Clara",
+            "Gus"
+          ],
+          "visualState": "Dusk outside the kitchen window, thick snow falling on the fence, shed and bare maple tree in the yard. Clara and Gus stand at the glowing window, and Gus has one flat hand on the glass."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "Morning, ready to go out",
+          "summary": "In the morning the snow had stopped. Clara put on a coat, a wooly hat, boots and red mittens. The bear went in her coat pocket, with its head out. Gus was still at the kitchen table with his breakfast.",
+          "causeFromPrevious": "The snow fell all evening and night, so the yard is white when Clara wakes and she wants to go out in it.",
+          "characters": [
+            "Clara",
+            "Bear",
+            "Gus"
+          ],
+          "visualState": "Pale winter morning light. Clara at the back door in coat, wooly hat, boots and red mittens, bear peeking from her pocket. Gus sits at the kitchen table in his orange sweater with his breakfast."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "The path, the shed, the bucket",
+          "summary": "Out in the yard, someone in big boots was shoveling a path from the back door to the shed. Inside the shed were the sled and, beside it, the yellow bucket from summer, with a little sand still in it. Clara took the sled. Behind her, Gus watched from the kitchen window.",
+          "causeFromPrevious": "Clara steps out the door, and the shoveled path leads her to the shed.",
+          "characters": [
+            "Clara",
+            "Bear",
+            "Gus"
+          ],
+          "visualState": "Shoveled path between white banks, a figure in big boots and coat seen from behind, shoveling. In the open shed stand the sled and the yellow bucket with sand in it. Gus's face is at the warm kitchen window, a small hand on the glass."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "The big idea and the decision",
+          "summary": "Clara pulled the sled around the backyard and stopped by the maple tree. All this snow! Behind her the shovel went scrape, scrape. Nobody was going to build a house out of it but Clara. \"I'll build a snow house,\" she told the bear. \"A real one, big enough for me to sit in.\"",
+          "causeFromPrevious": "Clara has the sled and the yard is full of fresh snow, so she looks at all of it and gets an idea. The shoveling goes on, so it is up to her.",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "Untouched snow all across the yard. Clara by the bare maple tree with the sled's rope in her red mitten and the bear's head out of her pocket. Sled left leaning at the trunk, and a shoveling figure small in the distance."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "Drawing the circle",
+          "summary": "Clara picked up a stick and drew a big circle in the snow. \"The wall will go all the way around,\" she said. \"And the door will go here, facing the kitchen window.\" Then she pushed up her mittens. Now for the wall.",
+          "causeFromPrevious": "Clara has decided to build a house, so she marks out where it will stand.",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "A big round circle drawn in the snow beside the maple tree, with a stick in Clara's mitten. The kitchen window glows in the distance at the door spot. Bear's head out of her pocket."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "Clara's world: she builds houses",
+          "summary": "Clara liked building houses. This one was made of blocks, on the kitchen floor, and a small toy bear was sitting inside it. The little seat was just the bear's size.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "Warm kitchen floor, a small block house with a little seat inside and the brown toy bear sitting in it. Clara kneels beside it, teal sweater, red socks, messy braid."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "Summer sandcastles",
+          "summary": "In summer, at the beach, Clara had built castles with a yellow bucket. Fill it with sand, turn it over, lift it up, and there stood a tower. It was her favorite thing to build with.",
+          "causeFromPrevious": "Thinking about houses, Clara remembers the best ones she ever built, the ones made with the bucket.",
+          "characters": [
+            "Clara"
+          ],
+          "visualState": "Sunny beach memory, soft and bright. Clara pats sand into a yellow bucket, and a sand tower stands beside it."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The first big snow",
+          "summary": "One winter evening the first big snow came down. Clara and Gus stood at the kitchen window and watched, and Gus patted the cold glass flat with his hand. The fence went white, then the shed, then the maple tree.",
+          "causeFromPrevious": "Winter arrives after the summer memory, and one evening the snow begins to fall.",
+          "characters": [
+            "Clara",
+            "Gus"
+          ],
+          "visualState": "Dusk outside the kitchen window, thick snow falling on the fence, shed and bare maple tree in the yard. Clara and Gus stand at the glowing window, and Gus has one flat hand on the glass."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "Morning, ready to go out",
+          "summary": "In the morning the snow had stopped. Clara put on a coat, a wooly hat, boots and red mittens. The bear went in her coat pocket, with its head out. Gus was still at the kitchen table with his breakfast.",
+          "causeFromPrevious": "The snow fell all evening and night, so the yard is white when Clara wakes and she wants to go out in it.",
+          "characters": [
+            "Clara",
+            "Bear",
+            "Gus"
+          ],
+          "visualState": "Pale winter morning light. Clara at the back door in coat, wooly hat, boots and red mittens, bear peeking from her pocket. Gus sits at the kitchen table in his orange sweater with his breakfast."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "The path, the shed, the bucket",
+          "summary": "Out in the yard, someone in big boots was shoveling a path from the back door to the shed. Inside the shed were the sled and, beside it, the yellow bucket from summer, with a little sand still in it. Clara took the sled. Behind her, Gus watched from the kitchen window.",
+          "causeFromPrevious": "Clara steps out the door, and the shoveled path leads her to the shed.",
+          "characters": [
+            "Clara",
+            "Bear",
+            "Gus"
+          ],
+          "visualState": "Shoveled path between white banks, a figure in big boots and coat seen from behind, shoveling. In the open shed stand the sled and the yellow bucket with sand in it. Gus's face is at the warm kitchen window, a small hand on the glass."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "The big idea and the decision",
+          "summary": "Clara pulled the sled around the backyard and stopped by the maple tree. All this snow! Behind her the shovel went scrape, scrape. Nobody was going to build a house out of it but Clara. \"I'll build a snow house,\" she told the bear. \"A real one, big enough for me to sit in.\"",
+          "causeFromPrevious": "Clara has the sled and the yard is full of fresh snow, so she looks at all of it and gets an idea. The shoveling goes on, so it is up to her.",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "Untouched snow all across the yard. Clara by the bare maple tree with the sled's rope in her red mitten and the bear's head out of her pocket. Sled left leaning at the trunk, and a shoveling figure small in the distance."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "Drawing the circle",
+          "summary": "Clara picked up a stick and drew a big circle in the snow. \"The wall will go all the way around,\" she said. \"And the door will go here, facing the kitchen window.\" Then she pushed up her mittens. Now for the wall.",
+          "causeFromPrevious": "Clara has decided to build a house, so she marks out where it will stand.",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "A big round circle drawn in the snow beside the maple tree, with a stick in Clara's mitten. The kitchen window glows in the distance at the door spot. Bear's head out of her pocket."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "First try: heaping",
+          "summary": "Clara heaped armfuls of snow on the circle to make a wall. The snow was cold and powdery. It slid down like sugar. Clara heaped up more. More slid down.",
+          "causeFromPrevious": "With the circle drawn, Clara starts on the wall by piling snow on it.",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "Clara's arms full of powder, snow sifting away down the sides of the heap. The circle is covered in low, spreading mounds."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "A soft bump and the bear falls",
+          "summary": "Now there was a low, soft bump where the wall should be. Clara bent down to look at it, and the bear fell out of the pocket, headfirst. Only its feet stuck out.",
+          "causeFromPrevious": "The heaps keep sliding, so only a bump is left, and Clara bends over it and the bear tips out.",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "A low soft bump of snow on the circle. The toy bear is upside down in the snow with only its feet sticking out. Clara bends over it."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "Second try: the snowball",
+          "summary": "Clara pulled the bear out and tucked it back in her pocket. Then she tried a snowball, to roll it big and round for a wall. She rolled it all the way along the fence. It did not get any bigger.",
+          "causeFromPrevious": "The heap would not stay, so she tries a different way: rolling snow into a big ball.",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "A small snowball and a long line of tracks along the snow-capped fence. Clara bends over rolling it, bear back in her pocket with its head out."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "The snowball falls apart",
+          "summary": "At the end of the fence the snowball fell apart. All Clara had now was two mittens with snow on them.",
+          "causeFromPrevious": "The ball stayed small all along the fence and could not hold together.",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "Crumbs of snow at the end of the fence. Clara holds out both red mittens, dusted with snow."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "A quiet rest",
+          "summary": "Clara sat down in the deep snow by the circle. Flump. Nobody said anything for a while. A little snow slid off the maple tree. \"Maybe today is not a snow house day,\" Clara thought.",
+          "causeFromPrevious": "With two tries failed and only snowy mittens to show for it, Clara needs a rest.",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "Clara sits in a deep dent of snow near the circle, bear's head out of her pocket. A little snow slides off a branch of the maple tree. Cheeks rosy, cold blue shadows on the snow."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "The seat that stayed",
+          "summary": "Clara got up and looked back. There in the snow was a seat, just Clara's shape. Its sides had not slid down at all.",
+          "causeFromPrevious": "When she stands up, she looks at the place where she was sitting.",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "A clear seat shape with firm sides in the snow, just Clara's size, beside the circle. Clara stands looking at it."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "Poking and noticing",
+          "summary": "Clara poked the snow next to the seat. It fell apart like sugar. Then she poked the seat, where the snow had got sat on. It was hard. It stayed.",
+          "causeFromPrevious": "Clara wonders why the seat stayed, so she tests the snow beside it and the snow in it.",
+          "characters": [
+            "Clara",
+            "Bear"
+          ],
+          "visualState": "Clara's red mitten poking loose powder that crumbles, and then the firm seat that holds. Her face is thoughtful."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "Back to the shed",
+          "summary": "\"Snow that is pressed hard stays!\" said Clara. And she remembered the yellow bucket. She went along the path to the shed, shook the last summer sand out of it and carried it back to the circle. Gus came down the path, bundled up in his coat, hat and boots, because he had seen the bucket through the window.",
+          "causeFromPrevious": "Now Clara knows that hard-pressed snow stays, and she remembers the bucket that shapes things.",
+          "characters": [
+            "Clara",
+            "Bear",
+            "Gus"
+          ],
+          "visualState": "Shoveled path, shed door open, sand falling out of the yellow bucket onto the boards. Clara carries the bucket back. The back door is open behind Gus, who walks down the path in coat, hat and boots."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "The first brick",
+          "summary": "Gus scooped loose snow into the bucket with his mittens, and Clara filled the rest. She pressed it down hard with both mittens. Then over it went, and up it came. There stood one white brick, and it stayed. Gus patted it flat on top.",
+          "causeFromPrevious": "With the bucket and Gus's help, Clara has what she needs to make snow that stays.",
+          "characters": [
+            "Clara",
+            "Gus",
+            "Bear"
+          ],
+          "visualState": "Yellow bucket upside down lifted off a tidy white brick on the circle. Clara presses with red mittens. Gus pats the brick's top, crouched beside it."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "Brick after brick",
+          "summary": "Brick after brick went around the circle, with a gap left for the door, facing the kitchen window. Gus patted each brick once it was standing. Clara built the wall herself, one press at a time.",
+          "causeFromPrevious": "The first brick stayed, so Clara keeps making more, one at a time.",
+          "characters": [
+            "Clara",
+            "Gus",
+            "Bear"
+          ],
+          "visualState": "A ring of white bricks around most of the circle, a gap toward the kitchen window. Gus patting a brick, Clara lifting the bucket."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "Three rows",
+          "summary": "One row. Two rows. Three rows. The shadows were long and blue now. The wall was as tall as Clara sitting down, and above it there was only sky.",
+          "causeFromPrevious": "Clara keeps stacking and pressing until the afternoon light is low.",
+          "characters": [
+            "Clara",
+            "Gus",
+            "Bear"
+          ],
+          "visualState": "Late afternoon, long blue shadows across the snow. A round wall of three rows of bricks with a door gap and no roof. Clara and Gus stand beside it, the wall about as tall as Clara sitting."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "Inside the snow house",
+          "summary": "Clara stepped in through the gap and sat down in the middle. It was just Clara's size. Warm drinks came out along the path from the kitchen door. Then Gus squeezed in beside her, and it was a little less than just her size.",
+          "causeFromPrevious": "The wall is finished, so Clara goes inside and sits in the house she built.",
+          "characters": [
+            "Clara",
+            "Gus",
+            "Bear"
+          ],
+          "visualState": "Clara sits inside the round wall with the sky open above. A figure in big boots walks away up the path from the kitchen door, steaming cups on the snow by the gap. Gus squeezes in beside her."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "The bear's seat",
+          "summary": "Clara pressed one more seat into the snow, a very small one, and sat the bear in it. And there they were in the snow house, with a warm cup and the sky on top. The little seat was just the bear's size.",
+          "causeFromPrevious": "With a seat for herself and Gus, Clara makes one for the bear too.",
+          "characters": [
+            "Clara",
+            "Gus",
+            "Bear"
+          ],
+          "visualState": "Inside the snow house in blue afternoon light. Clara holds a warm cup, Gus beside her, and the small brown bear sits in a very small pressed seat. The sky is pale above."
+        }
+      ]
+    },
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "revise",
+        "overall": "A calm, well-paced story with clear failed tries and a good turn, but the grown-up rule is bent in places, Gus's role is muddled, and a few lines explain what the pictures and plan already carry.",
+        "issues": [
+          {
+            "page": 5,
+            "problem": "\"Someone in big boots\" reads like a puzzle, and the listener asked who it was. The plan has a grown-up shoveling; here it sounds oddly mysterious.",
+            "fix": "Say plainly that the path is being shoveled from the back door to the shed, with no mystery about who does it.",
+            "severity": "major"
+          },
+          {
+            "page": 6,
+            "problem": "\"Nobody was going to build a house out of it but Clara\" adds a motive the plan does not have and confuses the listener (who else would?). The shovel line also sits oddly.",
+            "fix": "Cut that sentence. Keep the shovel sound, \"All this snow!\", and Clara's plan to build a house big enough to sit in.",
+            "severity": "major"
+          },
+          {
+            "page": 3,
+            "problem": "Gus appears with no introduction, and the listener asked who he is. Gus is a real child, so his name is enough, but he needs to be plainly there with Clara.",
+            "fix": "Keep it simple: \"Clara and Gus\" at the window, with Gus patting the glass. Do not add age or relation.",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "\"Nobody said anything for a while\" made the listener think someone was with her. Also Clara's thought \"not a snow house day\" names a feeling the quiet voice can leave to the action.",
+            "fix": "Say \"It was very quiet.\" instead of \"Nobody said anything\", and cut the \"not a snow house day\" thought.",
+            "severity": "minor"
+          },
+          {
+            "page": 13,
+            "problem": "Listener unsure where the seat came from. The plan has Clara see the seat where she sat, but the page does not say it was made by her sitting.",
+            "fix": "Say in plain words that the dent was where Clara had just sat: \"There, where she had sat, was a seat, just Clara's shape.\"",
+            "severity": "major"
+          },
+          {
+            "page": 15,
+            "problem": "\"He had seen the bucket through the window\" is an explanation added for Gus, and it says he came out with no visible reason. Listener was confused about why he is suddenly outside.",
+            "fix": "Cut the explanation. Just say Gus came down the path in his coat, hat and boots to help.",
+            "severity": "minor"
+          },
+          {
+            "page": 19,
+            "problem": "\"Warm cups came out along the path from the back door\" leaves it unclear who brought them, and the listener asked. The rules want unnamed hands, shown by what a grown-up does.",
+            "fix": "Say someone carried warm cups along the path from the back door and set them by the door gap, using plain action words.",
+            "severity": "major"
+          },
+          {
+            "page": 2,
+            "problem": "\"Clara thought it was the best way to build anything\" tells the listener the bucket matters, which spoils the secret before page 14 and is a stated opinion.",
+            "fix": "Cut that last sentence; keep the tower line.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.85,
+        "retelling": "Wanted: Clara wanted to build a real snow house big enough to sit in.\nWhat went wrong: The snow wall she heaped up kept sliding down, and her snowball would not grow. Why: The snow was loose and powdery and would not cling together.\nTries: She heaped armfuls of snow onto the circle to make a wall. (failed: The loose powdery snow slid down like sugar.); She rolled a small snowball along the fence to make a big ball. (failed: The loose snow would not cling, so it did not grow and fell apart.)\nSolved: She saw that the snow she sat on stayed hard, so she used the yellow bucket to press snow into bricks and built the wall with them.\nEnding: Clara, Gus and the bear sat in the finished snow house with warm cups and the sky on top.\nConfusing: page 3: Who is Gus? Nobody said who he is, is he her brother? | page 5: Who is the person in big boots shoveling? Is it Gus? Gus is in the kitchen, so who is it? | page 6: Why does it say nobody was going to build a house out of the snow but Clara? Who would have? | page 12: Who was Nobody saying anything? Was someone there with her? | page 13: Where did the seat in the snow come from? Did Clara make it when she sat down? | page 15: How did Gus know to come out, and why did he bring her the bucket idea? Why was he suddenly outside after being in the kitchen? | page 19: Who sent out the warm cups from the back door? Who brought them? | page 2: Why does the story tell about the summer beach and bucket? Is the bucket going to matter?",
+        "round": "draft"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A gentle, well-built draft with clear failed tries and a satisfying bucket solution. But a few lines contradict the no-grown-up rule, the wording does not match the plan, and Gus's movements and the page 15 line spoil the secret.",
+        "issues": [
+          {
+            "page": 15,
+            "problem": "Clara announces \"Snow that is pressed hard stays!\" and then remembers the bucket. The plan keeps the bucket as a quiet, wordless turn, and this line states the lesson aloud.",
+            "fix": "Cut the spoken line. Let Clara look at the seat, then at the shed, then go along the path for the bucket.",
+            "severity": "major"
+          },
+          {
+            "page": 5,
+            "problem": "\"The path ... was being shoveled\" leaves an unseen shoveler, and the listener asks who it is. It also clashes with the rule that no grown-up is in the book.",
+            "fix": "Say the path to the shed was already shoveled, scrape and all finished, with the back door open behind it. Do not name anyone doing it.",
+            "severity": "major"
+          },
+          {
+            "page": 6,
+            "problem": "\"Behind her the shovel went scrape, scrape\" puts a shoveler in the yard again, which confuses listeners. It also does not match the plan's reason the child builds it herself.",
+            "fix": "Cut the shovel line. Keep the silent yard and the warm window as Clara decides to build the house.",
+            "severity": "major"
+          },
+          {
+            "page": 4,
+            "problem": "Gus stays at the table on page 4, watches from the window on page 5, and is in the yard on page 15. His movements feel jumpy, and the listener doesn't know who he is.",
+            "fix": "Keep Gus at the kitchen window on pages 4 and 5. On page 15, say he pulled on his coat and came out the back door.",
+            "severity": "minor"
+          },
+          {
+            "page": 3,
+            "problem": "Gus appears with no hint of who he is. Per the rules, his name is introduction enough, so this is not a relationship question.",
+            "fix": "No added relationship. Simply keep his name and his patting of the glass as it is.",
+            "severity": "minor"
+          },
+          {
+            "page": 19,
+            "problem": "\"Someone carried warm cups along the path\" is vague. It also says Gus squeezes in and makes it less than Clara's size, which blurs the planned quiet ending.",
+            "fix": "Say warm cups came out through the back door and were set by the gap. Drop the squeeze, or keep it very short.",
+            "severity": "minor"
+          },
+          {
+            "page": 7,
+            "problem": "\"Then she pushed up her mittens\" is an unneeded action that puzzles a listener.",
+            "fix": "Cut the mitten line. End on \"Now for the wall.\"",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.85,
+        "retelling": "Wanted: Clara wanted to build a real snow house big enough for her to sit in.\nWhat went wrong: The snow wall she heaped up kept sliding down, and her snowball would not grow. Why: The snow was loose and powdery and would not stick together.\nTries: She heaped armfuls of snow onto a circle to make a wall. (failed: The powdery snow slid down like sugar.); She rolled a small snowball along the fence to make a big ball. (failed: The loose snow would not cling and the snowball fell apart.)\nSolved: She noticed the snow she sat on was pressed hard and stayed, so she used the yellow bucket to press snow into hard bricks.\nEnding: Clara, Gus and the bear sat in the finished snow house with warm cups.\nConfusing: page 3: Who is Gus? Is he a brother, a friend, a pet? | page 1: Why does the story start with a block house and a bear's seat? Does it matter later? | page 5: Who is shoveling the path? Nobody was introduced to do it. | page 6: Who is shoveling behind her? Where did the shoveler come from? | page 4: Gus was at the table eating, so why is he at the window on page 5 and then in the yard on page 15? | page 7: Why does she push up her mittens? Why does the door face the kitchen window? | page 13: Where did the seat come from? Did she make it on purpose, or did she just sit down? | page 16: How does the bucket make a brick? It was a summer sand tower tool, and she then fills it with snow. | page 19: Who carried the warm cups? It is not said. | page 19: Why does she sit in the middle and it is 'just Clara's size' when the wall was said to be built big enough for her?",
+        "round": "rewrite"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A calm, well-paced story that follows the plan closely and is easy to retell. A few small slips remain: Gus is never introduced, a few lines explain or repeat more than needed, and the page 5 phrase about the back door is odd. These are mostly minor.",
+        "issues": [
+          {
+            "page": 3,
+            "problem": "Gus appears at the window with no introduction, and the reader asks who he is. His name is introduction enough, but the page gives him no small action tying him to Clara's home.",
+            "fix": "Keep the name. Let the sentence place him plainly beside Clara at the window, so the listener takes him as part of the household, with no age or relation stated.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "\"The back door stood open behind her\" is an odd, unneeded detail. \"Already shoveled\" leaves the listener wondering who did it, and the plan's grown-up is out of the book.",
+            "fix": "Cut the open-door clause. Say only that the path to the shed was shoveled, and leave the shoveler unnamed.",
+            "severity": "minor"
+          },
+          {
+            "page": 11,
+            "problem": "\"The loose snow would not cling to it as it rolled\" explains the failure early. It is clear and fits the plan's mechanics, but it leans toward lecture.",
+            "fix": "Show it instead: the snow stayed in a loose crumble, and the ball fell apart at the end of the fence.",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "The bear looking out of the pocket at the still yard adds a small detail the page does not need.",
+            "fix": "Cut the bear clause. Keep the rosy cheeks and the quiet.",
+            "severity": "minor"
+          },
+          {
+            "page": 15,
+            "problem": "Gus suddenly pulls on his coat and comes out \"ready to help\". The reason for it is not stated, and the last clause is a little flat.",
+            "fix": "Keep his coming out, but show it simply: Gus came down the path in his coat, hat and boots, and the bucket was waiting for him.",
+            "severity": "minor"
+          },
+          {
+            "page": 19,
+            "problem": "\"Warm cups came out through the back door and were set down\" leaves the listener wondering who carried them. Nobody is named, which the book wants, but the passive phrasing sounds odd.",
+            "fix": "Use plain words for what a grown-up does, for example that someone brought warm cups out along the path and set them by the gap, with no hands named.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.9,
+        "retelling": "Wanted: Clara wanted to build a real snow house big enough for her to sit in.\nWhat went wrong: The snow was loose and powdery, so the wall kept sliding down and the snowball wouldn't get bigger. Why: The loose snow would not cling together.\nTries: She heaped armfuls of snow onto the circle to make a wall. (failed: The snow slid down like sugar.); She rolled a small snowball along the fence to make a big round ball. (failed: The loose snow would not cling to it, and it fell apart.)\nSolved: Clara noticed the snow she sat on stayed hard, so she packed snow hard into the yellow bucket and turned out firm bricks to build the wall.\nEnding: Clara, Gus and the bear sat in the finished snow house with warm cups.\nConfusing: page 3: Who is Gus? He just shows up at the window with Clara and nobody says who he is. | page 3: Why did Gus pat the glass flat with his hand? | page 1: Why does the story start with a block house and a bear's seat, and why is it repeated at the end? | page 13: Why does it matter that the seat's sides hadn't slid down? Where did the seat come from, she just sat there? | page 19: Who brought the warm cups? Nobody was said to make them. | page 5: Who shoveled the path? It was already done and nobody said who. | page 15: Why did Gus decide to come out now, and how did he know to help?",
+        "round": "final"
+      },
+      {
+        "round": "last",
+        "verdict": "revise",
+        "overall": "The last read stopped at 14, and 14 were mended.",
+        "issues": [
+          {
+            "page": 2,
+            "problem": "It stumbles: Slips into present-tense commands in a past-tense story. \"Fill it with sand, turn it over, lift it up, and there stood a tower.\"",
+            "fix": "She filled it with sand, turned it over, lifted it up, and there stood a tower.",
+            "severity": "minor"
+          },
+          {
+            "page": 3,
+            "problem": "It is stray: Gus is new and never explained, and patting the glass cuts into the snowfall. \"Clara and Gus stood at the glowing kitchen window and watched, and Gus patted the cold glass flat with his hand.\"",
+            "fix": "Clara and her little brother Gus stood at the glowing kitchen window and watched.",
+            "severity": "minor"
+          },
+          {
+            "page": 4,
+            "problem": "It stumbles: Lists clothes. \"Clara put on her coat, her wooly hat, her boots and her red mittens.\"",
+            "fix": "Clara put on her coat, hat, boots and red mittens, all wooly and warm.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "It stumbles: Opens with the yard and path, then the open door 'behind her' is muddled; who shoveled is unsaid. \"Out in the yard, the path from the back door to the shed was already shoveled, and the back door stood open behind her.\"",
+            "fix": "Out in the yard, someone had already shoveled the path from the back door to the shed.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "It isn't true: Bucket was used at the beach; fine to have it, but it matters later and was not set up; also her being inside the shed is unstated. \"Inside the shed stood the sled, and beside it the yellow bucket from summer, with a little sand still in it.\"",
+            "fix": "Clara stepped into the shed. There stood the sled, and beside it the yellow bucket from summer, with a little sand still in it.",
+            "severity": "minor"
+          },
+          {
+            "page": 11,
+            "problem": "It explains: Gives the reason the ball did not grow, just after showing it. \"The loose snow would not cling to it as it rolled.\"",
+            "fix": "Left out.",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "It is stray: Singles out the tree's snow, which nothing picks up. \"A little snow slid off the maple tree.\"",
+            "fix": "Left out.",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "It explains: Tells why the seat is different before showing it. \"Then she poked the seat, where the snow had got sat on.\"",
+            "fix": "Then she poked the seat.",
+            "severity": "minor"
+          },
+          {
+            "page": 15,
+            "problem": "It stumbles: Lists clothes; 'ready to help' is tacked on. \"Gus pulled on his coat, hat and boots and came out the back door and down the path, ready to help.\"",
+            "fix": "Gus came out the back door and down the path in his coat and boots.",
+            "severity": "minor"
+          },
+          {
+            "page": 17,
+            "problem": "It stumbles: Says Clara built it herself, but Gus scooped and patted. \"Clara built the wall herself, one press at a time.\"",
+            "fix": "Clara pressed every brick into place, one at a time.",
+            "severity": "minor"
+          },
+          {
+            "page": 19,
+            "problem": "It isn't true: Nobody is in the house to bring them; no one was mentioned making or carrying cups. \"Warm cups came out through the back door and were set down by the gap.\"",
+            "fix": "Warm cups came out through the back door and were set down by the gap, and Clara took one.",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "\"It\" isn't clear when it is heard. It seems to mean: the yard and everything around. \"It was very quiet.\"",
+            "fix": "The whole yard was very quiet.",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "\"It\" isn't clear when it is heard. It seems to mean: the loose snow next to the seat. \"It fell apart like sugar.\"",
+            "fix": "The loose snow fell apart like sugar.",
+            "severity": "minor"
+          },
+          {
+            "page": 16,
+            "problem": "\"it\" isn't clear when it is heard. It seems to mean: the bucket. \"Then over it went, and up it came.\"",
+            "fix": "Then over went the bucket, and up it came.",
+            "severity": "minor"
+          },
+          {
+            "page": 11,
+            "problem": "It no longer fits its page: the snowball breaks at the fence end \"At the end of the fence the snowball fell apart.\"",
+            "fix": "The loose snow would not cling as it rolled, and at the end of the fence the snowball fell apart.",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "It no longer fits its page: Her is Clara; bear looks at the yard \"Her cheeks were rosy, and the bear looked out of her pocket at the still yard.\"",
+            "fix": "Her cheeks were rosy, and the bear looked out of her pocket.",
+            "severity": "minor"
+          },
+          {
+            "page": 15,
+            "problem": "It no longer fits its page: Gus comes out dressed \"Gus came out the back door and down the path in his coat and boots.\"",
+            "fix": "Gus pulled on his coat and boots and came out the back door and down the path, ready to help.",
+            "severity": "minor"
+          },
+          {
+            "page": 17,
+            "problem": "It no longer fits its page: Clara does the pressing \"Clara pressed every brick into place, one at a time.\"",
+            "fix": "Clara built the wall herself, one press at a time.",
+            "severity": "minor"
+          }
+        ]
+      }
+    ],
+    "wordsNote": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "Clara liked building houses. This one was made of blocks, on the kitchen floor, and a small toy bear was sitting inside it. The little seat was just the bear's size.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "In summer, at the beach, Clara had built castles with a yellow bucket. She filled it with sand, turned it over, lifted it up, and there stood a tower.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "One winter evening the first big snow came down. Clara and her little brother Gus stood at the glowing kitchen window and watched. The fence went white, then the shed, then the bare maple tree.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "In the morning the snow had stopped, and the sky was pale. Clara put on her coat, hat, boots and red mittens, all wooly and warm. The bear went in her coat pocket, with its head out. Gus stood at the kitchen window with his breakfast.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "Out in the yard, someone had already shoveled the path from the back door to the shed. Clara stepped into the shed. There stood the sled, and beside it the yellow bucket from summer, with a little sand still in it. Clara took the sled. Behind her, Gus watched from the kitchen window.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "Clara pulled the sled around the backyard and stopped by the maple tree. All this snow! The yard was quiet, and the kitchen window glowed warm. \"I'll build a snow house,\" she told the bear. \"A real one, big enough for me to sit in.\"",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "Clara leaned the sled against the tree and picked up a stick. She drew a big circle in the snow. \"The wall will go all the way around,\" she said. \"And the door will go here, facing the kitchen window.\" Now for the wall.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "Clara heaped armfuls of snow onto the circle to make a wall. The snow was cold and powdery. It slid down like sugar. Clara heaped up more. More slid down.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "Now there was a low, soft bump where the wall should be. Clara bent down to look at it, and the bear fell out of the pocket, headfirst. Only its feet stuck out.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "Clara pulled the bear out, brushed it off and tucked it back in her pocket. \"Maybe a big round ball,\" she said. She made a small snowball and rolled it all the way along the fence. It did not get any bigger.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "The loose snow would not cling as it rolled, and at the end of the fence the snowball fell apart. All Clara had now was two mittens with snow on them.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "Clara sat down in the deep snow by the circle. Flump. The whole yard was very quiet. Her cheeks were rosy, and the bear looked out of her pocket.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "After a while, Clara got up and looked back. There, where she had sat, was a seat, just Clara's shape. Its sides had not slid down at all.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Clara poked the snow next to the seat. The loose snow fell apart like sugar. Then she poked the seat. It was hard. It stayed.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Clara looked at the seat. Then she looked at the shed. She went along the path, shook the last summer sand out of the yellow bucket and carried it back to the circle. Gus pulled on his coat and boots and came out the back door and down the path, ready to help.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Gus scooped loose snow into the bucket, and Clara filled the rest. She pressed it down hard with both mittens. Then over went the bucket, and up it came. There stood one white brick, and it stayed. Gus patted it flat on top.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "Brick after brick went around the circle, with a gap left for the door, facing the kitchen window. Gus patted each brick once it was standing. Clara built the wall herself, one press at a time.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "One row. Two rows. Three rows. The shadows were long and blue now. The wall was as tall as Clara sitting down, and above it there was only sky.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "Clara stepped in through the gap and sat down in the middle. It was just Clara's size. Warm cups came out through the back door and were set down by the gap, and Clara took one. Then Gus squeezed in beside her.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Clara pressed one more seat into the snow, a very small one, and sat the bear in it. And there they were in the snow house, with a warm cup and the sky on top. The little seat was just the bear's size.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.00203,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.260012,
+      "seconds": 136,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.531368,
+      "seconds": 154,
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,1194 @@
+{
+  "story": "before-the-tide",
+  "until": "words",
+  "ok": true,
+  "why": "words done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Mateo and the Quiet Rock Pools",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Mateo",
+      "age": 5,
+      "pronouns": "he",
+      "look": "a five-year-old boy with olive skin, dark brown eyes and wavy dark brown hair, wearing a white and blue striped T-shirt and rolled-up sand-colored shorts, with bare feet"
+    },
+    "family": [
+      {
+        "kind": "grownup",
+        "name": "Rosa",
+        "nickname": "Nana Rosa",
+        "relationship": "Nana",
+        "pronouns": "she",
+        "look": "a grandmother with olive skin, silver hair in a loose bun and a wide straw sun hat, wearing a long sea-green linen dress, a cream shawl and flat tan sandals",
+        "about": "Mateo's nana. Calm and curious, and never in a hurry."
+      }
+    ],
+    "dedication": "For Mateo who knows that wonderful things take their time"
+  },
+  "costUsd": 0.4663,
+  "seconds": 176,
+  "opening": null,
+  "editorNotes": [
+    {
+      "verdict": "pass",
+      "overall": "A calm, clear story that follows the approved plan page by page. The setup, the two failed tries, the shadow discovery and the quiet ending all come through, and the characters stay steady. Only small polish notes remain.",
+      "issues": [
+        {
+          "page": 2,
+          "problem": "Nana Rosa's spoken praise was not in the plan and slightly crowds the short statue page, though it is harmless.",
+          "fix": "Optionally trim it so the page ends on 'Mateo was very good at statues.'",
+          "severity": "minor"
+        },
+        {
+          "page": 13,
+          "problem": "Mateo says 'Hello' to the gull, a small addition the plan does not have. It is harmless and keeps the quiet moment.",
+          "fix": "Optionally cut the greeting so the gull simply lands and Mateo lifts his arm.",
+          "severity": "minor"
+        },
+        {
+          "page": 19,
+          "problem": "'the pool was just as he had found it' states the leave-no-trace rule aloud instead of letting the page show it.",
+          "fix": "Cut that clause and end on the climb back to the striped towel with Nana Rosa.",
+          "severity": "minor"
+        },
+        {
+          "page": 8,
+          "problem": "'she waited to see what Mateo would do' explains a motive the plan only hints at, and it may puzzle a young listener.",
+          "fix": "Cut it, or end on Nana Rosa's line 'I can't see anybody either.'",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.85,
+      "retelling": "Wanted: Mateo wanted to see who lives in the little pools among the low rocks.\nWhat went wrong: The pools looked empty, and when something small appeared it shot away before he could see it. Why: His moving shadow fell across the pool and scared the creatures, though this is only worked out on page 14 and 15 and not said outright.\nTries: He looked in the first pool with the shell and the second pool with the bubble. (failed: Nobody was home in the shell and the bubble just popped.); He leaned over the big pool and put a hand in. (failed: His shadow and splash made something small shoot away.); He lifted the seaweed curtain to look behind it. (failed: The sand swirled up in a cloud and he could not see the bottom.); He sat still and waved at the gull. (failed: His arm's shadow swung over the pool and the small thing shot away again.)\nSolved: He moved to the other side so his shadow was not on the water, lay down and stayed perfectly still like a statue.\nEnding: He saw a crab, fish, snail and starfish, said goodbye as the tide came in, and later stood like a statue thinking of the crab.\nConfusing: page 5: Why does Mateo think somebody lives in the pools? | page 8: Why did Nana Rosa wait to see what Mateo would do? | page 10: What was the small thing that shot away? | page 14: Wait, how did Mateo see it all this time, and why did the shadow make it run away? | page 18: If the starfish was there the whole time, why did nobody see it before? | page 19: What does it mean that the pool was just as he found it?",
+      "round": "draft"
+    },
+    {
+      "round": "last",
+      "verdict": "revise",
+      "overall": "The last read stopped at 6, and 5 were mended.",
+      "issues": [
+        {
+          "page": 2,
+          "problem": "It explains: Tells us what the page and Nana Rosa's praise already show, and sets up why it works later. \"Mateo was very good at statues.\"",
+          "fix": "Left out.",
+          "severity": "minor"
+        },
+        {
+          "page": 15,
+          "problem": "It explains: Spells out the point of moving that the page already shows. \"None of it was on the water.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 18,
+          "problem": "It isn't true: Page 8 said the pool looked empty and the pink rock lay at the bottom; nobody mentioned a starfish, and the sand cloud hid the bottom. \"It had been there the whole time.\"",
+          "fix": "The starfish had been there the whole time, hiding in plain sight.",
+          "severity": "minor"
+        },
+        {
+          "page": 8,
+          "problem": "\"It\" isn't clear when it is heard. It seems to mean: the biggest pool (but the pink rock was spoken of last). \"It looked empty too.\"",
+          "fix": "The pool looked empty too.",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "\"One hand\" isn't clear when it is heard. It seems to mean: Mateo's hand, but the words don't say whose. \"One hand went in.\"",
+          "fix": "One of Mateo's hands went in.",
+          "severity": "minor"
+        },
+        {
+          "page": 15,
+          "problem": "\"it\" isn't clear when it is heard. It seems to mean: what he had just seen, which is not plainly named. \"Mateo thought about it.\"",
+          "fix": "Mateo thought about the small thing that shot away.",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "It no longer fits its page: one hand enters the water \"One of Mateo's hands went in.\"",
+          "fix": "One hand went in.",
+          "severity": "minor"
+        },
+        {
+          "page": 18,
+          "problem": "It no longer fits its page: starfish was there all along, hidden \"The starfish had been there the whole time, hiding in plain sight.\"",
+          "fix": "It had been there the whole time.",
+          "severity": "minor"
+        }
+      ]
+    }
+  ],
+  "outline": {
+    "title": "Mateo and the Quiet Rock Pools",
+    "premise": "On a day when the tide goes out further than ever, Mateo wants to find out who lives in the rock pools, and learns to look in a new way.",
+    "worldRule": "The sea goes out and leaves little pools, and it comes back slowly at suppertime. The shy creatures in the pools are real and never talk, and they hide whenever something big passes over the water or the water is stirred up. Asking Nana Rosa to look does not solve it, because she looks and sees nobody too, and the answer is for Mateo to find.",
+    "problem": "The tide has gone out further than ever and left pools in the rocks. Mateo is sure somebody lives in them, but every pool looks empty, and the sea will come back at suppertime.",
+    "goal": "Mateo wants to see who lives in the rock pools before the sea comes back.",
+    "attempts": [
+      {
+        "attempt": "Mateo stands on the flat rock with the sun behind him, leans right over the biggest pool and puts a hand in, splash.",
+        "whyItFails": "His shadow falls over the whole pool and his hand splashes the water, so something small shoots away and the pool is empty again."
+      },
+      {
+        "attempt": "Mateo lifts the seaweed curtain with two fingers to look behind it.",
+        "whyItFails": "Sand swirls up in a big brown cloud, so nobody can see the bottom at all."
+      }
+    ],
+    "turningPoint": "Sitting very still on the flat rock, Mateo waves at the gull. He watches his arm's shadow swing across the pool, and then something darts away. He sees that the shadow comes first. So he goes round to the other side, where the sun is in his face and his shadow is behind him on dry rock, and plays statues, the game he is best at.",
+    "resolution": "Mateo lies still as a statue at the sunny edge of the pool, and the pool slowly wakes up. A crab walks out, fish dart by, a snail sets off, and the seaweed curtain sways aside to show a starfish that was there all along. Then the sea comes home, and Mateo leaves everything as he found it.",
+    "kidSummary": [
+      "Mateo loves playing statues by the sea with Nana Rosa.",
+      "One day the tide goes far out and leaves rock pools, so Mateo wants to see who lives in them before the sea comes back.",
+      "But every pool looks empty, even to Nana Rosa.",
+      "Mateo tries leaning over the big pool, but something small shoots away when his hand goes splash.",
+      "Mateo tries lifting the seaweed, but sand swirls up and the water goes cloudy.",
+      "Then he sees his arm's shadow swing over the pool and something dart away, so he goes round to the sunny side and lies still as a statue.",
+      "Because he is so still, a crab, fish and a starfish come out, and at suppertime the sea comes home."
+    ],
+    "lessonShown": "Mateo does not give up when the pools look empty. He keeps looking, notices what happens first, and chooses a new place and a new way to look.",
+    "setups": [
+      {
+        "item": "Striped towel on the dry rock",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "Mateo is very good at playing statues",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 16
+      },
+      {
+        "item": "The gull walks up to a still statue and flies off when Mateo moves (sneeze, wave)",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 13
+      },
+      {
+        "item": "The sea will come back at suppertime",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "Crossing the slippery rocks slowly on hands and feet with Nana Rosa close behind",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "Seaweed curtain hanging down one side of the big pool, with a pink rock at the bottom",
+        "setUpOnPage": 8,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "Flat rock beside the biggest pool, with a dark gap underneath where the crab hides",
+        "setUpOnPage": 8,
+        "paysOffOnPage": 17
+      },
+      {
+        "item": "The sun is behind Mateo on the flat rock, so his shadow falls on the water",
+        "setUpOnPage": 9,
+        "paysOffOnPage": 15
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "It is a sunny summer day with clear teal water, and the sky stays sunny until the last page.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "The striped towel lies on the dry rock high above the low rocks, with a grassy dune path behind.",
+        "fromPage": 1,
+        "toPage": 3
+      },
+      {
+        "fact": "The tide is far out from page 4, leaving pools on the low rocks, and it starts to come back on page 12.",
+        "fromPage": 4,
+        "toPage": 19
+      },
+      {
+        "fact": "Mateo is barefoot on every page and never wears shoes or a hat.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "Nana Rosa keeps her wide straw hat, sea-green dress and cream shawl on every page, and she is always close to Mateo on the rocks.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "The seaweed curtain hangs down one side of the big pool. It is lifted on page 11, put back just as it was on page 12, and sways aside on page 18.",
+        "fromPage": 8,
+        "toPage": 18
+      },
+      {
+        "fact": "The sun is behind Mateo at the flat rock, so his shadow falls over the pool.",
+        "fromPage": 9,
+        "toPage": 14
+      },
+      {
+        "fact": "The sun is in front of Mateo on the far side of the pool, and his shadow lies behind him on dry rock, away from the water.",
+        "fromPage": 15,
+        "toPage": 18
+      },
+      {
+        "fact": "The crab is small and olive green, the size of a cookie, and hides under the flat rock. The starfish is orange and rests on a pink rock at the bottom of the big pool, behind the seaweed curtain.",
+        "fromPage": 8,
+        "toPage": 18
+      },
+      {
+        "fact": "Nobody takes anything home. The pools and rocks are left as they were.",
+        "fromPage": 6,
+        "toPage": 19
+      }
+    ],
+    "characters": [
+      {
+        "name": "Mateo",
+        "species": "a five-year-old boy",
+        "look": "olive skin, dark brown eyes, wavy dark brown hair, white and blue striped T-shirt, rolled-up sand-colored shorts, bare feet, no glasses, no hat"
+      },
+      {
+        "name": "Nana Rosa",
+        "species": "a grandmother",
+        "look": "olive skin, silver hair in a loose bun, wide straw sun hat, long sea-green linen dress, cream shawl, flat tan sandals, no glasses, taller than Mateo"
+      },
+      {
+        "name": "The gull",
+        "species": "a medium-sized seagull with white and grey feathers and a yellow beak",
+        "look": "white chest, grey wings, yellow beak with a small red spot, pink feet, always the same gull"
+      },
+      {
+        "name": "The little crab",
+        "species": "a real shore crab about the size of a cookie",
+        "look": "olive green shell, pale tips on its claws, two tiny black eyes on stalks, scuttles sideways, never talks"
+      },
+      {
+        "name": "The starfish",
+        "species": "a real orange starfish about as wide as a child's hand",
+        "look": "bright orange with five bumpy arms, resting on a pink rock at the bottom of the biggest pool, never talks"
+      }
+    ],
+    "endingEcho": "The last page is like the first: the waves splash over the low rocks again and Mateo stands on the dry rock, still as a statue, but now he is looking down at the water, knowing a little crab is walking sideways down there.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "A day by the sea",
+        "summary": "One summer morning, Mateo and Nana Rosa spread a striped towel on a dry rock by the sea. Below them the waves splash over the low rocks, splash, and slide away, and splash.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Bright summer morning. A high dry rock with a striped towel, grassy dune path behind. Waves cover the low rocks below. Nana Rosa in her wide straw hat, sea-green dress and cream shawl, Mateo barefoot in his striped T-shirt."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "Mateo loves statues",
+        "summary": "Mateo plays statues on the dry rock, with arms out and one foot in front, not moving at all. Nana Rosa says he is the best statue she has ever seen, and Mateo is very good at it.",
+        "causeFromPrevious": "While Nana Rosa settles on the towel, Mateo wants a game, so he plays statues.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Morning sun. Mateo frozen in a statue pose on the dry rock. Nana Rosa sits on the striped towel, smiling. Waves still cover the low rocks."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "The gull and the sneeze",
+        "summary": "A gull lands and walks right up to the statue to have a good look at its toes. Then the statue sneezes, and the gull flies away.",
+        "causeFromPrevious": "Because Mateo stays so still, the gull thinks he is part of the rock and comes close.",
+        "characters": [
+          "Mateo",
+          "The gull",
+          "Nana Rosa"
+        ],
+        "visualState": "Mateo in statue pose, the gull inches from his bare toes, Nana Rosa watching from the towel. Then the gull flapping away. Waves still over the low rocks."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "The sea slips away",
+        "summary": "After lunch Mateo looks down. The sea has slipped far away across the sand, further than ever, and the low rocks lie out in the sunshine.",
+        "causeFromPrevious": "After the gull flies off and lunch is eaten, Mateo looks down at the low rocks and sees that they are no longer covered.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Afternoon sun. The tide is far out, with a strip of pale sand and calm teal sea far away. Low rocks are dry on top and glistening. Lunch things on the striped towel."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "The wish and the decision",
+        "summary": "All over the low rocks there are little pools of sea water. Mateo is sure somebody lives in them, and Nana Rosa says the sea will come back at suppertime. \"Let's go and see who lives there,\" says Mateo, and Nana Rosa takes his hand and says she will be right behind him.",
+        "causeFromPrevious": "Because the sea has gone so far out, the low rocks are full of pools that were hidden before.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Mateo pointing at the low rocks, with pools shining in the hollows among seaweed, barnacles and mussel shells. Nana Rosa stands up and takes his hand. Mateo's face bright and eager. The sea is far away."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "The first pool",
+        "summary": "Mateo and Nana Rosa cross the slippery rocks slowly, Mateo on hands and feet with Nana Rosa close behind. In the first pool there is a shell. Mateo looks inside it. Nobody is home.",
+        "causeFromPrevious": "Because Mateo has decided to find out who lives in the pools, he and Nana Rosa climb down to the low rocks.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Mateo crawling carefully over wet rocks, Nana Rosa right behind him, steadying herself. A small pool with an empty shell. The sea is far away."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "The bubble",
+        "summary": "In the second pool there is one bubble. Mateo watches the bubble for a long time. It is a very good bubble. Then it pops.",
+        "causeFromPrevious": "The first pool was empty, so Mateo moves on to the next and looks carefully.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Mateo lying close by a small pool with a single shining bubble on the water. Nana Rosa beside him, looking too. Sunny afternoon."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "The biggest pool",
+        "summary": "The biggest pool lies beside a flat rock, with seaweed hanging down one side like a curtain. It looks empty too. Nana Rosa looks in and says she cannot see anybody either, and then she waits to see what Mateo will do.",
+        "causeFromPrevious": "With two pools empty, Mateo goes on to the biggest pool, where surely somebody must live.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "A big clear pool with a pink rock at the bottom, a flat rock beside it with a dark gap underneath, and a seaweed curtain hanging down one side. Nana Rosa leans on her knees, looking into the water. The sun is high and behind the flat rock side."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "Leaning over",
+        "summary": "Mateo stands on the flat rock with the sun behind him and leans right over. His shadow falls across the whole pool. One hand goes in, splash!",
+        "causeFromPrevious": "Nana Rosa cannot see anybody, so Mateo decides to get a closer look.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Sun behind Mateo. His shadow lies across the whole pool. His hand breaks the water with a splash and ripples. Nana Rosa beside the flat rock, close by."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "Something shoots away",
+        "summary": "Down in the water something small shoots away. Who was that? When the ripples stop, there is only water.",
+        "causeFromPrevious": "Mateo's splash sends ripples through the pool, and something was there after all.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Ripples spreading in the pool, a tiny blur darting away near the pink rock. Mateo wide-eyed, hand dripping. Then calm empty water again. Sun still behind him."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "The seaweed curtain",
+        "summary": "Mateo lifts the seaweed curtain with two fingers to look behind it. Sand swirls up in a big brown cloud. Now nobody can see the bottom at all.",
+        "causeFromPrevious": "Something was in the pool, so Mateo wonders if it is hiding behind the seaweed.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Mateo holding up the seaweed curtain with two fingers. A big brown cloud of sand swirling through the pool. The bottom is hidden. Sun still behind him."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "Waiting by the cloud",
+        "summary": "Mateo lays the seaweed back just as it was and sits down on the flat rock. The cloud sinks slowly. Far out, the sea has started to come back.",
+        "causeFromPrevious": "The cloud hides everything, so Mateo puts the seaweed back and waits for the water to clear.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Mateo sitting on the flat rock with the sun behind him, the seaweed hanging back as before, the brown cloud thinning and sinking. Far out a thin line of small waves moves toward the rocks. Nana Rosa sits nearby."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "The gull again",
+        "summary": "Mateo sits so still that the gull lands on the flat rock and walks right up. Mateo lifts an arm to wave, and off goes the gull.",
+        "causeFromPrevious": "Because Mateo is sitting so still, the gull comes close, just as it did on the dry rock in the morning.",
+        "characters": [
+          "Mateo",
+          "The gull",
+          "Nana Rosa"
+        ],
+        "visualState": "Mateo on the flat rock, the gull beside him. Mateo's arm raised to wave, the gull taking off. Sun behind Mateo, the water mostly clear again, the arm's shadow beginning to move over the pool."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "The shadow swings",
+        "summary": "The arm has a shadow, and the shadow swings right across the pool. First the shadow. Then, down in the clear water, something small shoots away again. This time Mateo saw it all.",
+        "causeFromPrevious": "Mateo's wave sends the arm's shadow over the water, and he is watching the pool when it happens.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Mateo's arm shadow sweeping over the clear pool, and a tiny dart of something near the pink rock. Mateo staring, eyes wide. Sun still behind him. Nana Rosa watches him quietly."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "The other side",
+        "summary": "Mateo goes slowly round to the other side of the pool. Here the sun shines in his face, and his shadow lies behind him on dry rock. None of it is on the water.",
+        "causeFromPrevious": "Mateo saw the shadow come first and then the dart, so he wants to look from where his shadow will not fall on the pool.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Mateo creeping round the pool edge on hands and feet. Now the sun is in front of him, low and golden. His shadow lies behind him on dry rock. The pool water is bright and clear. Nana Rosa follows a little way behind."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "Statue at the pool",
+        "summary": "Mateo lies down, chin on his hands, at the edge of the pool and plays statues. Not a finger moves. His nose itches. His nose doesn't move either.",
+        "causeFromPrevious": "Now the shadow is out of the way, Mateo does the thing he is best at and keeps completely still.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Mateo lying flat with his chin on his hands, face close to the bright water, sun in his face, shadow behind on dry rock. His nose slightly scrunched. Nana Rosa sitting nearby, smiling."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "The crab comes out",
+        "summary": "Under the flat rock, across the water, two tiny black eyes look out. Then come two claws. Then a little green crab walks out into the sunshine, sideways.",
+        "causeFromPrevious": "Because Mateo is so still and no shadow falls on the water, the shy crab feels safe and comes out.",
+        "characters": [
+          "Mateo",
+          "The little crab",
+          "Nana Rosa"
+        ],
+        "visualState": "The dark gap under the flat rock, with two eyes on stalks, then pale-tipped claws. The olive green crab walking sideways into the sunlit shallows. Mateo still in the foreground, not moving."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "The pool wakes up",
+        "summary": "Tiny fish dart by. A snail sets off across a stone. The seaweed curtain sways aside, and there is an orange starfish. It has been there the whole time.",
+        "causeFromPrevious": "With the crab out and Mateo still, the rest of the pool feels safe and shows itself.",
+        "characters": [
+          "Mateo",
+          "The starfish",
+          "The little crab",
+          "Nana Rosa"
+        ],
+        "visualState": "Clear bright pool with tiny fish, a snail on a stone, the crab near the flat rock. The seaweed curtain swaying aside to show the orange starfish on the pink rock. Mateo still, eyes shining."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "The sea comes home",
+        "summary": "The first small wave slides in between the rocks. \"Goodbye,\" Mateo whispers, and he climbs slowly back to the striped towel with Nana Rosa.",
+        "causeFromPrevious": "The sea is coming back at suppertime, as Nana Rosa said, so it is time to leave the pool just as it was.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "A gentle small wave sliding between the low rocks, the pool and its creatures left undisturbed. Mateo whispering goodbye, then climbing slowly with Nana Rosa toward the dry rock and the striped towel. Late afternoon light."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "Suppertime statue",
+        "summary": "By suppertime the waves are splashing over the low rocks again. Mateo stands on the dry rock, as still as a statue, and looks down at the water. Somewhere under there, a little crab is walking sideways.",
+        "causeFromPrevious": "The sea has come all the way back to cover the pools, and Mateo now knows who lives there.",
+        "characters": [
+          "Mateo",
+          "Nana Rosa"
+        ],
+        "visualState": "Golden evening light. Waves splashing over the low rocks. Mateo in a statue pose on the dry rock, looking down, barefoot. Nana Rosa sits calmly on the striped towel beside him."
+      }
+    ],
+    "setup": {
+      "homeWorld": "A summer morning on a rocky shore. Mateo and Nana Rosa spread a striped towel on a high dry rock with a grassy dune path behind. Below them the waves splash over the low rocks. Mateo loves playing statues, and Nana Rosa is calm and never in a hurry.",
+      "heroWant": "Mateo loves to stand very still and look closely. He is the best at statues, and he wants to find out who lives in the little pools the sea leaves behind.",
+      "innerNeed": "Curiosity: to keep looking when the pools seem empty, notice what happens first, and try a new place and a new way to look.",
+      "incitingIncident": "One day, after lunch, Mateo looks down and sees that the sea has slipped far away across the sand, further than ever. The low rocks that the waves covered all morning now lie out in the sunshine, full of little pools.",
+      "whyItMatters": "Mateo is sure somebody lives in the pools, and he loves looking closely at small things. The sea will come back at suppertime, so this is his one chance to see who is there.",
+      "whyTheHero": "It is Mateo's wish and Mateo's game of looking. Nana Rosa is happy to come along and stay close, but she is curious and calm and leaves the looking to him. When she looks into the big pool she cannot see anybody either, so the answer is for Mateo to find.",
+      "decision": "Mateo points at the pools and says he wants to see who lives there before the sea comes back at suppertime. Nana Rosa takes his hand and says she will be right behind him, and Mateo sets off toward the low rocks.",
+      "journeyStartsOnPage": 6,
+      "plants": [
+        "Mateo is very good at playing statues (page 2), which pays off when he lies still as a statue at the pool on page 16.",
+        "The gull walks right up to Mateo when he stays still and flies off when he moves (page 3), which pays off on page 13 when he waves and the arm's shadow swings over the pool.",
+        "The sea will come back at suppertime (page 5), which pays off when the first small wave slides in on page 19 and the waves splash over the low rocks on page 20."
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "A day by the sea",
+          "summary": "One summer morning, Mateo and Nana Rosa spread a striped towel on a dry rock by the sea. Below them the waves splash over the low rocks, splash, and slide away, and splash.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Bright summer morning. A high dry rock with a striped towel, grassy dune path behind. Waves cover the low rocks below. Nana Rosa in her wide straw hat, sea-green dress and cream shawl, Mateo barefoot in his striped T-shirt."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "Mateo loves statues",
+          "summary": "Mateo plays statues on the dry rock, with arms out and one foot in front, not moving at all. Nana Rosa says he is the best statue she has ever seen, and Mateo is very good at it.",
+          "causeFromPrevious": "While Nana Rosa settles on the towel, Mateo wants a game, so he plays statues.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Morning sun. Mateo frozen in a statue pose on the dry rock. Nana Rosa sits on the striped towel, smiling. Waves still cover the low rocks."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The gull and the sneeze",
+          "summary": "A gull lands and walks right up to the statue to have a good look at its toes. Then the statue sneezes, and the gull flies away.",
+          "causeFromPrevious": "Because Mateo stays so still, the gull thinks he is part of the rock and comes close.",
+          "characters": [
+            "Mateo",
+            "The gull",
+            "Nana Rosa"
+          ],
+          "visualState": "Mateo in statue pose, the gull inches from his bare toes, Nana Rosa watching from the towel. Then the gull flapping away. Waves still over the low rocks."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "The sea slips away",
+          "summary": "After lunch Mateo looks down. The sea has slipped far away across the sand, further than ever, and the low rocks lie out in the sunshine.",
+          "causeFromPrevious": "After the gull flies off and lunch is eaten, Mateo looks down at the low rocks and sees that they are no longer covered.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Afternoon sun. The tide is far out, with a strip of pale sand and calm teal sea far away. Low rocks are dry on top and glistening. Lunch things on the striped towel."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "The wish and the decision",
+          "summary": "All over the low rocks there are little pools of sea water. Mateo is sure somebody lives in them, and Nana Rosa says the sea will come back at suppertime. \"Let's go and see who lives there,\" says Mateo, and Nana Rosa takes his hand and says she will be right behind him.",
+          "causeFromPrevious": "Because the sea has gone so far out, the low rocks are full of pools that were hidden before.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Mateo pointing at the low rocks, with pools shining in the hollows among seaweed, barnacles and mussel shells. Nana Rosa stands up and takes his hand. Mateo's face bright and eager. The sea is far away."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "A day by the sea",
+          "summary": "One summer morning, Mateo and Nana Rosa spread a striped towel on a dry rock by the sea. Below them the waves splash over the low rocks, splash, and slide away, and splash.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Bright summer morning. A high dry rock with a striped towel, grassy dune path behind. Waves cover the low rocks below. Nana Rosa in her wide straw hat, sea-green dress and cream shawl, Mateo barefoot in his striped T-shirt."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "Mateo loves statues",
+          "summary": "Mateo plays statues on the dry rock, with arms out and one foot in front, not moving at all. Nana Rosa says he is the best statue she has ever seen, and Mateo is very good at it.",
+          "causeFromPrevious": "While Nana Rosa settles on the towel, Mateo wants a game, so he plays statues.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Morning sun. Mateo frozen in a statue pose on the dry rock. Nana Rosa sits on the striped towel, smiling. Waves still cover the low rocks."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The gull and the sneeze",
+          "summary": "A gull lands and walks right up to the statue to have a good look at its toes. Then the statue sneezes, and the gull flies away.",
+          "causeFromPrevious": "Because Mateo stays so still, the gull thinks he is part of the rock and comes close.",
+          "characters": [
+            "Mateo",
+            "The gull",
+            "Nana Rosa"
+          ],
+          "visualState": "Mateo in statue pose, the gull inches from his bare toes, Nana Rosa watching from the towel. Then the gull flapping away. Waves still over the low rocks."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "The sea slips away",
+          "summary": "After lunch Mateo looks down. The sea has slipped far away across the sand, further than ever, and the low rocks lie out in the sunshine.",
+          "causeFromPrevious": "After the gull flies off and lunch is eaten, Mateo looks down at the low rocks and sees that they are no longer covered.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Afternoon sun. The tide is far out, with a strip of pale sand and calm teal sea far away. Low rocks are dry on top and glistening. Lunch things on the striped towel."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "The wish and the decision",
+          "summary": "All over the low rocks there are little pools of sea water. Mateo is sure somebody lives in them, and Nana Rosa says the sea will come back at suppertime. \"Let's go and see who lives there,\" says Mateo, and Nana Rosa takes his hand and says she will be right behind him.",
+          "causeFromPrevious": "Because the sea has gone so far out, the low rocks are full of pools that were hidden before.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Mateo pointing at the low rocks, with pools shining in the hollows among seaweed, barnacles and mussel shells. Nana Rosa stands up and takes his hand. Mateo's face bright and eager. The sea is far away."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "The first pool",
+          "summary": "Mateo and Nana Rosa cross the slippery rocks slowly, Mateo on hands and feet with Nana Rosa close behind. In the first pool there is a shell. Mateo looks inside it. Nobody is home.",
+          "causeFromPrevious": "Because Mateo has decided to find out who lives in the pools, he and Nana Rosa climb down to the low rocks.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Mateo crawling carefully over wet rocks, Nana Rosa right behind him, steadying herself. A small pool with an empty shell. The sea is far away."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "The bubble",
+          "summary": "In the second pool there is one bubble. Mateo watches the bubble for a long time. It is a very good bubble. Then it pops.",
+          "causeFromPrevious": "The first pool was empty, so Mateo moves on to the next and looks carefully.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Mateo lying close by a small pool with a single shining bubble on the water. Nana Rosa beside him, looking too. Sunny afternoon."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "The biggest pool",
+          "summary": "The biggest pool lies beside a flat rock, with seaweed hanging down one side like a curtain. It looks empty too. Nana Rosa looks in and says she cannot see anybody either, and then she waits to see what Mateo will do.",
+          "causeFromPrevious": "With two pools empty, Mateo goes on to the biggest pool, where surely somebody must live.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "A big clear pool with a pink rock at the bottom, a flat rock beside it with a dark gap underneath, and a seaweed curtain hanging down one side. Nana Rosa leans on her knees, looking into the water. The sun is high and behind the flat rock side."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "Leaning over",
+          "summary": "Mateo stands on the flat rock with the sun behind him and leans right over. His shadow falls across the whole pool. One hand goes in, splash!",
+          "causeFromPrevious": "Nana Rosa cannot see anybody, so Mateo decides to get a closer look.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Sun behind Mateo. His shadow lies across the whole pool. His hand breaks the water with a splash and ripples. Nana Rosa beside the flat rock, close by."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "Something shoots away",
+          "summary": "Down in the water something small shoots away. Who was that? When the ripples stop, there is only water.",
+          "causeFromPrevious": "Mateo's splash sends ripples through the pool, and something was there after all.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Ripples spreading in the pool, a tiny blur darting away near the pink rock. Mateo wide-eyed, hand dripping. Then calm empty water again. Sun still behind him."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "The seaweed curtain",
+          "summary": "Mateo lifts the seaweed curtain with two fingers to look behind it. Sand swirls up in a big brown cloud. Now nobody can see the bottom at all.",
+          "causeFromPrevious": "Something was in the pool, so Mateo wonders if it is hiding behind the seaweed.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Mateo holding up the seaweed curtain with two fingers. A big brown cloud of sand swirling through the pool. The bottom is hidden. Sun still behind him."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "Waiting by the cloud",
+          "summary": "Mateo lays the seaweed back just as it was and sits down on the flat rock. The cloud sinks slowly. Far out, the sea has started to come back.",
+          "causeFromPrevious": "The cloud hides everything, so Mateo puts the seaweed back and waits for the water to clear.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Mateo sitting on the flat rock with the sun behind him, the seaweed hanging back as before, the brown cloud thinning and sinking. Far out a thin line of small waves moves toward the rocks. Nana Rosa sits nearby."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "The gull again",
+          "summary": "Mateo sits so still that the gull lands on the flat rock and walks right up. Mateo lifts an arm to wave, and off goes the gull.",
+          "causeFromPrevious": "Because Mateo is sitting so still, the gull comes close, just as it did on the dry rock in the morning.",
+          "characters": [
+            "Mateo",
+            "The gull",
+            "Nana Rosa"
+          ],
+          "visualState": "Mateo on the flat rock, the gull beside him. Mateo's arm raised to wave, the gull taking off. Sun behind Mateo, the water mostly clear again, the arm's shadow beginning to move over the pool."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "The shadow swings",
+          "summary": "The arm has a shadow, and the shadow swings right across the pool. First the shadow. Then, down in the clear water, something small shoots away again. This time Mateo saw it all.",
+          "causeFromPrevious": "Mateo's wave sends the arm's shadow over the water, and he is watching the pool when it happens.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Mateo's arm shadow sweeping over the clear pool, and a tiny dart of something near the pink rock. Mateo staring, eyes wide. Sun still behind him. Nana Rosa watches him quietly."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "The other side",
+          "summary": "Mateo goes slowly round to the other side of the pool. Here the sun shines in his face, and his shadow lies behind him on dry rock. None of it is on the water.",
+          "causeFromPrevious": "Mateo saw the shadow come first and then the dart, so he wants to look from where his shadow will not fall on the pool.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Mateo creeping round the pool edge on hands and feet. Now the sun is in front of him, low and golden. His shadow lies behind him on dry rock. The pool water is bright and clear. Nana Rosa follows a little way behind."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "Statue at the pool",
+          "summary": "Mateo lies down, chin on his hands, at the edge of the pool and plays statues. Not a finger moves. His nose itches. His nose doesn't move either.",
+          "causeFromPrevious": "Now the shadow is out of the way, Mateo does the thing he is best at and keeps completely still.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Mateo lying flat with his chin on his hands, face close to the bright water, sun in his face, shadow behind on dry rock. His nose slightly scrunched. Nana Rosa sitting nearby, smiling."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "The crab comes out",
+          "summary": "Under the flat rock, across the water, two tiny black eyes look out. Then come two claws. Then a little green crab walks out into the sunshine, sideways.",
+          "causeFromPrevious": "Because Mateo is so still and no shadow falls on the water, the shy crab feels safe and comes out.",
+          "characters": [
+            "Mateo",
+            "The little crab",
+            "Nana Rosa"
+          ],
+          "visualState": "The dark gap under the flat rock, with two eyes on stalks, then pale-tipped claws. The olive green crab walking sideways into the sunlit shallows. Mateo still in the foreground, not moving."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "The pool wakes up",
+          "summary": "Tiny fish dart by. A snail sets off across a stone. The seaweed curtain sways aside, and there is an orange starfish. It has been there the whole time.",
+          "causeFromPrevious": "With the crab out and Mateo still, the rest of the pool feels safe and shows itself.",
+          "characters": [
+            "Mateo",
+            "The starfish",
+            "The little crab",
+            "Nana Rosa"
+          ],
+          "visualState": "Clear bright pool with tiny fish, a snail on a stone, the crab near the flat rock. The seaweed curtain swaying aside to show the orange starfish on the pink rock. Mateo still, eyes shining."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "The sea comes home",
+          "summary": "The first small wave slides in between the rocks. \"Goodbye,\" Mateo whispers, and he climbs slowly back to the striped towel with Nana Rosa.",
+          "causeFromPrevious": "The sea is coming back at suppertime, as Nana Rosa said, so it is time to leave the pool just as it was.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "A gentle small wave sliding between the low rocks, the pool and its creatures left undisturbed. Mateo whispering goodbye, then climbing slowly with Nana Rosa toward the dry rock and the striped towel. Late afternoon light."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "Suppertime statue",
+          "summary": "By suppertime the waves are splashing over the low rocks again. Mateo stands on the dry rock, as still as a statue, and looks down at the water. Somewhere under there, a little crab is walking sideways.",
+          "causeFromPrevious": "The sea has come all the way back to cover the pools, and Mateo now knows who lives there.",
+          "characters": [
+            "Mateo",
+            "Nana Rosa"
+          ],
+          "visualState": "Golden evening light. Waves splashing over the low rocks. Mateo in a statue pose on the dry rock, looking down, barefoot. Nana Rosa sits calmly on the striped towel beside him."
+        }
+      ]
+    },
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "pass",
+        "overall": "A calm, clear story that follows the approved plan page by page. The setup, the two failed tries, the shadow discovery and the quiet ending all come through, and the characters stay steady. Only small polish notes remain.",
+        "issues": [
+          {
+            "page": 2,
+            "problem": "Nana Rosa's spoken praise was not in the plan and slightly crowds the short statue page, though it is harmless.",
+            "fix": "Optionally trim it so the page ends on 'Mateo was very good at statues.'",
+            "severity": "minor"
+          },
+          {
+            "page": 13,
+            "problem": "Mateo says 'Hello' to the gull, a small addition the plan does not have. It is harmless and keeps the quiet moment.",
+            "fix": "Optionally cut the greeting so the gull simply lands and Mateo lifts his arm.",
+            "severity": "minor"
+          },
+          {
+            "page": 19,
+            "problem": "'the pool was just as he had found it' states the leave-no-trace rule aloud instead of letting the page show it.",
+            "fix": "Cut that clause and end on the climb back to the striped towel with Nana Rosa.",
+            "severity": "minor"
+          },
+          {
+            "page": 8,
+            "problem": "'she waited to see what Mateo would do' explains a motive the plan only hints at, and it may puzzle a young listener.",
+            "fix": "Cut it, or end on Nana Rosa's line 'I can't see anybody either.'",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.85,
+        "retelling": "Wanted: Mateo wanted to see who lives in the little pools among the low rocks.\nWhat went wrong: The pools looked empty, and when something small appeared it shot away before he could see it. Why: His moving shadow fell across the pool and scared the creatures, though this is only worked out on page 14 and 15 and not said outright.\nTries: He looked in the first pool with the shell and the second pool with the bubble. (failed: Nobody was home in the shell and the bubble just popped.); He leaned over the big pool and put a hand in. (failed: His shadow and splash made something small shoot away.); He lifted the seaweed curtain to look behind it. (failed: The sand swirled up in a cloud and he could not see the bottom.); He sat still and waved at the gull. (failed: His arm's shadow swung over the pool and the small thing shot away again.)\nSolved: He moved to the other side so his shadow was not on the water, lay down and stayed perfectly still like a statue.\nEnding: He saw a crab, fish, snail and starfish, said goodbye as the tide came in, and later stood like a statue thinking of the crab.\nConfusing: page 5: Why does Mateo think somebody lives in the pools? | page 8: Why did Nana Rosa wait to see what Mateo would do? | page 10: What was the small thing that shot away? | page 14: Wait, how did Mateo see it all this time, and why did the shadow make it run away? | page 18: If the starfish was there the whole time, why did nobody see it before? | page 19: What does it mean that the pool was just as he found it?",
+        "round": "draft"
+      },
+      {
+        "round": "last",
+        "verdict": "revise",
+        "overall": "The last read stopped at 6, and 5 were mended.",
+        "issues": [
+          {
+            "page": 2,
+            "problem": "It explains: Tells us what the page and Nana Rosa's praise already show, and sets up why it works later. \"Mateo was very good at statues.\"",
+            "fix": "Left out.",
+            "severity": "minor"
+          },
+          {
+            "page": 15,
+            "problem": "It explains: Spells out the point of moving that the page already shows. \"None of it was on the water.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 18,
+            "problem": "It isn't true: Page 8 said the pool looked empty and the pink rock lay at the bottom; nobody mentioned a starfish, and the sand cloud hid the bottom. \"It had been there the whole time.\"",
+            "fix": "The starfish had been there the whole time, hiding in plain sight.",
+            "severity": "minor"
+          },
+          {
+            "page": 8,
+            "problem": "\"It\" isn't clear when it is heard. It seems to mean: the biggest pool (but the pink rock was spoken of last). \"It looked empty too.\"",
+            "fix": "The pool looked empty too.",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "\"One hand\" isn't clear when it is heard. It seems to mean: Mateo's hand, but the words don't say whose. \"One hand went in.\"",
+            "fix": "One of Mateo's hands went in.",
+            "severity": "minor"
+          },
+          {
+            "page": 15,
+            "problem": "\"it\" isn't clear when it is heard. It seems to mean: what he had just seen, which is not plainly named. \"Mateo thought about it.\"",
+            "fix": "Mateo thought about the small thing that shot away.",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "It no longer fits its page: one hand enters the water \"One of Mateo's hands went in.\"",
+            "fix": "One hand went in.",
+            "severity": "minor"
+          },
+          {
+            "page": 18,
+            "problem": "It no longer fits its page: starfish was there all along, hidden \"The starfish had been there the whole time, hiding in plain sight.\"",
+            "fix": "It had been there the whole time.",
+            "severity": "minor"
+          }
+        ]
+      }
+    ],
+    "wordsNote": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "One summer morning, Mateo and Nana Rosa spread a striped towel on a dry rock by the sea. Below them the waves splashed over the low rocks. Splash, they went, and slid away, and splash.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "While Nana Rosa settled on the towel, Mateo played statues. Arms out, one foot in front, not moving at all. \"That is the best statue I have ever seen,\" said Nana Rosa.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "A gull landed on the rock. It walked right up to the statue and had a good look at its toes. Then the statue sneezed, and the gull flew away.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "After lunch, Mateo looked down. The sea had slipped far away across the sand, further than ever. The low rocks lay out in the sunshine.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "All over the low rocks, little pools of sea water shone. Mateo was sure somebody lived in them. \"The sea will come back at suppertime,\" said Nana Rosa. \"Then let's go and see who lives there,\" said Mateo. Nana Rosa took his hand. \"I'll be right behind you.\"",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "They crossed the slippery rocks slowly, Mateo on hands and feet and Nana Rosa close behind. In the first pool there was a shell. Mateo looked inside it. Nobody was home.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "In the second pool there was one bubble. Mateo watched it for a long time. It was a very good bubble. Then it popped.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "The biggest pool lay beside a flat rock, with a dark gap underneath it. Seaweed hung down one side like a curtain, and a pink rock lay at the bottom. The pool looked empty too. Nana Rosa looked in. \"I can't see anybody either,\" she said, and she waited to see what Mateo would do.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "Mateo climbed onto the flat rock with the sun behind him and leaned right over. His shadow fell across the whole pool. One hand went in. Splash!",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "Down in the water, something small shot away. \"Who was that?\" whispered Mateo. When the ripples stopped, there was only water.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "Mateo lifted the seaweed curtain with two fingers to look behind it. Up swirled the sand in a big brown cloud. Now he could not see the bottom at all.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "Mateo laid the seaweed back just as it was. He sat down on the flat rock, and Nana Rosa sat close by. The cloud sank slowly. Far out, the sea had started to come back.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "Mateo sat so still that the gull landed on the flat rock and walked right up to him. \"Hello,\" he whispered, and he lifted an arm to wave. Off went the gull.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "The arm had a shadow, and the shadow swung right across the pool. First the shadow. Then, down in the clear water, something small shot away again. This time Mateo saw it all.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Mateo thought about the small thing that shot away. Then he went slowly round to the other side of the pool, and Nana Rosa came too. Here the sun shone in his face, and his shadow lay behind him on dry rock. None of it was on the water.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Mateo lay down at the edge of the pool, with his chin on his hands. He played statues. Not a finger moved. His nose itched. His nose did not move either.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "Under the flat rock, across the water, two tiny black eyes looked out. Then came two claws. Then a little green crab walked out into the sunshine, sideways.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "Tiny fish darted by. A snail set off across a stone. The seaweed curtain swayed aside, and there on the pink rock was an orange starfish. It had been there the whole time.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "The first small wave slid in between the rocks. \"Goodbye,\" Mateo whispered. He climbed slowly back to the striped towel with Nana Rosa, and the pool was just as he had found it.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "By suppertime the waves were splashing over the low rocks again. Mateo stood on the dry rock, as still as a statue, and looked down at the water. Somewhere under there, a little crab was walking sideways.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.001992,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.208454,
+      "seconds": 94,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.255862,
+      "seconds": 81,
+      "error": null
+    }
+  ]
+}
