@@ -498,7 +498,7 @@ function whereText(c: PlanContext, w: StateStep): string {
 /** What stays true of a body until something undoes it. A mood, a look or a yawn does not. */
 const LASTING = /\b(wet|dry|damp|soaked|dripping|mud|muddy|dirty|dusty|sandy|snowy|sticky|messy|clean|flour\w*|paint\w*|tiny|huge|giant|shrunk\w*|grown|taller|smaller|bigger|bandage\w*|plaster|hurt|lost|missing|invisible|glowing)\b/i;
 /** Ways of being somewhere, which last. Any other "-ing" that opens a clause is something done once. */
-const POSTURE = /^(standing|sitting|seated|lying|kneeling|crouching|perching|hanging|leaning back|riding|walking|waiting|resting)\b/i;
+const POSTURE = /^(standing|sitting|seated|lying|kneeling|crouching|perching|hanging(?! up\b)|leaning back|riding|walking|waiting|resting)\b/i;
 const PASSING = /^(\p{L}+ing)\b|\b(asleep|awake|eyes|smil\w+)\b|^(one|both|two|a|his|her|their)?\s*(hand|hands|arm|arms|nose|head|paw|paws)\b/iu;
 
 /**

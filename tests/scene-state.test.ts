@@ -542,6 +542,7 @@ describe("what one page's line still says on the next", () => {
     ["where", "asleep in the mustard armchair with eyes closed", ""],
     ["where", "carrying Rosie past the row of hooks, just left of Mama", "just left of Mama"],
     ["where", "standing by the lamp, turning it down low", "standing by the lamp"],
+    ["where", "at his peg, hanging up his bag", "at his peg"],
     ["where", "buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug", "buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug"],
     ["holds", "nothing, one hand resting on Toffee's neck", "nothing"],
     ["holds", "holds nothing, two pegs in her coat pocket", "holds nothing, two pegs in her coat pocket"],

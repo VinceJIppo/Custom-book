@@ -154,7 +154,7 @@
             "Are the plant's leaves hanging down, drooping over the pot?",
             "Is the child standing by the windowsill, looking at the plant?"
           ],
-          "show": "One plant in one pot. All its leaves hang limp over the rim of the pot, their tips below the rim. {child} stands on the floor close beside the windowsill, looking at it."
+          "show": "One plant in one pot. All its leaves hang limp over the rim of the pot, their tips below the rim. The windowsill is as high as {child}'s shoulders, so the whole plant is above {child}'s eyes. {child} stands right beside it, close enough to touch it, and looks up straight into its leaves."
         },
         {
           "page": 18,

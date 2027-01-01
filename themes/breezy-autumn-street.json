@@ -157,7 +157,7 @@
             "Is a ring of keys lying down inside the narrow gap between the stone steps and the brick wall?",
             "Is the child kneeling or crouching on the steps, with the whole head outside the gap?"
           ],
-          "show": "We look down a little from the front, so we see into the gap between the steps and the wall. The ring of keys lies on yellow leaves at the bottom of it, lit and in full view. {child} kneels on the lowest step with head and shoulders above the gap."
+          "show": "{child} is up on the lowest stone step with both knees on it, at its right end, and leans over to look down into the gap between the stone and the brick wall. The ring of keys is down inside the gap, below the sidewalk, lying on the yellow leaves at the bottom, small and in full view."
         },
         {
           "page": 18,
@@ -166,7 +166,46 @@
             "Is the magnet on a string, with the string in the child's hands?",
             "Is the child outside, beside stone steps?"
           ],
-          "show": "{child} stands beside the steps and holds the string up with both hands. The red horseshoe magnet hangs at its end in front of {child}'s coat, and the ring with a few keys hangs from the two tips of the magnet, touching nothing else."
+          "show": "{child} stands on the sidewalk right against the side of the stone steps, close enough to touch them, far from the road. {child} holds the string up with both hands. The red horseshoe magnet hangs at its end, and the ring of keys hangs from the magnet's two tips with one yellow leaf."
+        }
+      ]
+    }
+  ],
+  "fixedPictures": [
+    {
+      "id": "red-door-steps",
+      "kind": "place",
+      "name": "the red door steps",
+      "file": "breezy-autumn-street-gap.jpg",
+      "look": "The front of a narrow red-brown brick house on a breezy late autumn morning, seen from the front and from above. Grey stone steps in the middle come forward from a shut, bright red door. Left of the steps is plain roomy sidewalk, with a yellow-leaved street tree at the far left. Right of the steps a brick garden wall comes forward beside them. Between the right side of the steps and that brick wall is one long narrow dark gap in the ground, as wide as a small arm, going down deeper than the sidewalk, with yellow leaves at the very bottom.",
+      "pages": [
+        7,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        16,
+        17,
+        18
+      ],
+      "spots": [
+        {
+          "id": "sidewalk-left",
+          "at": "on the sidewalk right beside the left side of the stone steps"
+        },
+        {
+          "id": "lowest-step",
+          "at": "on the lowest stone step, at its right end beside the gap"
+        },
+        {
+          "id": "door-step",
+          "at": "on the top stone step in front of the red door"
+        },
+        {
+          "id": "gap-bottom",
+          "at": "at the bottom of the gap, between the steps and the brick wall"
         }
       ]
     }
