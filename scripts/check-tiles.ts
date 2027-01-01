@@ -6,7 +6,7 @@
  *
  *   npx tsx scripts/check-tiles.ts --max 1 --out out/tiles
  *
- * --ask  another wording of the question, to compare (default: the one in labels.json)
+ * --ask  other questions to ask instead, one --ask each (default: the one in labels.json). A picture passes when every one is a yes
  * --max  check no more pictures once this many dollars are spent
  */
 import nextEnv from "@next/env";
@@ -38,7 +38,7 @@ interface Tile {
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { max: { type: "string", default: "1" }, ask: { type: "string" }, out: { type: "string" } } });
+  const { values } = parseArgs({ options: { max: { type: "string", default: "1" }, ask: { type: "string", multiple: true }, out: { type: "string" } } });
   if (!values.out) throw new Error("Pass --out <folder>.");
   const max = Number(values.max);
   if (!(max >= 0)) throw new Error("--max is a number of dollars.");
@@ -47,7 +47,7 @@ async function main() {
   const { costOf } = await import("../lib/providers/types");
   const folder = path.resolve("workshop/story-reliability/evidence");
   const labels = JSON.parse(fs.readFileSync(path.join(folder, "labels.json"), "utf8")) as { question: string } & Record<string, string[]>;
-  if (values.ask) labels.question = values.ask;
+  const ask = values.ask ?? [labels.question];
   const out = path.resolve(values.out);
   fs.mkdirSync(out, { recursive: true });
   const vision = getVisionProvider();
@@ -63,7 +63,7 @@ async function main() {
     };
     const summary = { checked: done.length, agree: done.filter((t) => t.agrees).length, wrongOnesCaught: agreed("no"), rightOnesPassed: agreed("yes") };
     const ok = !stopped && tiles.every((t) => t.answer);
-    fs.writeFileSync(path.join(out, "result.json"), JSON.stringify({ ok, stopped, provider: vision.name, model: vision.model, question: labels.question, costUsd: Number(costUsd.toFixed(4)), summary, tiles }, null, 2));
+    fs.writeFileSync(path.join(out, "result.json"), JSON.stringify({ ok, stopped, provider: vision.name, model: vision.model, questions: ask, costUsd: Number(costUsd.toFixed(4)), summary, tiles }, null, 2));
     return summary;
   };
   const all = SHEETS.flatMap(({ file, across }) => labels[file].map((label, i) => ({ sheet: file, tile: i + 1, label, left: (i % across) * WIDTH, top: Math.floor(i / across) * HEIGHT })));
@@ -84,9 +84,10 @@ async function main() {
         continuity: "",
         heroNewborn: true,
         heroRides: true,
-        ask: [labels.question],
+        ask,
       });
-      const answer = r.value.asked?.[0]?.answer ?? null;
+      const asked = r.value.asked ?? [];
+      const answer = asked.length ? (asked.find((a) => a.answer !== "yes")?.answer ?? "yes") : null;
       costUsd += r.usage.costUsd;
       // "cannot tell" fails a picture in the app, so here it agrees with a "no".
       tiles.push({ ...tile, answer, agrees: (answer === "yes") === (tile.label === "yes"), check: r.value, costUsd: r.usage.costUsd });

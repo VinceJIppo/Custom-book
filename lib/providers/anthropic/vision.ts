@@ -73,7 +73,7 @@ const AskedSchema = z.object({ asked: list(z.object({ question: z.number().int()
 const askText = (ask: string[], parentNote?: string) =>
   `The image is one picture from a children's picture book. Nobody has told you what should be in it. Look at the whole picture, then answer each question below from the picture alone, never from what would be likely.
 For each question give: question, its number; how, one short sentence on what in the picture shows it; answer: "yes" when the picture clearly shows it, "no" when it shows something else, "cannot tell" when it is hidden, outside the picture or too muddled to be sure.
-Directions, sides and positions are told by the fixed things in the picture (for a car: the steering wheel, the hood, the windscreen, the backs of the front seats). A baby car seat faces backward when the baby's head is nearer to the front of the car (hood, dashboard, steering wheel) than the baby's feet; seen from inside, from the rear window looking forward, the baby then faces us. Numbers are counted one by one.${parentNote ? `\nThe child's parent asked for this change to the picture: "${parentNote}". A question about something it changes is "yes".` : ""}
+Directions, sides and positions are told by the fixed things in the picture: see where each one really is before you answer, and do not take the question's word for it. Numbers are counted one by one.${parentNote ? `\nThe child's parent asked for this change to the picture: "${parentNote}". A question about something it changes is "yes".` : ""}
 ${ask.map((q, i) => `Question ${i + 1}: ${q}`).join("\n")}`;
 
 /** The crowded-page question: who is here, missing, or drawn like someone else. */
