@@ -1,88 +1,76 @@
 {
- "number": 15,
+ "number": 16,
  "jobs": [
   {
-   "id": "kettle-lane-plans-2",
+   "id": "breezy-autumn-street-5",
    "script": "story-e2e",
-   "max": 0.5,
+   "max": 0.3,
    "args": [
     "--story",
-    "kettle-lane",
+    "breezy-autumn-street",
     "--words",
-    "workshop/story-reliability/kept/kettle-lane-plan.json",
-    "--plans-again",
+    "workshop/story-reliability/kept/breezy-autumn-street-4.json",
+    "--read-again",
     "--until",
-    "plans"
+    "words"
    ]
   },
   {
-   "id": "paddock-by-the-brook-plans-2",
+   "id": "where-is-big-cup-5",
    "script": "story-e2e",
-   "max": 0.5,
+   "max": 0.3,
    "args": [
     "--story",
-    "paddock-by-the-brook",
+    "where-is-big-cup",
     "--words",
-    "workshop/story-reliability/kept/paddock-by-the-brook-plan.json",
-    "--plans-again",
+    "workshop/story-reliability/kept/where-is-big-cup-4.json",
+    "--read-again",
     "--until",
-    "plans"
+    "words"
    ]
   },
   {
-   "id": "red-rock-loop-plans-2",
+   "id": "cottage-hens-3",
    "script": "story-e2e",
-   "max": 0.5,
+   "max": 1.1,
    "args": [
     "--story",
-    "red-rock-loop",
-    "--words",
-    "workshop/story-reliability/kept/red-rock-loop-plan.json",
-    "--plans-again",
+    "cottage-hens",
     "--until",
-    "plans"
+    "words"
    ]
   },
   {
-   "id": "littlest-hat-plans-2",
+   "id": "low-tide-shore-1",
    "script": "story-e2e",
-   "max": 0.5,
+   "max": 1.1,
    "args": [
     "--story",
-    "littlest-hat",
-    "--words",
-    "workshop/story-reliability/kept/littlest-hat-plan.json",
-    "--plans-again",
+    "low-tide-shore",
     "--until",
-    "plans"
+    "words"
    ]
   },
   {
-   "id": "misty-woods-plans-2",
+   "id": "wishing-garden-1",
    "script": "story-e2e",
-   "max": 0.5,
+   "max": 1.1,
    "args": [
     "--story",
-    "misty-woods",
-    "--words",
-    "workshop/story-reliability/kept/misty-woods-plan.json",
-    "--plans-again",
+    "wishing-garden",
     "--until",
-    "plans"
+    "words"
    ]
   },
   {
-   "id": "pinecone-pond-plans-2",
+   "id": "sunny-classroom-1",
    "script": "story-e2e",
-   "max": 0.5,
+   "max": 1.1,
    "args": [
     "--story",
-    "pinecone-pond",
-    "--words",
-    "workshop/story-reliability/kept/pinecone-pond-plan.json",
-    "--plans-again",
+    "sunny-classroom",
     "--until",
-    "plans"
+    "words"
    ]
   }
  ]

@@ -2,7 +2,7 @@
 
 Read this first, then `PLAYBOOK.md`. Newest decisions are at the bottom of each list.
 
-**Stage:** every story has a page plan that passed three readers. The app fixes are built. Real words are being made, hardest stories first (run 6: giant, red rock, hearthlight).
+**Stage:** run 16. Words have passed for kettle, moon, red rock, paddock, misty woods and pinecone. Set aside after three tries: giant, hearthlight, plumtree, best seat. Picture plans are being read for the passed ones and the Littlest Hat; then their hard pages are painted from the session. Live is untouched so far.
 
 ## Keys
 - Writer (Anthropic): the session's key is refused (401). Use the GitHub job.

@@ -1,9 +1,9 @@
 {
   "story": "cottage-hens",
   "kind": "live",
-  "hash": "189e1684afe4b5e2d968a0422e548f27cf1c818ef1017110f241648a3460e0cb",
+  "hash": "4d95e7f2e2754bc8bbbb399684004a211b4684ffb800123e7d842aeaff54f20e",
   "result": "parked",
-  "commit": "81a739fa3818",
+  "commit": "8c4b2db88edb",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {
