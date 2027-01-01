@@ -1,7 +1,7 @@
 import { READING_LEVEL_RULES } from "../../schemas/book";
 import { voiceFor } from "../../schemas/voices";
 import { verseShape, wordCap } from "../../schemas/storyText";
-import type { BlindRead, Outline, Scene } from "../../schemas/story";
+import type { BlindRead, Outline, Scene, SetSheet } from "../../schemas/story";
 import { OPENING_PAGES, type Opening } from "../../schemas/opening";
 import { budgetText, storyBudget } from "../../books/budget";
 import { audienceFor, audienceText } from "../../books/audience";
@@ -1397,6 +1397,64 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
   ]
     .filter(Boolean)
     .join("\n");
+}
+
+export const PLAN_READ_SYSTEM_PROMPT = `You read the picture plan of a children's picture book against its finished words, before an illustrator paints it. The illustrator paints exactly what the plan says, so a mistake in the plan is a mistake in the printed book. You are careful and sparing: you name only what a family turning the pages would notice, and you never change the words or the art style.`;
+
+/** One picture's plan as the reader of the plans gets it. */
+const sceneText = (scene: Scene) => JSON.stringify({ action: scene.action, characters: scene.characters, setting: scene.setting, framing: scene.framing, mustShow: scene.mustShow, continuity: scene.continuity, place: scene.place });
+type PlanToRead = { pages: Array<{ pageNumber: number; scene: Scene }>; coverScene: Scene; set?: SetSheet };
+
+/** The whole plan beside the words, and what the story and its people ask of every picture. */
+function planText(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber: number; text: string }>, kept: ReadonlySet<number>): string {
+  const set = plan.set;
+  return [
+    `The hero: ${heroCallName(ctx.child)}.`,
+    newbornSceneRule(ctx),
+    carSceneRule(ctx),
+    petSceneRule(ctx),
+    fixedPlacesRule(ctx),
+    hardPagesRule(ctx),
+    "",
+    set ? `The set. Places: ${JSON.stringify(set.places.map((p) => ({ id: p.id, name: p.name, indoor: p.indoor, layout: p.layout, spots: p.spots })))}\nProps: ${JSON.stringify(set.props)}` : "",
+    set?.states.length ? `The states (who is where, holds and wears what, what is lit, open or counted, each from its step's page until the next step; every picture is told the ones of its page):\n${set.states.map((t) => `- ${JSON.stringify({ subject: t.subject, aspect: t.aspect, steps: t.steps })}`).join("\n")}` : "",
+    "",
+    kept.has(0) ? "" : `The cover (page 0)\nPlan: ${sceneText(plan.coverScene)}`,
+    ...pages.map((p) => {
+      const scene = plan.pages.find((x) => x.pageNumber === p.pageNumber)?.scene;
+      return `Page ${p.pageNumber}${kept.has(p.pageNumber) ? " (painted already: never name it)" : ""}\nWords: ${JSON.stringify(p.text)}\nPlan: ${scene ? sceneText(scene) : "none"}`;
+    }),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** One read of the whole picture plan against the words (PLAN_READ). */
+export function planReadPrompt(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber: number; text: string }>, kept: ReadonlySet<number>): string {
+  return [
+    planText(ctx, plan, pages, kept),
+    "",
+    "Read it from the first page to the last, and for each picture ask:",
+    "- Is it one single moment of its own page's words, not two moments at once and not a moment of another page?",
+    "- Is everyone who must be there in it, where the words and the pages around it have them, and is nobody in it who is somewhere else or not yet in the story?",
+    "- Does it agree with the words about what is open or shut, lit or dark, held, worn, full or empty, and how many there are? Does each of those stay as it was until the words change it?",
+    "- Do its scene and the states of its page say the same?",
+    "- Does it keep the places that are painted already, and can each question for a hard picture be answered yes from what is planned?",
+    "problems: for each picture that fails, its page (0 is the cover), the problem in one plain sentence, and the fix in one plain sentence that says what the plan should have instead. At most 8, the worst first, and one entry a page. Leave out matters of taste, things the words leave open, and anything that is already right. An empty list is a good answer.",
+  ].join("\n");
+}
+
+/** The one repair of a picture plan: only the pictures with a problem, and the states behind them. */
+export function planRepairPrompt(ctx: StoryContext, plan: PlanToRead, pages: Array<{ pageNumber: number; text: string }>, kept: ReadonlySet<number>, problems: Array<{ page: number; problem: string; fix: string }>): string {
+  return [
+    planText(ctx, plan, pages, kept),
+    "",
+    "These pictures have a problem. Mend only them, and change as little as that takes:",
+    ...problems.map((p) => `- ${p.page ? `Page ${p.page}` : "The cover"}: ${p.problem} Fix: ${p.fix}`),
+    "",
+    "scenes: one entry for each of those pictures and no other, with its page (0 is the cover) and its whole scene: every field, the ones that were right word for word as they were. mustShow has 1 to 6 items.",
+    "states: only when a state is part of the problem, each track that changes, whole: its subject and aspect exactly as they were, and all its steps, the right ones as they were. Otherwise an empty list.",
+  ].join("\n");
 }
 
 export function revisePrompt(text: string, sceneAction: string | null, instruction: string, ctx: StoryContext, around: PageSurroundings = {}): string {

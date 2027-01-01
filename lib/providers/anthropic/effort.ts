@@ -19,6 +19,7 @@ export const STORY_STEPS = [
   "polish", // (polish: the light final fixes)
   "verse", // (verse)
   "art", // (art direction)
+  "planRead", // (plan read, and plan repair: the picture plan read against the words)
   "revisePages", // (rewrite pages: a parent's change to a range of pages)
   "reviseText", // (revise: a parent's change to one page)
   "theme", // (draftTheme, and the story maker: suggestStories, planStory, planStory change)

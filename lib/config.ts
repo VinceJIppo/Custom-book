@@ -98,6 +98,12 @@ const EnvSchema = z.object({
    * lib/providers/anthropic/storyPrompts.ts). Off: neither is told.
    */
   GENTLE_EDITOR: bool.default(true),
+  /**
+   * Read the whole picture plan against the words once before anything is painted, and mend the pages that
+   * don't fit, once (readPlan in lib/providers/anthropic/story.ts). Worked out at $0.04 to $0.10 a book. Off: the
+   * plan is held only to what code can check.
+   */
+  PLAN_READ: bool.default(true),
 
   IMAGE_PROVIDER: z.enum(["auto", "mock", "gemini", "openai"]).default("auto"),
   GEMINI_API_KEY: z.string().optional(),

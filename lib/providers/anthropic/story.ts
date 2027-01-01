@@ -34,9 +34,11 @@ import {
   type StorySetup,
   StoryLayoutSchema,
   RawSetSheetSchema,
+  RawStateTrackSchema,
   STATE_ASPECTS,
   FACINGS,
   TextZoneSchema,
+  list,
   validateStoryPages,
   type CharacterBible,
   type EditorReport,
@@ -70,7 +72,10 @@ import {
   retellingText,
   fullRewritePrompt,
   versifyPrompt,
+  PLAN_READ_SYSTEM_PROMPT,
   artDirectionPrompt,
+  planReadPrompt,
+  planRepairPrompt,
   editorPrompt,
   manuscriptPrompt,
   openingPrompt,
@@ -243,6 +248,11 @@ const WireOpening = z.object({
   promises: z.array(z.string()),
   coverScene: WireScene,
 });
+/** The picture plan read against the words (readPlan), and its one repair. Page 0 is the cover. */
+const WirePlanRead = z.object({ problems: z.array(z.object({ page: z.number().int(), problem: z.string(), fix: z.string() })) });
+const PlanReadSchema = z.object({ problems: list(z.object({ page: z.number().int().min(0), problem: note(300, 1), fix: note(400) }), 8) });
+const WirePlanRepair = z.object({ scenes: z.array(z.object({ page: z.number().int(), scene: WireScene })), states: WireSet.shape.states });
+const PlanRepairSchema = z.object({ scenes: list(z.object({ page: z.number().int().min(0), scene: SceneSchema }), 8), states: z.array(RawStateTrackSchema).default([]) });
 const ArtSchema = z.object({
   pages: z.array(z.object({ pageNumber: z.number().int().min(1), scene: SceneSchema, layout: StoryLayoutSchema, textZone: TextZoneSchema })).min(4).max(30),
   storySummary: note(1200, 20),
@@ -251,6 +261,8 @@ const ArtSchema = z.object({
   // Every state track and step is kept here; lib/books/state.ts cuts and logs when the plans are saved.
   set: RawSetSheetSchema.optional(),
 });
+
+type Art = z.infer<typeof ArtSchema>;
 
 /** Page numbers must run 1..n exactly. */
 function numberingProblems(pages: Array<{ pageNumber: number }>, n: number): string[] {
@@ -490,9 +502,12 @@ export class AnthropicStoryProvider implements StoryProvider {
   private readonly effort: Effort;
   private readonly stepEffort: StepEffort;
   private readonly finalRead: boolean;
+  /** One try only, for the reads a book can do without; null when they are off. */
+  private readonly planReader: ClaudeJson | null;
 
-  constructor(opts: ClaudeOptions & { stepEffort?: StepEffort; finalRead?: boolean }) {
+  constructor(opts: ClaudeOptions & { stepEffort?: StepEffort; finalRead?: boolean; planRead?: boolean }) {
     this.claude = new ClaudeJson(opts);
+    this.planReader = opts.planRead ? new ClaudeJson({ ...opts, maxAttempts: 1 }) : null;
     this.effort = opts.effort;
     this.stepEffort = opts.stepEffort ?? {};
     this.finalRead = opts.finalRead ?? true;
@@ -1028,6 +1043,16 @@ export class AnthropicStoryProvider implements StoryProvider {
       vignette
         ? []
         : misplacedSpreads(pages).map((p) => `The spread on page ${p} would start on a right-hand page and be cut down to one page. Use another layout there, or move the spread to a page where it starts on the left.`);
+    /** What code can see is wrong with a plan. The places that ship with the story are put in first, so nothing is asked about them. */
+    const slipsOf = (raw: Art): string[] => {
+      const a = bindFixed(raw, ctx);
+      return [...new Set([...(babyRides(ctx) ? carProblems(a, fixedPlaces(ctx)) : []), ...earlyPropProblems(open(a.pages), manuscriptPages, a.props), ...setProblems(a, manuscriptPages, kept), ...stateProblems(a.set, a.pages, manuscriptPages, planNames(ctx, outline.characters, a.set), kept)])];
+    };
+    /** Code tidies whatever the one extra try left (unknown places, the set picture's place, when each prop arrives). */
+    const tidy = (raw: Art): Art => {
+      const bound = bindFixed(raw, ctx);
+      return normalizeSet(babyRides(ctx) ? carIsNoPlace(bound, fixedPlaces(ctx)) : bound, manuscriptPages);
+    };
     const res = await this.claude.generate({
       label: "art direction",
       system: ART_SYSTEM_PROMPT,
@@ -1046,17 +1071,68 @@ export class AnthropicStoryProvider implements StoryProvider {
         return problems;
       },
       // The plan's problems share this one extra try; code settles everything else (lib/books/state.ts).
-      // The places that ship with the story are put in first, so nothing is asked about them (lib/books/fixedPictures.ts).
-      softCheck: (raw) => {
-        const a = bindFixed(raw, ctx);
-        return [...new Set([...(babyRides(ctx) ? carProblems(a, fixedPlaces(ctx)) : []), ...earlyPropProblems(open(a.pages), manuscriptPages, a.props), ...setProblems(a, manuscriptPages, kept), ...stateProblems(a.set, a.pages, manuscriptPages, planNames(ctx, outline.characters, a.set), kept)])].concat(spreadNotes(a.pages));
-      },
+      softCheck: (raw) => slipsOf(raw).concat(spreadNotes(raw.pages)),
       maxTokens: MAX_TOKENS.artDirection,
     });
-    // Code tidies whatever the one extra try left (unknown places, the set picture's place, when each prop arrives).
-    const bound = bindFixed(res.value, ctx);
-    const art = normalizeSet(babyRides(ctx) ? carIsNoPlace(bound, fixedPlaces(ctx)) : bound, manuscriptPages);
-    return { usage: res.usage, value: { pages: settleLayouts(art.pages, ctx.options.style), coverScene: art.coverScene, storySummary: art.storySummary, set: art.set } };
+    const art = await this.readPlan(tidy(res.value), { ctx, pages: manuscriptPages, kept: new Set([...kept, ...(ctx.painted?.cover ? [0] : [])]), tidy, slipsOf });
+    return { usage: art.usages.length ? sumUsage(this.name, [res.usage, ...art.usages]) : res.usage, value: { pages: settleLayouts(art.value.pages, ctx.options.style), coverScene: art.value.coverScene, storySummary: art.value.storySummary, set: art.value.set } };
+  }
+
+  /**
+   * The whole picture plan read once against the words before anything is painted (PLAN_READ), and the pages
+   * with a problem mended once. The book never fails because of it: whatever goes wrong, and a mend that
+   * breaks something code can see, leaves the plan as it was. What it cost always counts.
+   */
+  private async readPlan(art: Art, o: { ctx: StoryContext; pages: Array<{ pageNumber: number; text: string }>; kept: ReadonlySet<number>; tidy: (a: Art) => Art; slipsOf: (a: Art) => string[] }): Promise<{ value: Art; usages: Usage[] }> {
+    const reader = this.planReader;
+    const usages: Usage[] = [];
+    if (!reader) return { value: art, usages };
+    try {
+      const effort = this.effortFor("planRead", "low");
+      const read = await reader.generate({
+        label: "plan read",
+        system: PLAN_READ_SYSTEM_PROMPT,
+        effort,
+        build: () => planReadPrompt(o.ctx, art, o.pages, o.kept),
+        wire: WirePlanRead,
+        schema: PlanReadSchema,
+        maxTokens: MAX_TOKENS.planRead,
+      });
+      usages.push(read.usage);
+      // Pictures painted before the book was bought stay as they are (keepPainted in lib/books/preview.ts).
+      const there = new Set([0, ...art.pages.map((p) => p.pageNumber)]);
+      const problems = read.value.problems.filter((p) => there.has(p.page) && !o.kept.has(p.page));
+      if (!problems.length) return { value: art, usages };
+      const repair = await reader.generate({
+        label: "plan repair",
+        system: ART_SYSTEM_PROMPT,
+        effort,
+        build: () => planRepairPrompt(o.ctx, art, o.pages, o.kept, problems),
+        wire: WirePlanRepair,
+        schema: PlanRepairSchema,
+        maxTokens: MAX_TOKENS.planRepair,
+      });
+      usages.push(repair.usage);
+      const named = new Set(problems.map((p) => p.page));
+      const mended = new Map(repair.value.scenes.filter((s) => named.has(s.page) && s.scene.mustShow.length > 0).map((s) => [s.page, s.scene]));
+      const sameTrack = (a: { subject: string; aspect: string }, b: { subject: string; aspect: string }) => a.aspect === b.aspect && a.subject.trim().toLowerCase() === b.subject.trim().toLowerCase();
+      // Only tracks the plan already has, with something in them: a mend never takes one away.
+      const tracks = repair.value.states.filter((t) => t.steps.length > 0);
+      const value = o.tidy({
+        ...art,
+        pages: art.pages.map((p) => ({ ...p, scene: mended.get(p.pageNumber) ?? p.scene })),
+        coverScene: mended.get(0) ?? art.coverScene,
+        ...(art.set ? { set: { ...art.set, states: art.set.states.map((t) => tracks.find((x) => sameTrack(x, t)) ?? t) } } : {}),
+      });
+      const worse = o.slipsOf(value).length > o.slipsOf(art).length;
+      log.info("The picture plan was read against the words", { problems: problems.length, mended: worse ? 0 : mended.size });
+      return { value: worse ? art : value, usages };
+    } catch (err) {
+      const cost = costOf(err);
+      if (cost) usages.push(cost);
+      log.warn("Reading the picture plan failed, so it stays as it was", { err: errorMessage(err) });
+      return { value: art, usages };
+    }
   }
 
   /** Rewrites the chosen pages from the parent's note; returns only pages that changed. */
