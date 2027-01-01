@@ -7,7 +7,7 @@
     8
   ],
   "pitch": "Every morning the child crosses the five stepping stones at the bottom of the garden to say good morning to Toffee, the pony who is their best friend. Today they ride up the lane to the summer meadow for the first time this year. But the night's rain has left a wide shiny puddle right across the lane, and Toffee stops at the edge and will not take one more step.",
-  "setting": "A countryside home on a bright summer day after a night of rain: a garden running down to a slow, ankle deep brook with five flat stepping stones, and across it Toffee's grassy paddock with a little red-roofed stable and a white gate to the lane. The narrow lane runs uphill between tall green hedges to the summer meadow, full of long grass and buttercups around one big old oak tree.",
+  "setting": "A countryside home on a summer day after a night of rain: a garden running down to a slow, ankle deep brook with five flat stepping stones, and across it Toffee's grassy paddock with a little red-roofed stable and a white gate to the lane. The narrow lane climbs between tall green hedges, goes flat at the top and opens into the summer meadow: long grass and buttercups around one big old oak tree.",
   "supportingCast": [
     {
       "name": "Toffee",
@@ -17,17 +17,17 @@
   ],
   "storyBeats": [
     "good morning to Toffee across the five stepping stones",
-    "the first crossing, when the brook looked deep: Easy, step where I step",
+    "the first crossing, when the brook looked deep: Easy. Step where I step.",
     "brushing Toffee the way her hair grows and a carrot on a flat hand",
     "a buckled helmet, the saddle and a slow ride up the lane on the lead rope",
     "a wide shiny puddle from hedge to hedge, and Toffee stops",
     "please and a soft squeeze from the saddle, but Toffee will not move",
     "lifted down, a pull on the rope only makes Toffee lean back",
-    "crouching low: a puddle full of sky, and Toffee cannot see the bottom",
-    "the child remembers the stepping stones and walks in first",
-    "Easy, step where I step; a soft blow, the sky wobbles and a white sock steps in",
-    "sweet grass and a rest under the old oak in the summer meadow",
-    "a pink evening puddle, and Easy on the middle stone at goodnight"
+    "crouching low: a puddle full of sky, with no bottom to see",
+    "one boot toe in the water, and there is the lane",
+    "the child walks in first: Easy. Step where I step.",
+    "a soft blow, the sky wobbles and a white sock steps in",
+    "the meadow, a pink evening puddle, and Easy on the middle stone"
   ],
   "powerIdeas": "The child's calm voice, steady hand and choice to go first are the power: Toffee trusts the child, so when the child stands in the puddle she can see it is safe. A favorite color can be the child's riding helmet, and a favorite food can be the picnic under the oak.",
   "artDirection": {
@@ -47,19 +47,18 @@
     "a buckled riding helmet and short boots with a small heel whenever the child rides or leads Toffee; a slow walk only, no trotting, galloping or jumping",
     "a grown-up holds Toffee's lead rope on every riding page and is right beside the child whenever the child leads her; nobody ever walks or stands behind Toffee",
     "treats only on a flat open hand: carrots or apple pieces; Toffee also eats grass and hay, and never the picnic, sweets or chocolate",
-    "plant at the start: the first time, the brook looked deep and the stones were scary until a grown-up went first: 'Easy. Step where I step.'",
-    "each morning since, the child whispers 'Easy' on the middle stone; the brook is slow and only ankle deep, and a grown-up is close by at the brook",
-    "the puddle fills the lane from hedge to hedge just before the meadow; still and shiny, it mirrors the sky, so Toffee cannot see that it is only toe deep",
+    "the brook is slow and only ankle deep, and a grown-up is close by whenever the child crosses it",
+    "the puddle is only toe deep and lies on the flat top of the lane, just before the meadow; still and shiny, it mirrors the sky",
     "Toffee is worried, never naughty: she stops with her ears pointed at the puddle and snorts softly; she never rears, kicks, bolts or jumps; nobody is hurt",
-    "the failed tries are gentle: please and a soft squeeze of the legs (never a kick), then, lifted down, a tug on the rope that makes her lean back; nobody falls",
-    "only the child finds the fix: they walk in first, stand a little to Toffee's side (never right in front), rope loose, hand out: 'Easy. Step where I step.'",
-    "the grown-up never pulls Toffee, leads her through or explains the trick; the child never wraps the rope round a hand; no signs, brands or readable words",
-    "the ending echoes the start: Toffee walks straight through the pink evening puddle, and the child whispers 'Easy' on the middle stone, looking back at her"
+    "every try is gentle: a soft squeeze of the legs (never a kick), a light pull on the rope (never a jerk); nobody falls",
+    "when leading, the child stands a little to Toffee's side, never right in front, with the rope loose and never wrapped round a hand",
+    "the grown-up never pulls Toffee, leads her through or explains the trick: only the child finds the fix",
+    "no signs, brands or readable words anywhere"
   ],
   "familyParts": {
-    "grownUp": "Holds Toffee's lead rope on every riding page, lifts the child down at the puddle and says the meadow can wait for another day. Never pulls Toffee or leads her through. They first said 'Easy. Step where I step.'",
-    "youngerChild": "Walks along in boots and wants to splash in the puddle, but waits quietly so Toffee is not worried. Once Toffee is across, they step through too, right where the child stepped, and share the picnic under the oak.",
-    "olderChild": "Walks beside carrying the picnic basket. At the puddle they offer to lead Toffee instead, then step back when the child asks to try. They never pull Toffee or explain the trick, and cheer from the far side.",
+    "grownUp": "Holds Toffee's lead rope on every riding page, lifts the child down at the puddle and says the meadow can wait. Never pulls Toffee or leads her through. At the brook, they first said 'Easy. Step where I step.'",
+    "youngerChild": "Walks along in boots and wants to splash in the puddle, but waits quietly at the side with a grown-up. Once Toffee is across, they step through too, right where the child stepped, and share the picnic under the oak.",
+    "olderChild": "Walks beside carrying the picnic basket. At the puddle they wait on the dry lane, well to the side, while the hero tries. They never pull Toffee or explain the trick, and cross after Toffee with the picnic.",
     "withoutGrownUp": "A grown-up holds the lead rope on every riding page and stays close at the brook and the puddle: say only 'a grown-up' and show only their hands, back or boots, never their face, even in the memory."
   },
   "starters": [
@@ -70,7 +69,110 @@
       "trait": "Trust",
       "whimsy": 2,
       "voice": "quiet-wisdom",
-      "idea": "Each morning the child crosses five stepping stones to Toffee, whispering 'Easy' on the middle one: the first time, the brook looked deep, until a grown-up went first and said 'Easy. Step where I step.' Today the child rides Toffee to the summer meadow, a grown-up at the rope. A shiny puddle fills the lane and Toffee stops. Please fails: words can't show her it is safe. Pulling fails: she leans back, far bigger than the child. Crouching, the child sees sky in it: Toffee can't see the bottom. Remembering the stones, the child walks in first: 'Easy. Step where I step.' Toffee follows."
+      "idea": "Each morning the child crosses five stepping stones to Toffee, whispering 'Easy' on the middle one. The first time, the brook looked deep, until a grown-up went first: 'Easy. Step where I step.' Today the child rides Toffee to the summer meadow, a grown-up at the rope. A shiny puddle fills the lane and Toffee stops. Asking fails: her feet stay put. Pulling fails: she leans back, far bigger than the child. Crouching, the child sees only sky in it. One boot toe shows it is shallow. Thinking of the brook, the child walks in first: 'Easy. Step where I step.' Toffee follows.",
+      "openingPages": 8,
+      "tries": 2,
+      "plan": {
+        "pages": [
+          "Every morning the child crosses the brook at the bottom of the garden, on five flat stepping stones, to say good morning to Toffee. Toffee is a pony, and the child's best friend.",
+          "The first time, the brook looked deep, and the child stopped at the edge. A grown-up went first, onto the first stone, and held out a hand. \"Easy,\" said the grown-up. \"Step where I step.\"",
+          "Now the child walks across alone, with a grown-up close by. But on the middle stone, every morning, the child still whispers, \"Easy.\" Across the brook, Toffee waits with her ears up.",
+          "In the paddock the child brushes Toffee the way her hair grows, and gives her a carrot on a flat hand. Toffee eats the carrot. Then she checks the child's pockets for another.",
+          "Last night it rained. Today is the first ride of the year to the summer meadow. The child buckles on a riding helmet and sits up in the saddle, and a grown-up takes the lead rope.",
+          "Out of the white gate and up the lane they go, clip, clop, between the tall green hedges. Toffee walks a little faster. She remembers the meadow grass.",
+          "At the top, where the lane goes flat, a wide shiny puddle lies from hedge to hedge. The meadow is just behind it. Toffee stops at the edge, all four feet on the dry lane.",
+          "There is a hedge on each side and no way around. Toffee points her ears at the puddle and snorts softly. \"The meadow can wait,\" says a grown-up. \"Let me ask her,\" says the child.",
+          "The child gives a soft squeeze with both legs. \"Walk on, please.\" One of Toffee's ears turns around to listen. \"Pretty please?\" The other ear turns around. Her feet stay where they are.",
+          "So a grown-up lifts the child down, and the child stands beside Toffee on the dry lane, with a hand on her warm neck. The puddle is very shiny and very still.",
+          "The child takes the lead rope and pulls. Toffee leans back. The child leans too. It is a bit like pulling a house. Nobody goes anywhere.",
+          "The child hands the rope to a grown-up and crouches down at the edge to look. The puddle is full of sky. There is blue, and a big white cloud, a long, long way down.",
+          "The child puts the toe of one boot in. The sky wobbles. The water comes up to the toe of the boot and no higher, and underneath there is only the lane.",
+          "The child looks at Toffee. Toffee is looking at the puddle, at all that sky. The child thinks of the brook, and the first stone, and the hand held out.",
+          "The child takes the rope, loose this time, and walks in first, to the middle of the puddle, a little to one side. The child turns and holds out a hand. \"Easy,\" says the child. \"Step where I step.\"",
+          "Toffee puts her nose down and blows. The cloud wobbles. She lifts one foot with a white sock, and sets it down in the sky. Splish. It is only water.",
+          "Then comes the other white sock, and then her back feet. Splish, splash, splish. The child walks beside her, all the way across, and Toffee steps out at the meadow with wet feet.",
+          "In the summer meadow Toffee eats long sweet grass under the big oak tree. The child has a picnic on a blanket. Toffee has finished checking the grass, and comes to check the picnic.",
+          "In the evening they go home down the lane, a grown-up at the rope and the child in the saddle. The puddle is full of pink sky now. Toffee walks straight through it. Splish, splash, splish, splash.",
+          "Toffee is back in her paddock. The child crosses the brook for bed, one stone, two stones. On the middle stone the child looks back at Toffee. Her ears are up. \"Easy,\" the child whispers."
+        ],
+        "samples": [
+          {
+            "page": 4,
+            "text": "{child} held out a carrot on a flat hand. Toffee ate the carrot. Then she checked {child}'s pockets, one after the other, in case there was another."
+          },
+          {
+            "page": 11,
+            "text": "{child} took the rope and pulled. Toffee leaned back. {child} leaned back too. It was a bit like pulling a house. Nobody went anywhere."
+          },
+          {
+            "page": 20,
+            "text": "Toffee was back in her paddock. {child} crossed the brook for bed, one stone, two stones, and on the middle one stopped and looked back. Two ears were up in the last of the light. \"Easy,\" {child} whispered."
+          }
+        ],
+        "notes": [
+          "Secret until page 15: nobody says Toffee is like the child at the brook, and page 14 never explains. The puddle looks deep until page 13.",
+          "Two failed tries: asking from the saddle (9) and pulling the rope (11). For little ones the pull can be one short line.",
+          "Keep word for word on pages 2 and 15: \"Easy. Step where I step.\" The last word of the book is \"Easy\", whispered on the middle stone.",
+          "A grown-up holds the rope whenever the child rides, and stands right beside them when the child leads. Nobody stands behind Toffee. Toffee gets no picnic."
+        ],
+        "mustSay": [
+          {
+            "page": 2,
+            "any": [
+              "step where I step"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 7,
+            "any": [
+              "puddle"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 13,
+            "any": [
+              "toe",
+              "toes",
+              "shallow"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 15,
+            "any": [
+              "step where I step"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 20,
+            "any": [
+              "Easy"
+            ],
+            "when": "on"
+          }
+        ]
+      },
+      "hardPages": [
+        {
+          "page": 7,
+          "ask": [
+            "Does the puddle reach across the whole lane from hedge to hedge, with no dry way around?",
+            "Are all four of the pony's feet on dry ground, out of the water?",
+            "Is the child in the saddle, and does the lead rope go from the pony's halter to a grown-up's hand?"
+          ]
+        },
+        {
+          "page": 15,
+          "ask": [
+            "Is the child standing in the puddle while all four of the pony's feet are on dry ground?",
+            "Does the lead rope hang loose from the pony's halter to the child's hand?",
+            "Is the water no higher than the feet of the child's boots?"
+          ]
+        }
+      ]
     }
   ],
   "houseOrder": 6,
