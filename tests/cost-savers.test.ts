@@ -291,7 +291,7 @@ describe("cost savers", () => {
     resetProviders({ image: images, vision, upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
     const bookId = await newBook();
     const pages = await db.page.findMany({ where: { bookId, kind: "story" } });
-    expect(pages.every((p) => p.imageStatus === "ready")).toBe(true);
+    expect(pages.every((p) => p.imageStatus === "flagged")).toBe(true);
     expect(pages[0].qaIssues).toEqual(["Not checked: the picture check was unavailable"]);
     expect(vision.checks).toBe(13);
     const pictureJobs = await db.generationJob.findMany({ where: { bookId, type: { in: ["page.illustrate", "book.cover"] } } });

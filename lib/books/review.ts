@@ -30,7 +30,7 @@ import { queuePictures } from "./pictures";
 import { referencesOf } from "./references";
 import { settleLayouts } from "./paginate";
 import { bindFixed } from "./fixedPictures";
-import { keepPainted, paintedFor, paintedOpening, paintedPage } from "./preview";
+import { keepPainted, paintedFor, paintedOpening, coverCheckOf, paintedPage } from "./preview";
 import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../spending/spend";
 import { ceilingFor, storyTryUsd, withCostCeiling } from "../cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
@@ -248,7 +248,7 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
           ...(cover ? { coverImageKey: cover } : {}),
           outline: {
             ...(book.outline as object),
-            ...(cover ? { coverFit: "below-title", coverVersion: book.version } : {}),
+            ...(cover ? { coverFit: "below-title", coverVersion: book.version, coverCheck: coverCheckOf(painted!.opening) } : {}),
             coverScene: cover ? painted!.opening.coverScene : art.coverScene,
             storySummary: art.storySummary,
             artText: Object.fromEntries(story.map((p) => [p.storyNumber, p.text])),

@@ -462,7 +462,7 @@ describe("character likeness pipeline", () => {
     const pages = await db.page.findMany({
       where: { bookId: res.bookId, kind: "story" },
     });
-    expect(pages.every((p) => p.imageStatus === "ready")).toBe(true);
+    expect(pages.every((p) => p.imageStatus === "flagged")).toBe(true);
     expect(pages[0].qaIssues).toEqual([
       "Not checked: the picture check was unavailable",
     ]);
