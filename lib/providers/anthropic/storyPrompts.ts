@@ -8,7 +8,7 @@ import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
 import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
 import { heroIsGrownUp, heroIsPet, heroSpecies, type CastMemberSnapshot } from "../../schemas/child";
-import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, babyRides, familyPartFor } from "../../schemas/theme";
+import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, babyRides, familyPartFor, type StoryPlan } from "../../schemas/theme";
 import { getConfig } from "../../config";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
@@ -623,6 +623,22 @@ function parentAsked(ctx: StoryContext): string[] {
   return asked.length ? ["The parent asked for this. A page changed to follow it is correct, never a missing event:", ...asked.map((x) => `- ${x}`)] : [];
 }
 
+/** The chosen story's page plan, when it has one for this many pages. */
+function planOf(ctx: StoryContext): StoryPlan | undefined {
+  const plan = chosenStarter(ctx)?.plan;
+  return plan?.pages.length === ctx.options.length ? plan : undefined;
+}
+
+/** The words this book's plan can't do without, with the family's names in (lib/books/planKept.ts). */
+export function planWords(ctx: StoryContext): StoryPlan["mustSay"] {
+  const grownup = (ctx.cast ?? []).some((m) => m.kind === "grownup");
+  return planOf(ctx)?.mustSay?.flatMap((m) => {
+    // With no grown-up in the book, nobody can be asked to name one.
+    const any = m.any.filter((w) => grownup || !w.includes("{grownup}")).map((w) => fillPlanNames(w, ctx));
+    return any.length ? [{ ...m, any }] : [];
+  });
+}
+
 /**
  * The story maker's approved page plan, for every step that plans, writes or edits this book ("" when
  * the story has none, or when the book has another number of pages than the plan). The first-time
@@ -631,8 +647,8 @@ function parentAsked(ctx: StoryContext): string[] {
 export function approvedPlan(ctx: StoryContext, step: keyof typeof PLAN_STEP): string {
   const words = approvedWords(ctx);
   if (words) return approvedWordsBlock(ctx, words, step);
-  const plan = chosenStarter(ctx)?.plan;
-  if (!plan || plan.pages.length !== ctx.options.length) return "";
+  const plan = planOf(ctx);
+  if (!plan) return "";
   const { attempts } = storyBudget(ctx.options.length, ctx.options.readingLevel);
   return [
     "APPROVED PAGE PLAN (the story's maker approved it page by page, and this book follows it):",

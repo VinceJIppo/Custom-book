@@ -79,6 +79,7 @@ import {
   rewritePrompt,
   themePrompt,
   openingPagesFor,
+  planWords,
 } from "./storyPrompts";
 import { errorMessage, log } from "../../log";
 import { findProtectedNames } from "../../safety/protectedNames";
@@ -87,6 +88,7 @@ import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 import { carIsNoPlace, carProblems } from "../../books/car";
+import { planKept } from "../../books/planKept";
 import { placeId, planNames, stateProblems } from "../../books/state";
 import { approvedWords, nothingToWrite, withOpeningWords, withWritten, writtenProblems, type BookWords } from "../../books/approvedWords";
 import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, heroCallName, parentNotes } from "../../books/familyNames";
@@ -693,11 +695,14 @@ export class AnthropicStoryProvider implements StoryProvider {
     const heroName = heroCallName(ctx.child);
     // Plain-code continuity slips (new glasses mid-adventure, a fox called a puppy) always count as major.
     // A parent called by first name in the telling is a minor issue: it only ever costs a polish.
+    // So do words the story's page plan can't do without (lib/books/planKept.ts).
+    const mustSay = planWords(ctx);
+    const planSlips = (m: Manuscript) => planKept(mustSay, m.pages, ctx.opening?.pages.length);
     const slipsIn = (m: Manuscript): EditorReport["issues"] => {
       // A pet star talking in words is a slip too (the story's own rules say it never does).
       const petTalk = heroIsPet(ctx.child) ? petSpeechProblems(m.pages, heroName, heroSpecies(ctx.child)) : [];
       const settled = (x: { page: number }) => isOpeningPage(ctx.opening, x.page);
-      return [...continuityProblems(m.pages, outline, heroName, ctx.appearance?.hero), ...petTalk].filter((x) => !settled(x)).map((x) => ({ ...x, severity: "major" as const }));
+      return [...planSlips(m), ...[...continuityProblems(m.pages, outline, heroName, ctx.appearance?.hero), ...petTalk].filter((x) => !settled(x)).map((x) => ({ ...x, severity: "major" as const }))];
     };
     const withSlips = (r: EditorReport): EditorReport => {
       const slips = slipsIn(manuscript);
@@ -798,6 +803,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       const order = (a: EditorReport, b: EditorReport) => serious(a).length - serious(b).length || (b.retellingMatch ?? 0) - (a.retellingMatch ?? 0) || a.issues.length - b.issues.length;
       return judged.reverse().sort((a, b) => order(a.report, b.report))[0] ?? null;
     };
+    const noteOf = (i: EditorReport["issues"][number]) => (new RegExp(`^(By )?page ${i.page}\\b`, "i").test(i.problem) ? i.problem : `${i.page ? `Page ${i.page}` : "Whole story"}: ${i.problem}`);
     const wordsOf = ({ pages, dedication, backCoverBlurb }: Manuscript): Manuscript => ({ pages, dedication, backCoverBlurb });
     /** An extra step the book can do without: when it fails, the words stay as they are, and what it cost still counts. */
     const extra = async <T>(what: string, step: () => Promise<T>): Promise<T | null> => {
@@ -838,9 +844,9 @@ export class AnthropicStoryProvider implements StoryProvider {
         wordsNote = serious(kept.report)
           // What plain code found is looked for again below.
           .filter((i) => !slips.some((x) => x.problem === i.problem))
-          .map((i) => `${i.page ? `Page ${i.page}` : "Whole story"}: ${i.problem}${again && text(before, i.page) === text(manuscript, i.page) ? "" : " (Changed since, and not read again.)"}`);
+          .map((i) => `${noteOf(i)}${again && text(before, i.page) === text(manuscript, i.page) ? "" : " (Changed since, and not read again.)"}`);
       }
-      if (this.finalRead) wordsNote = [...wordsNote, ...slipsIn(manuscript).map((i) => `Page ${i.page}: ${i.problem}`)];
+      wordsNote = [...wordsNote, ...(this.finalRead ? slipsIn : planSlips)(manuscript).map(noteOf)];
       await save("done");
     };
     const PROSE = ["draft", "rewrite"];
