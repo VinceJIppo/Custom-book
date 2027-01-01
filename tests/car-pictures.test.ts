@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { CAR_CHECK, carIsNoPlace, carIsWrong, carPaintRule, carProblems, showsTheCar } from "@/lib/books/car";
+import { CAR_ASK, CAR_CHECK, carIsNoPlace, withCarAsk, carPaintRule, carProblems, showsTheCar } from "@/lib/books/car";
 import type { ModelCaller } from "@/lib/providers/anthropic/client";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import { artDirectionPrompt } from "@/lib/providers/anthropic/storyPrompts";
@@ -221,7 +221,7 @@ describe("the car in a painted page", () => {
 });
 
 describe("the picture check", () => {
-  it("looks for a seat facing the wrong way, a row too many and a car cut open, in a story with a drive only", async () => {
+  it("leaves the seat's direction to a question of its own, asked only of a picture with the baby in the car", async () => {
     const asked: string[] = [];
     const caller: ModelCaller = async (args) => {
       asked.push(JSON.stringify(args));
@@ -232,9 +232,13 @@ describe("the picture check", () => {
     const r = await checker.checkPage({ ...input, heroRides: true });
     const rule = JSON.stringify(CAR_CHECK).slice(1, -1);
     expect(asked[0]).toContain(rule);
-    expect(r.value).toMatchObject({ ok: false, story: { missing: ["The car: turn the baby's car seat to face the rear window"] } });
-    expect(carIsWrong(r.value.story.missing)).toBe(true);
-    expect(carIsWrong(["the duck is missing", "a red car should be green"])).toBe(false);
+    expect(r.value.ok).toBe(false);
+    const inside = scene({ action: "the baby sleeps in the car", framing: "from the rear window, looking forward" });
+    expect(withCarAsk(["Is the duck there?"], inside)).toEqual(["Is the duck there?", CAR_ASK]);
+    expect(withCarAsk([CAR_ASK], inside)).toEqual([CAR_ASK]);
+    expect(withCarAsk([], scene({}), "the back of the car, seen from its rear window")).toEqual([CAR_ASK]);
+    // Home again, with the car behind them: nobody is in it.
+    expect(withCarAsk([], scene({ action: "Daddy carries the baby away from the car", framing: "wide, from the front step" }))).toEqual([]);
     await checker.checkPage(input);
     await checker.checkPage({ ...input, heroRides: true, subject: "set" });
     for (const a of asked.slice(1)) expect(a).not.toContain(rule);

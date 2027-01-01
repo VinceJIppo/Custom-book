@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CAR_ASK } from "@/lib/books/car";
 import sharp from "sharp";
 import { db } from "@/lib/db";
 import { createChild, createGrownUp, deleteChildEverything } from "@/lib/children/service";
@@ -336,8 +337,9 @@ describe("cost savers", () => {
     vision.checkPage = async (input: PageCheckInput) => {
       const times = (seen.get(input.pageText) ?? 0) + 1;
       seen.set(input.pageText, times);
-      const wrong = input.pageText.includes("went past you") && times === 1 ? ["The car: turn the baby's car seat to face the rear window"] : input.pageText.includes("whole row of empty hooks") ? ["the green hat"] : [];
-      return { value: { likeness: null, story: { score: wrong.length ? 0.4 : 1, missing: wrong }, ok: !wrong.length }, usage: { provider: "fake", costUsd: 0.01 } };
+      const asked = (input.ask ?? []).map((question) => ({ question, how: "the feet point to the driver", answer: question === CAR_ASK && input.pageText.includes("buckled you into your car seat") && times === 1 ? ("no" as const) : ("yes" as const) }));
+      const wrong = input.pageText.includes("whole row of empty hooks") ? ["the green hat"] : [];
+      return { value: { likeness: null, story: { score: wrong.length ? 0.4 : 1, missing: wrong }, asked, ok: !wrong.length && asked.every((a) => a.answer === "yes") }, usage: { provider: "fake", costUsd: 0.01 } };
     };
     resetProviders({ image: images, vision, upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
     const baby = await createChild(userId, { ...childInput, firstName: "Rosie", nickname: undefined, age: 0, newborn: true, babyLook: { hairAmount: "fuzz", hairColor: "brown", eyeColor: "brown", skinTone: "fair" }, pronouns: "she" });
@@ -349,10 +351,10 @@ describe("cost savers", () => {
     await drainQueue();
     const pages = await db.page.findMany({ where: { bookId: res.bookId, kind: "story" }, orderBy: { storyNumber: "asc" } });
     const draws = pages.map((p) => seen.get(p.text));
-    expect(draws[3]).toBe(2);
+    expect(draws[2]).toBe(2);
     expect(draws.filter((n) => n === 2)).toHaveLength(1);
-    expect(pages[3]).toMatchObject({ imageStatus: "ready" });
-    expect(fixes).toEqual([expect.stringContaining("The car: turn the baby's car seat to face the rear window")]);
+    expect(pages[2]).toMatchObject({ imageStatus: "ready" });
+    expect(fixes).toEqual([expect.stringContaining(CAR_ASK)]);
     // Anything else the check finds is still only flagged, for the parent to decide.
     expect(pages[19]).toMatchObject({ imageStatus: "flagged", qaIssues: ["Story: the green hat"] });
   });

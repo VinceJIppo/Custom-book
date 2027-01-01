@@ -38,7 +38,7 @@ import { snapshotPage } from "../../books/pages";
 import { parentAsked } from "../../books/pictureNotes";
 import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, babyRides, type ArtStyle } from "../../schemas/theme";
-import { carIsWrong } from "../../books/car";
+import { withCarAsk } from "../../books/car";
 import type { CastLineup, CastRef, EditCastRef, EditRequest, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import { failedAsks, type PersonProblem } from "../../providers/vision/types";
 import { hardPagesOf } from "../../providers/anthropic/storyPrompts";
@@ -573,6 +573,7 @@ export async function prepareIllustration(args: ArtArgs) {
   // thing arrived shows the way clear.
   const sketch = args.kind === "set" && !found.sketch && !found.indoor ? await blockedWaySketch(found, aspect) : null;
   const set = sketch ? { ...found, painted: undefined, sketch: { image: sketch.image, ...sketch.info } } : found;
+  const ask = babyRides(ctx) ? withCarAsk(args.ask ?? [], args.scene, set?.plate?.same ? set.place?.name : undefined) : (args.ask ?? []);
   const request = (note?: string): IllustrationRequest => ({
     characterRef: character?.image ?? null,
     ...(heroUsual ? { heroUsual } : {}),
@@ -588,7 +589,7 @@ export async function prepareIllustration(args: ArtArgs) {
     palette: ctx.theme.artDirection.palette,
     label: args.label,
     note,
-    ...(args.ask?.length ? { ask: args.ask } : {}),
+    ...(ask.length ? { ask } : {}),
     story: args.story,
     cast,
     ...(lineup ? { lineup } : {}),
@@ -602,12 +603,12 @@ export async function prepareIllustration(args: ArtArgs) {
     set,
     fix: args.fix,
   });
-  return { ctx, target, character, heroUsual, childName, request, set, cast, lineup, drawings, editCast, editOthers };
+  return { ctx, target, character, heroUsual, childName, ask, request, set, cast, lineup, drawings, editCast, editOthers };
 }
 
 export async function renderArt(args: ArtArgs): Promise<RenderResult> {
   const { book } = args;
-  const { ctx, target, character, heroUsual, childName, request, set, cast, lineup, drawings, editCast, editOthers } = await prepareIllustration(args);
+  const { ctx, target, character, heroUsual, childName, ask, request, set, cast, lineup, drawings, editCast, editOthers } = await prepareIllustration(args);
   const image = getImageProvider();
   const usages: Usage[] = [];
   let draws = 0;
@@ -681,7 +682,6 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
     let flagged = false;
     let failed: string[] = [];
     let unchecked = false;
-    const ask = args.ask ?? [];
     /** False: only the page's own questions count (a book's first pages, before it is bought). */
     const checkAll = args.check !== false || !!lineup;
 
@@ -791,11 +791,10 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           );
         if (result.plan?.length) fixes.push(`The picture must follow this page's plan: ${result.plan.join("; ")}.`);
         // In "flag" mode (the default) the parent decides whether to redraw. The set picture is always
-        // redrawn once: every page copies it, and the parent never sees it. So is a car with the baby's seat the
-        // wrong way round (lib/books/car.ts): that isn't safe to show. And so is a picture that fails one of its
-        // story's own questions. A continuity fix draws once, and a parent's change is never changed again for one.
+        // redrawn once: every page copies it, and the parent never sees it. So is a picture that fails one of its
+        // story's own questions, or the car's (lib/books/car.ts). A continuity fix draws once, and a parent's change is never changed again for one.
         const again = wrongAsks(result) > 0 && !args.editFrom;
-        if ((again || (checkAll && (getConfig().PICTURE_CHECK === "redraw" || args.kind === "set" || (babyRides(ctx) && carIsWrong(result.story.missing))))) && !peopleOnly && !args.oneDraw && (args.priorDraws ?? 0) + draws < maxDraws) {
+        if ((again || (checkAll && (getConfig().PICTURE_CHECK === "redraw" || args.kind === "set"))) && !peopleOnly && !args.oneDraw && (args.priorDraws ?? 0) + draws < maxDraws) {
           const second = await draw(
             `Important corrections: ${fixes.join(" ")}`,
           );

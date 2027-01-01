@@ -326,7 +326,7 @@ function withStoryEdit(stored: ThemeConfig, { story, familyParts, plan }: StoryE
   if (!starter) return stored;
   const planned = plan && (plan.pages.length || plan.samples.length || plan.notes.length);
   // A page's questions, and the words it must say, are about its plan line: once that changes they would fail a right page.
-  const sameLine = ({ page }: { page: number }) => page === 0 || (!!planned && plan.pages[page - 1] === starter.plan?.pages[page - 1]);
+  const sameLine = ({ page }: { page: number }) => page === 0 || plan?.pages[page - 1] === starter.plan?.pages[page - 1];
   const hardPages = plan && starter.hardPages?.filter(sameLine);
   const mustSay = starter.plan?.mustSay?.filter(sameLine);
   const next = changed<Starter>(starter, {

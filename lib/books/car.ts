@@ -17,9 +17,6 @@ import { placeId } from "./state";
 type Shipped = ReadonlyArray<{ id: string }>;
 const isShipped = (fixed: Shipped, p: { id: string }) => fixed.some((f) => f.id === p.id);
 
-/** How the picture check starts a car mistake. */
-const CAR_MISTAKE = "The car:";
-
 /** True when a page's picture is in or at the car. Only what the picture shows counts, never the words: a daydream's words may start at a red light. */
 export function showsTheCar(scene: Pick<Scene, "action" | "setting" | "framing" | "mustShow">): boolean {
   return mentionsCar([scene.action, scene.setting, scene.framing, ...(scene.mustShow ?? [])].join(" "));
@@ -70,11 +67,22 @@ export function carPaintRule(names: string[], scene?: CarScene, copied?: string)
     .join(" ");
 }
 
-/** What the picture check looks for, added to "does the picture show what the words say". */
-export const CAR_CHECK = ` If there is a car in the picture, look at it too. Each of these is a real mistake: storyScore is at most 0.5, and missing says what to draw instead, starting with "${CAR_MISTAKE}". (a) The baby's car seat faces the way the car drives. Find the steering wheel and the hood first: the baby's head must be nearer to them than the baby's feet. The baby and the driver must face opposite ways. (b) A grown-up who rides beside the baby sits in a different row, or a seat or a person is between the baby and the front seats. (c) The car is cut open or see-through, or its hood, windscreen, roof, side or a wheel is left out so that we can look in. (d) The baby is alone in the car. These are fine: one open back door while the car is parked, and a view from inside, where the rest of the car lies outside the picture and the street shows through the windows.`;
+/**
+ * What a picture with the baby in the car is asked, in a look of its own (starter.hardPages works the same way).
+ * On 23 car pictures a person had judged, this one question caught 7 of 8 wrong seats and passed 14 of 15 right
+ * ones. The long rule the page check had before passed 1 of 15, and "is the seat the right way round" caught 2 of 8
+ * (scripts/check-tiles.ts). A "no" is painted once more at once: a seat the wrong way round is not safe to show.
+ */
+export const CAR_ASK = "Do the baby's feet point away from the front seats of the car?";
 
-/** True when a picture check found one of those: worth one more try at once, because a car seat the wrong way round is not safe to show. */
-export const carIsWrong = (missing: string[]): boolean => missing.some((m) => m.trim().toLowerCase().startsWith(CAR_MISTAKE.toLowerCase()));
+/** Kept in the page check, which gets it wrong. */
+export const CAR_CHECK = " Which way a baby's car seat faces is checked on its own: never list it here, and it doesn't lower the score.";
+
+/** A picture's questions, with the car's own when the baby rides in it: one of the two views, or a car picture that ships with the story. */
+export function withCarAsk(ask: string[], scene: Pick<Scene, "action" | "setting" | "framing" | "mustShow">, copied?: string): string[] {
+  const inTheCar = mentionsCar(copied ?? "") || (showsTheCar(scene) && /\brear window\b|\blooking forward\b|\bopen (?:back |rear )?door\b/i.test(scene.framing));
+  return inTheCar && !ask.includes(CAR_ASK) ? [...ask, CAR_ASK] : ask;
+}
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

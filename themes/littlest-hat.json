@@ -65,7 +65,7 @@
         {
           "page": 3,
           "ask": [
-            "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+            "Do the baby's feet point away from the front seats of the car?",
             "Is the baby's car seat on the back seat of the car, and not on a front seat?",
             "Is the car whole, with an open door and nothing cut away to show the inside?"
           ]
@@ -73,7 +73,7 @@
         {
           "page": 15,
           "ask": [
-            "Is the baby's car seat the right way round: the baby's head toward the front of the car and the feet toward the rear window?",
+            "Do the baby's feet point away from the front seats of the car?",
             "Are we inside the car, looking out through its windows, with nothing cut away?",
             "Is the baby's hand around a grown-up's finger, or is the baby asleep?"
           ]
