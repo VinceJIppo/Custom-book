@@ -92,6 +92,12 @@ const EnvSchema = z.object({
    * opening is planned again (lib/books/setup.ts). Off: only the first step sees the idea.
    */
   HOLD_TO_IDEA: bool.default(true),
+  /**
+   * The editor's note for the quiet wisdom voice (lib/schemas/voices.ts), and the rule for the editor and
+   * every rewrite that the story's own rules are never said in the story (unsaidRules in
+   * lib/providers/anthropic/storyPrompts.ts). Off: neither is told.
+   */
+  GENTLE_EDITOR: bool.default(true),
 
   IMAGE_PROVIDER: z.enum(["auto", "mock", "gemini", "openai"]).default("auto"),
   GEMINI_API_KEY: z.string().optional(),

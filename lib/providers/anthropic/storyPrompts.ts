@@ -181,7 +181,25 @@ function editedPageRule(ctx: StoryContext): string {
 
 /** Voices with an editor note want a reason said only where a child needs it, not every reason. */
 function lightReasons(ctx: StoryContext): boolean {
-  return !!voiceFor(ctx.options).editorNote;
+  return !!editorNote(ctx);
+}
+
+/** What the editor is told of the book's voice. Quiet wisdom's came later, so it has the switch. */
+function editorNote(ctx: StoryContext): string | undefined {
+  const voice = voiceFor(ctx.options);
+  return voice.id === "quiet-wisdom" && !getConfig().GENTLE_EDITOR ? undefined : voice.editorNote;
+}
+
+/**
+ * The story's own rules are for whoever writes and edits it. The editor kept asking for them to be said,
+ * and books came back with lines like "Grumbold never lets anyone win on purpose".
+ */
+export function unsaidRules(ctx: StoryContext, step: "write" | "edit"): string {
+  if (!ctx.theme.contentRules.length || !getConfig().GENTLE_EDITOR) return "";
+  const rule = "The story's own rules (contentRules) and the safety rules are for you, never words for the book. A page keeps a rule by what happens on it. Nobody in the story, and not the narrator, quotes one, explains one or says that someone always or never does what a rule asks.";
+  return step === "write"
+    ? `${rule} When a note asks for a rule to be said, show it being kept instead, or leave it out.`
+    : `${rule} Never ask for one to be said, and never put one in a fix. Flag as minor any line that says one aloud, and ask for that line to be cut. How the story's world works (worldRule) is not one of these rules: the words still say it where a child needs it.`;
 }
 
 /** The voice style guide, placed after the book details so it takes priority on tone. */
@@ -1011,7 +1029,7 @@ export function blindReaderSystemPrompt(level: ReadingLevel): string {
  * comparison with a run scored by other wording says the ruler moved too. To compare stories
  * written before and after a change, score both with one checkout's judges (scripts/story-judge.ts).
  */
-export const STORY_JUDGE_VERSION = "2026-12-30: ages 2 to 4 judged at 15 to 30 words a page; major only for plot gaps, the listener not pushed to find confusion; the editor sees the story's own rules; family go by what the child calls them; a family title with its name (Aunt Lily) is never flagged";
+export const STORY_JUDGE_VERSION = "2027-01-01: the editor holds a story without a page plan to its idea, never asks for a content rule to be said, and has a note for quiet wisdom; before that, 2026-12-30: ages 2 to 4 judged at 15 to 30 words a page; major only for plot gaps, the listener not pushed to find confusion; the editor sees the story's own rules; family go by what the child calls them; a family title with its name (Aunt Lily) is never flagged";
 
 /** The blind reader: hears only the words, never the plan, and retells the story. */
 export const BLIND_READER_SYSTEM_PROMPT = `You are a bright five-year-old's grown-up, listening to a picture book read aloud for the very first time. You have NOT seen any plan, pictures or notes: only the words below. Retell the story honestly, exactly as you understood it from the words, then list every moment where a child listening would be lost.
@@ -1077,6 +1095,7 @@ export function fullRewritePrompt(
     "",
     approvedPlan(ctx, "rewrite"),
     ideaText(ctx, "rewrite"),
+    unsaidRules(ctx, "write"),
     `Write the whole story again, all ${ctx.options.length} pages, fixing every problem. Keep what already works (good lines, the voice, the ending), but make the story flow as one piece from page 1 to the end: every page follows from the one before, ${lightReasons(ctx) ? "every reason a child needs to follow the plot is said once in the words" : "every reason is said in the words"}, and every sentence of kidSummary happens on a page.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
     budgetText(ctx.options.length, ctx.options.readingLevel),
@@ -1127,8 +1146,9 @@ function manuscriptText(pages: Array<{ pageNumber: number; text: string }>): str
 export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>, blind?: BlindRead): string {
   return [
     `This is a draft picture book for ${heroAgeWords(ctx)} (${readingRule(ctx)}), in the "${voiceFor(ctx.options).label}" voice.`,
-    voiceFor(ctx.options).editorNote ? `About this voice: ${voiceFor(ctx.options).editorNote}` : "",
+    editorNote(ctx) ? `About this voice: ${editorNote(ctx)}` : "",
     ctx.theme.contentRules.length ? `This story's own rules (the draft must keep them; never ask for a change that breaks one): ${ctx.theme.contentRules.join("; ")}` : "",
+    unsaidRules(ctx, "edit"),
     approvedPlan(ctx, "edit"),
     ideaText(ctx, "edit"),
     audienceTextFor(ctx),
@@ -1248,6 +1268,7 @@ export function rewritePrompt(
     "",
     planned,
     ideaText(ctx, "rewrite"),
+    unsaidRules(ctx, "write"),
     mode === "polish"
       ? "This is the final polish. Fix every note while changing as little as possible: keep every page that works exactly as it is."
       : planned
