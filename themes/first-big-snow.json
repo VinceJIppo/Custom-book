@@ -7,16 +7,17 @@
     8
   ],
   "pitch": "On the morning of the first big snow, the child sets out to build a real snow house in the backyard, big enough to sit inside. But the snow is cold and powdery and will not hold together, so it takes trying, resting, noticing and many small strong steps.",
-  "setting": "A family backyard after the first big snow of winter: a wooden fence with caps of snow, a bare maple tree, a garden shed holding the sled and a bright summer sand bucket, a shoveled path to the back door, the kitchen window glowing warm, a pale winter sky now the snow has stopped, and long blue shadows by afternoon.",
+  "setting": "A family backyard after the first big snow of winter: a wooden fence with caps of snow, a bare maple tree in the middle, a garden shed at the far end holding the sled and a yellow summer sand bucket, a shoveled path from the back door to the shed, the kitchen window glowing warm, a pale winter sky now the snow has stopped, and long blue shadows by afternoon.",
   "supportingCast": [],
   "storyBeats": [
-    "block towers at home and summer sandcastles",
-    "the first big snow and the sled beside the sand bucket",
-    "a dream of a snow house big enough to sit in",
+    "a block house with a toy bear inside",
+    "summer sandcastles and a yellow bucket",
+    "the first big snow and the sled beside the bucket",
+    "an idea for a snow house big enough to sit in",
     "powdery snow that slides away like sugar",
     "a rolled snowball that will not grow",
     "a quiet rest and a seat that keeps its shape",
-    "the summer sand bucket in the shed",
+    "the yellow bucket from the shed",
     "brick by brick the walls rise",
     "sitting inside the snow house with warm drinks"
   ],
@@ -32,16 +33,15 @@
     "mood": "hushed and bright: soft white snow with cool blue shadows, warm touches of mitten red and cocoa brown, the cozy quiet of a snow day"
   },
   "contentRules": [
-    "real world only: no magic, no talking animals and no snowman that comes to life",
-    "the child builds it with their own hands; others may carry or pat snow but never build it for them",
-    "true to how snow works: loose powder slides apart, and snow pressed hard holds its shape",
+    "real world only: no magic, no talking animals and no snowman that comes to life; the toy bear is only a toy",
+    "true to how snow works: loose, cold powder slides apart, and snow pressed hard holds its shape",
     "the snow house is a low round wall with an open top: no roof, no tunnel and no digging into snowbanks",
     "cold is cozy, never harsh: mittens, hats, rosy cheeks and a warm kitchen close by; tumbles are soft, nobody gets hurt and nobody throws snow at anyone"
   ],
   "familyParts": {
-    "grownUp": "Clears the path, offers one calm line about how snow behaves, and brings warm drinks out at the end, but never builds the snow house.",
-    "youngerChild": "Fills and pats the bucket and is the first one to sit inside the finished snow house.",
-    "olderChild": "Builds a snowman nearby and cheers each new brick, but leaves the snow house to the child.",
+    "grownUp": "Shovels the path and brings warm drinks out at the end, but never builds the snow house or says how to make the snow hold.",
+    "youngerChild": "Helps fill the bucket and pats every brick once it is standing. At the end, squeezes into the snow house beside the child.",
+    "olderChild": "Helps shovel the path, carries armfuls of loose snow for filling the bucket, and leaves the building to the child.",
     "withoutGrownUp": "The child plays in their own fenced backyard with the warm kitchen window in sight. At the end, warm drinks come out through the back door in unnamed hands."
   },
   "starters": [
@@ -52,7 +52,109 @@
       "trait": "Perseverance",
       "whimsy": 1,
       "voice": "quiet-wisdom",
-      "idea": "The child wants to build a snow house to sit inside, all by themselves, while a grown-up clears the path. But the cold, powdery snow won't hold together. A big heap for the walls slides down like sugar. A rolled snowball won't grow, because loose powder won't cling to it as it rolls. Resting, the child sits in the snow, stands up and sees their seat has stayed firm: snow pressed hard holds its shape. Then they remember the sand bucket by the sled in the shed (seen at the start). They pack it with snow, press it hard and tip out brick after brick until the walls are tall enough to sit inside."
+      "idea": "The child wants to build a snow house to sit inside, while a grown-up clears the path. But the cold, powdery snow won't hold together. A big heap for the walls slides down like sugar. A rolled snowball won't grow, because loose powder won't cling to it as it rolls. Resting, the child sits in the snow, stands up and sees their seat has stayed firm: snow pressed hard holds its shape. Then the child fetches the yellow sand bucket from beside the sled in the shed (seen at the start), packs it with snow, presses it hard and tips out brick after brick until the walls are tall enough to sit inside.",
+      "openingPages": 7,
+      "plan": {
+        "pages": [
+          "The child likes building houses. This one is made of blocks on the kitchen floor, and a small toy bear is sitting inside it. It is just the bear's size.",
+          "In summer, at the beach, the child built castles with a yellow bucket. Fill it with sand, turn it over, lift it up, and there stood a tower.",
+          "One winter evening the first big snow comes down. The child watches from the kitchen window. The fence goes white, then the shed, then the maple tree.",
+          "In the morning the snow has stopped. The child puts on a coat, a hat, boots and mittens. The bear goes in the coat pocket, with its head out.",
+          "A grown-up shovels a path to the shed. Inside the shed are the sled and, beside it, the yellow bucket from summer, with a little sand still in it. The child takes the sled.",
+          "The child pulls the sled around the backyard and stops by the maple tree. All this snow! The child will build a house with it, big enough to sit inside.",
+          "The child draws a big circle in the snow with a stick. The wall will go all the way around, and the door will go here, facing the kitchen window.",
+          "The child heaps armfuls of snow on the circle to make a wall. The snow is cold and powdery. It slides down like sugar. The child heaps up more. More slides down.",
+          "Now there is a low, soft bump where the wall should be. The child bends down to look, and the bear falls out of the pocket, headfirst. Only its feet stick out.",
+          "The child pulls the bear out and tries a snowball, to roll it big and round for a wall. It rolls all the way along the fence. It does not get any bigger.",
+          "At the end of the fence the snowball falls apart. All the child has now is two mittens with snow on them.",
+          "The child sits down in the deep snow by the circle. Flump. Nobody says anything for a while. A little snow slides off the maple tree.",
+          "The child gets up and looks back. There in the snow is a seat, just the child's shape. Its sides have not slid down at all.",
+          "The child pokes the snow next to the seat. It falls apart like sugar. The child pokes the seat, where the snow got sat on. It is hard. It stays.",
+          "The child goes along the path to the shed, shakes the last summer sand out of the yellow bucket, and carries the bucket back to the circle.",
+          "The child fills the bucket with snow and presses it down hard with both mittens. Then over it goes, and up it comes. There stands one white brick, and it stays.",
+          "Brick after brick goes around the circle, with a gap left for the door. A younger child, if there is one, pats each brick; with none, the child does.",
+          "One row. Two rows. Three rows. The shadows are long and blue now. The wall is as tall as the child sitting down, and above it there is only sky.",
+          "The child steps in through the gap and sits down in the middle. It is just the child's size. A grown-up brings warm drinks out along the path.",
+          "The child presses one more seat into the snow, a very small one, and sits the bear in it. There they sit in the snow house, with a warm cup and the sky on top. It is just the bear's size."
+        ],
+        "samples": [
+          {
+            "page": 1,
+            "text": "{child} liked building houses. This one was made of blocks, on the kitchen floor, and a small toy bear was sitting inside it. It was just the bear's size."
+          },
+          {
+            "page": 9,
+            "text": "Now there was a low, soft bump where the wall should be. {child} bent down to look at it, and the bear fell out of the pocket, headfirst. Only its feet stuck out."
+          },
+          {
+            "page": 20,
+            "text": "{child} pressed one more seat into the snow, a very small one, and sat the bear in it. And there they were in the snow house, with a warm cup and the sky on top. It was just the bear's size."
+          }
+        ],
+        "notes": [
+          "Secret until page 14: nobody says that pressed snow holds, and nobody thinks of the bucket before page 15.",
+          "The failed tries are the heap (pages 8 and 9) and the snowball (pages 10 and 11). For little ones, the snowball can be very short.",
+          "Only the child builds the wall. Others may carry loose snow, help fill the bucket and pat a brick that is already standing.",
+          "Three rows of bricks, one gap for the door, no roof. The wall never goes over anybody's head."
+        ],
+        "mustSay": [
+          {
+            "page": 2,
+            "any": [
+              "bucket"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 5,
+            "any": [
+              "shed"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 13,
+            "any": [
+              "seat"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 16,
+            "any": [
+              "press",
+              "pack",
+              "push"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 20,
+            "any": [
+              "bear"
+            ],
+            "when": "on"
+          }
+        ]
+      },
+      "hardPages": [
+        {
+          "page": 16,
+          "ask": [
+            "Is one block of white snow, shaped like an upside-down bucket, standing by itself on the snow?",
+            "Is the yellow bucket lifted clear of the snow block?",
+            "Is that the only snow block in the picture?"
+          ]
+        },
+        {
+          "page": 20,
+          "ask": [
+            "Is the snow house open at the top, with no roof over the child?",
+            "Is the wall made of separate blocks of snow stacked in rows?",
+            "Are the child and a small toy bear both sitting inside the ring of snow blocks?"
+          ]
+        }
+      ]
     }
   ],
   "houseOrder": 16,
