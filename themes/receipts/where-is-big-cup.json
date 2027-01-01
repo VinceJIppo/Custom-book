@@ -1,9 +1,9 @@
 {
   "story": "where-is-big-cup",
   "kind": "live",
-  "hash": "fc93b9b7afefa6e51e27526a375f0695b4a1582453e567b6bb3bf796f7fa5e78",
+  "hash": "bacb3038568532f02b54cdd12798f5d5811001f08fd44a1eb1ec2e05b51c0ffc",
   "result": "parked",
-  "commit": "6ef3711ad6d7",
+  "commit": "0a3316e2ed98",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {

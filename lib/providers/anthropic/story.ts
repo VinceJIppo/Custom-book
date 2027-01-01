@@ -80,7 +80,8 @@ import {
   LAST_MEND_SYSTEM_PROMPT,
   lastMendPrompt,
   lastReadPrompt,
-  lastReadSystemPrompt,
+  whatReadSystemPrompt,
+  whoReadSystemPrompt,
   planRepairPrompt,
   editorPrompt,
   manuscriptPrompt,
@@ -220,6 +221,7 @@ const PatchSchema = z.object({
   backCoverBlurb: z.string().max(500),
 });
 type Patch = z.infer<typeof PatchSchema>;
+const WireWords = z.object({ words: z.array(z.object({ page: z.number().int(), sentence: z.string(), word: z.string(), means: z.string(), clear: z.boolean() })) });
 const WireStops = z.object({ stops: z.array(z.object({ page: z.number().int(), sentence: z.string(), question: z.string() })) });
 const WireMends = z.object({ mends: z.array(z.object({ page: z.number().int(), sentence: z.string(), better: z.string(), cut: z.boolean() })) });
 const WireEditor = z.object({
@@ -892,8 +894,16 @@ export class AnthropicStoryProvider implements StoryProvider {
       };
       const ask = <T>(label: string, system: string, content: string, wire: z.ZodType<T>, effort: Effort) =>
         extra<T>(`The ${label}`, () => run(this.lastReader!.generate({ label, system, build: () => content, wire, schema: wire, maxTokens: MAX_TOKENS.lastRead, effort: this.effortFor("lastRead", effort) })));
-      const found = await Promise.all((["who", "what"] as const).map((minds) => ask(`last read (${minds})`, lastReadSystemPrompt(ctx.options.readingLevel, minds), lastReadPrompt(ctx, manuscript.pages), WireStops, "high")));
-      const stops = found.flatMap((f) => f?.stops ?? []).filter((s, i, all) => all.findIndex((x) => x.page === s.page && x.sentence.trim() === s.sentence.trim()) === i).filter((s) => !isOpeningPage(ctx.opening, s.page) && manuscript.pages.some((p) => p.pageNumber === s.page && p.text.includes(s.sentence.trim()))).slice(0, 8);
+      const words = lastReadPrompt(ctx, manuscript.pages);
+      const [who, what] = await Promise.all([
+        ask("last read (who)", whoReadSystemPrompt(ctx.options.readingLevel), words, WireWords, this.lightEffort),
+        ask("last read (what)", whatReadSystemPrompt(ctx.options.readingLevel), words, WireStops, "high"),
+      ]);
+      const unclear = (who?.words ?? []).filter((w) => !w.clear).map((w) => ({ page: w.page, sentence: w.sentence, question: `"${w.word}" isn't clear when it is heard. It seems to mean: ${w.means}.` }));
+      const stops = [...(what?.stops ?? []), ...unclear]
+        .filter((s, i, all) => all.findIndex((x) => x.page === s.page && x.sentence.trim() === s.sentence.trim()) === i)
+        .filter((s) => !isOpeningPage(ctx.opening, s.page) && manuscript.pages.some((p) => p.pageNumber === s.page && p.text.includes(s.sentence.trim())))
+        .slice(0, 10);
       if (stops.length) {
         const answer = await ask("last mend", LAST_MEND_SYSTEM_PROMPT, lastMendPrompt(ctx, outline, manuscript.pages, stops), WireMends, this.lightEffort);
         const mends = stops.flatMap((s) => {

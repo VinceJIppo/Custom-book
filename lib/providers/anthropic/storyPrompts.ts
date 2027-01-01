@@ -1111,33 +1111,45 @@ export function blindReadPrompt(ctx: StoryContext, pages: Array<{ pageNumber: nu
   ].join("\n");
 }
 
-const WHO_STOPS = [
-  'you can\'t tell who it is: a first name that no page has said anything about ("Who is Sam? A brother? A friend?"), or a grown-up with no name who is suddenly there',
-  'you can\'t tell which thing or where: "her", "it", "there" or "the top" could be two things, or only makes sense after you think back',
-  'you can\'t tell when: it may or may not be the same day as the page before ("One morning" after "This morning")',
-];
 const WHAT_STOPS = [
   'an earlier or later page makes it untrue: "nobody" when somebody is right there, "every one" when there are only two, a thing in two places, a light that was never on',
   "something that matters turns up that no page mentioned, or nobody could have put it there",
+  "somebody knows a name or a fact that nobody told them",
+  'it explains what you have just seen, or are about to ("The birds flew up. His loud feet had scared them.")',
   "it has nothing to do with what is around it: a person or a thing is singled out, and nothing before or after picks it up",
   'no careful grown-up would say it aloud: it is broken, doubled, muddled, says the same thing twice, lists someone\'s clothes, or sounds like a note to the illustrator ("a hand waved", "nothing landed near them")',
 ];
 
 /**
- * The last read of the finished words (LAST_READ), in two steps: someone who has heard nothing of the plan says which
- * sentences made them stop, then a writer who knows the plan puts right those sentences and no others
- * (lib/books/lastRead.ts puts them in). The first step never suggests anything: a reader asked to improve a story
- * cuts its jokes. Two readers do it side by side, one for who, which and where, one for what happens, because one
- * reader minding everything missed half.
+ * The last read of the finished words (LAST_READ), in two steps: two readers who have heard nothing of the plan find
+ * the sentences that would make a listener stop, then a writer who knows the plan puts right those sentences and no
+ * others (lib/books/lastRead.ts puts them in). No reader suggests anything: asked to improve a story, they cut its
+ * jokes. One reader minds who, which and where, and writes down each small word and what it means, because asked only
+ * for the trouble it saw half of it. The other minds what happens.
  */
-export function lastReadSystemPrompt(level: ReadingLevel, minds: "who" | "what"): string {
-  return `You are a kind, tired grown-up reading a picture book aloud at bedtime to ${audienceFor(level).listener}, for the very first time. You have only the words: no plan, no pictures and nobody to ask. Read every page once, in order. Then go through it again slowly, sentence by sentence, and write down each sentence that truly makes you stop because
+export function whoReadSystemPrompt(level: ReadingLevel): string {
+  return `You check the small words of a picture book before it is read aloud to ${audienceFor(level).listener}. You have only the words: no plan and no pictures. A listener can't look back, so each word has to be clear the moment it is heard.
 
-${(minds === "who" ? WHO_STOPS : WHAT_STOPS).map((s) => `- ${s}`).join("\n")}
+Go through the book page by page and write down, in order:
+- each person, animal or creature the first time it is named, except the one the book is about
+- each "she", "he", "her", "his", "him", "it", "its", "they", "them", "their", "there", "here", "one", "the other", "the top", "the end" and the like in the story's own sentences (not inside what someone says), when it points at something outside its own sentence, or when two people or things it could mean have just been spoken of
+- each time of day or day a page opens with
 
-${minds === "who" ? 'Check every name and every "he", "she", "they", "it", "there" and "the top" on its own before you decide: say to yourself what it is, and where, and which page told you.' : "Go through the things, places and people of each page one at a time, and remember which page told you about each."}
+For each:
+- page, and sentence: the whole sentence it is in, copied exactly letter for letter.
+- word: the word or name.
+- means: who, what, where or when it is, in a few words. For a name: who that is to the others, and only if the words have said so by then.
+- clear: false when the last person or thing spoken of is not the one it means, or a listener would have to think back or wait to know, or it could be another day. For a name: false when the words up to there don't tell who it is. Mom, Dad, Grandma and other family words are always clear, and so is a name that comes with its kind ("Toffee, a small brown pony"). False for a grown-up, a hand or a voice that is suddenly there and nobody's.
 
-These are not stops: a joke nobody explains, something left for the picture, a question a later page answers, a quiet or very short sentence, a feeling shown and then named, a playful make-believe moment, and anything you would only have put differently. Mom, Dad, Grandma and other family words need no introduction.
+"Nell's aunt poured the tea. She put a hand on her arm." Whose arm? clear is false. "The cat got there first. It sat on the very top." The top of what? clear is false unless the sentence before names it. Be strict, and be fair: most are clear.`;
+}
+
+export function whatReadSystemPrompt(level: ReadingLevel): string {
+  return `You are a kind, tired grown-up reading a picture book aloud at bedtime to ${audienceFor(level).listener}, for the very first time. You have only the words: no plan, no pictures and nobody to ask. Read every page once, in order. Then go through it again slowly, sentence by sentence, remembering which page told you about each person, place and thing, and write down each sentence that truly makes you stop because
+
+${WHAT_STOPS.map((s) => `- ${s}`).join("\n")}
+
+These are not stops: a joke nobody explains, something left for the picture, a question a later page answers, a quiet or very short sentence, a feeling shown and then named, a playful make-believe moment, and anything you would only have put differently.
 
 For each stop give the page, the sentence copied exactly letter for letter, and the question you would ask out loud. Give at most 6, the worst first. Many books have one or two, and some have none. Suggest nothing.`;
 }
@@ -1152,9 +1164,10 @@ For each one:
 - sentence: copied exactly as they gave it.
 - better: the same sentence with the answer in it. Add or change as few words as you can, and keep its event, its joke, its rhythm and its place on the page. It may become two short sentences.
 - Say who someone is from what you are told about them. When you are not told how they are related, don't guess a relation and never say an age: show it ("Sam, who was smaller than Nell and did everything she did, squeezed in").
-- When "she", "it" or "there" was the trouble, say the name or the thing.
+- When "she", "it" or "there" was the trouble, say the name or the thing. When it was the day, say when ("The very next morning").
+- When the question is why the sentence is there at all, or whose hand or voice it is, and no other page needs it, cut it. Cut a sentence that only explains what the page shows.
 - Use only facts from the words, the people and the plan below. Bring in nothing new that a later page would need to know. Give no secret away before its page. Explain no joke and name no lesson. Never use a long dash.
-- Set cut to true only for a sentence that singles out someone or something no other page needs, when the page reads whole and every "she", "he" and "it" is still clear without it.
+- Set cut to true only for a sentence that singles out someone or something no other page needs, or only explains, when the page reads whole and every "she", "he" and "it" is still clear without it.
 - Leave better empty and cut false when the sentence can't be put right this way, or is right as it is because the plan needs it: then it stays as it was.`;
 
 export function lastMendPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>, stops: Array<{ page: number; sentence: string; question: string }>): string {

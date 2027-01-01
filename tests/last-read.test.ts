@@ -58,11 +58,12 @@ function writer(steps: unknown[], over: { lastRead?: boolean } = { lastRead: tru
 }
 
 const stop = (page: number, sentence = "The bell rang once.") => ({ page, sentence, question: "Which bell?" });
+const small = (page: number, clear = false) => ({ page, sentence: "The bell rang once.", word: "bell", means: "the school bell", clear });
 const better = (page: number, text = "The big bell rang once.", sentence = "The bell rang once.") => ({ page, sentence, better: text, cut: false });
 
 describe("the last read of a book", () => {
   it("mends the sentences a reader stopped at, and keeps what it did", async () => {
-    const w = writer([words, blind, pass, { stops: [stop(4), stop(6), stop(9, "Nobody wrote this.")] }, { stops: [stop(4), stop(8)] }, { mends: [better(4), better(6, ""), better(7), { ...better(8, ""), cut: true }] }]);
+    const w = writer([words, blind, pass, { words: [small(4), small(8), small(7, true)] }, { stops: [stop(4), stop(6), stop(9, "Nobody wrote this.")] }, { mends: [better(4), better(6, ""), better(7), { ...better(8, ""), cut: true }] }]);
     const r = await w.provider.writeManuscript(outline, ctx, { save: w.save });
     expect(w.systems).toHaveLength(6);
     // Only what a reader stopped at is ever touched, and an empty answer cuts nothing. Page 8 would be left with one sentence.
@@ -72,7 +73,7 @@ describe("the last read of a book", () => {
   });
 
   it("never shows the reader the plan, and asks for nothing more when nobody stopped", async () => {
-    const w = writer([words, blind, pass, { stops: [] }, { stops: [] }]);
+    const w = writer([words, blind, pass, { words: [] }, { stops: [] }]);
     const r = await w.provider.writeManuscript(outline, ctx);
     expect(w.systems).toHaveLength(5);
     expect(w.asked[3]).toContain("Draft page 12.");
@@ -82,7 +83,7 @@ describe("the last read of a book", () => {
   });
 
   it("leaves the words as they were when a step fails", async () => {
-    for (const steps of [[new Error("busy"), new Error("busy")], [{ stops: [stop(2)] }, new Error("busy"), new Error("busy")]]) {
+    for (const steps of [[new Error("busy"), new Error("busy")], [{ words: [small(2)] }, new Error("busy"), new Error("busy")]]) {
       const w = writer([words, blind, pass, ...steps]);
       expect((await w.provider.writeManuscript(outline, ctx)).value.pages).toEqual(words.pages);
     }
@@ -90,7 +91,7 @@ describe("the last read of a book", () => {
 
   it("is not paid for again after it is done, is done by a retry that stopped before it, and can be switched off", async () => {
     const done = { ...words, editorNotes: [], stage: "done" as const };
-    const w = writer([{ stops: [] }, { stops: [] }]);
+    const w = writer([{ words: [] }, { stops: [] }]);
     await w.provider.writeManuscript(outline, ctx, { resume: done });
     expect(w.systems).toHaveLength(2);
     const read = writer([]);

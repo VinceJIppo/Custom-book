@@ -1,36 +1,8 @@
 {
- "number": 10,
+ "number": 11,
  "jobs": [
   {
-   "id": "red-rock-loop-4",
-   "script": "story-e2e",
-   "max": 0.3,
-   "args": [
-    "--story",
-    "red-rock-loop",
-    "--words",
-    "workshop/story-reliability/kept/red-rock-loop-2.json",
-    "--read-again",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "plumtree-castle-3",
-   "script": "story-e2e",
-   "max": 0.3,
-   "args": [
-    "--story",
-    "plumtree-castle",
-    "--words",
-    "workshop/story-reliability/kept/plumtree-castle-1.json",
-    "--read-again",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "paddock-by-the-brook-2",
+   "id": "paddock-by-the-brook-3",
    "script": "story-e2e",
    "max": 0.3,
    "args": [
@@ -44,34 +16,71 @@
    ]
   },
   {
-   "id": "where-is-big-cup-1",
+   "id": "breezy-autumn-street-2",
    "script": "story-e2e",
-   "max": 1.2,
-   "args": [
-    "--story",
-    "where-is-big-cup",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "breezy-autumn-street-1",
-   "script": "story-e2e",
-   "max": 1.2,
+   "max": 0.3,
    "args": [
     "--story",
     "breezy-autumn-street",
+    "--words",
+    "workshop/story-reliability/kept/breezy-autumn-street-1.json",
+    "--read-again",
     "--until",
     "words"
    ]
   },
   {
-   "id": "pinecone-pond-1",
+   "id": "where-is-big-cup-2",
    "script": "story-e2e",
-   "max": 1.2,
+   "max": 0.3,
+   "args": [
+    "--story",
+    "where-is-big-cup",
+    "--words",
+    "workshop/story-reliability/kept/where-is-big-cup-1.json",
+    "--read-again",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "red-rock-loop-5",
+   "script": "story-e2e",
+   "max": 0.3,
+   "args": [
+    "--story",
+    "red-rock-loop",
+    "--words",
+    "workshop/story-reliability/kept/red-rock-loop-2.json",
+    "--read-again",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "plumtree-castle-4",
+   "script": "story-e2e",
+   "max": 0.3,
+   "args": [
+    "--story",
+    "plumtree-castle",
+    "--words",
+    "workshop/story-reliability/kept/plumtree-castle-1.json",
+    "--read-again",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "pinecone-pond-check",
+   "script": "story-e2e",
+   "max": 0.3,
    "args": [
     "--story",
     "pinecone-pond",
+    "--words",
+    "workshop/story-reliability/kept/pinecone-pond-1.json",
+    "--read-again",
     "--until",
     "words"
    ]
