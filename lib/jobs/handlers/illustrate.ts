@@ -35,6 +35,7 @@ import { VISION_CHECK_USD } from "../../cost/prices";
 import { maybeFinalizeBook } from "./finalize";
 import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
+import { parentAsked } from "../../books/pictureNotes";
 import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, babyRides, type ArtStyle } from "../../schemas/theme";
 import type { CastLineup, CastRef, EditCastRef, EditRequest, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
@@ -449,6 +450,8 @@ export interface ArtArgs {
   note?: string;
   /** When editing, the current working image to modify. */
   editFrom?: ImageData;
+  /** When editing, what the parent asked for in the changes before this one: no check may undo it. */
+  askedBefore?: string;
   aspectOverride?: number;
   /** Story summary, this page's words and the neighboring moments. */
   story?: StoryContextForArt;
@@ -545,11 +548,11 @@ export async function prepareIllustration(args: ArtArgs) {
           ...madeUp.filter((c) => mentions(args.note!, c.name, bookGuide(book).map((g) => g.name))).map((c) => c.name),
         ]
       : [];
-  // "No raincoats, they're indoors" names nobody: whoever else is in other clothes than usual goes along too, in
-  // the places left, and past those in words.
-  const dressed = args.editFrom ? cast.filter((c) => c.usual && !c.away && !askedFor.includes(c.name)) : [];
+  // "No raincoats, they're indoors" names nobody: whoever is in other clothes than usual goes along too, in the
+  // places left, and past those in words.
+  const dressed = args.editFrom ? cast.filter((c) => c.usual && !c.away) : [];
   const editCast: EditCastRef[] = [];
-  for (const name of [...askedFor, ...dressed.map((c) => c.name)]) {
+  for (const name of new Set([...askedFor, ...dressed.map((c) => c.name)])) {
     const d = drawings.get(name);
     const c = cast.find((x) => x.name === name);
     if (!d || !c || editCast.length >= 3) continue;
@@ -600,6 +603,8 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
   const usages: Usage[] = [];
   let draws = 0;
   const maxDraws = getConfig().MAX_DRAWS_PER_PICTURE;
+  /** All the parent asked for in this picture, one change after another. */
+  const wishes = [args.askedBefore, args.note].filter(Boolean).join(" ") || undefined;
   // drawsCounted marks usage whose imageCalls is the exact number of pictures drawn.
   const spent = (): Usage =>
     ({
@@ -712,7 +717,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           heroSpecies: heroSpecies(ctx.child),
           heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
           // What the parent asked for on this picture is never counted as a mistake.
-          parentNote: args.note,
+          parentNote: wishes,
           subject: args.kind,
           ...(planCheck.length ? { plan: planCheck, changed: plan?.changed ?? [], spotOrder: spotOrderText(set.place) } : {}),
           ...(people ? { people } : {}),
@@ -799,14 +804,14 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           passes: getConfig().CROWD_FIXES,
           canDraw: () => (args.priorDraws ?? 0) + draws < maxDraws,
           // Adding someone mustn't undo what the parent asked for, such as the raincoats off.
-          edit: (src, instruction, others) => editOf(src, args.note ? `${instruction} Keep what the parent asked for in this picture: ${args.note}` : instruction, others),
+          edit: (src, instruction, others) => editOf(src, wishes ? `${instruction} Keep what the parent asked for in this picture: ${wishes}` : instruction, others),
           check: safeCheck,
           noWorse: (a, b) =>
             (a.likeness?.score ?? 1) >= Math.min(b.likeness?.score ?? 1, CONSISTENCY_THRESHOLD) &&
             a.story.score >= Math.min(b.story.score, STORY_MATCH_THRESHOLD) &&
             (a.plan?.length ?? 0) <= (b.plan?.length ?? 0),
           // What the parent's note asked about someone wins over the head count (it may take them out).
-          leave: new Set(args.note ? castInScene(ctx, args.scene, childName, { asked: args.note }).filter((f) => f.rank >= 3).map((f) => f.m.nickname || f.m.name) : []),
+          leave: new Set(wishes ? castInScene(ctx, args.scene, childName, { asked: wishes }).filter((f) => f.rank >= 3).map((f) => f.m.nickname || f.m.name) : []),
           onError: (err) => {
             const paid = costOf(err);
             if (paid) usages.push(paid);
@@ -1104,6 +1109,7 @@ export async function editHandler(job: GenerationJob): Promise<JobOutcome> {
   if (!sourceKey)
     throw new PermanentProviderError("This page has no picture to edit yet");
   const source = await loadImage(sourceKey);
+  const askedBefore = (await parentAsked(page.id)).join(" ") || undefined;
   const version = await snapshotPage(page.id, `Edit: ${note}`);
   const r = await renderArt({
     book: page.book,
@@ -1115,6 +1121,7 @@ export async function editHandler(job: GenerationJob): Promise<JobOutcome> {
     label: `Page ${page.storyNumber ?? page.index}`,
     note,
     editFrom: source,
+    askedBefore,
     story: await storyFor(page.book, page),
     priorDraws: priorDraws(job),
     pageNumber: page.storyNumber,

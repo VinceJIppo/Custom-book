@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { Prisma, type GenerationJob } from "@prisma/client";
 import { createAndStartBook, retryBook } from "@/lib/books/service";
 import { dropOutfitDrawings } from "@/lib/books/outfitDrawings";
+import { restoreVersion } from "@/lib/books/pages";
 import { MAX_MADE_UP, MAX_OUTFITS, MAX_PLACES, dressedBible, madeUpIn, outfitIn, outfitOn, referencesOf, wantedReferences } from "@/lib/books/references";
 import { plateOf, sceneSet } from "@/lib/books/set";
 import { createChild, createGrownUp, deleteChildEverything } from "@/lib/children/service";
@@ -458,8 +459,35 @@ describe("the drawings every page copies, made once before the pages", () => {
     const [told] = edit.others!;
     expect(words).toContain(`${told.name}'s usual clothes: ${told.name}'s striped shirt. If the requested change says nothing about ${told.name}'s clothes, ${told.name} keeps on exactly`);
     expect(words).toContain("marked or wrong, put just that right.");
+    expect(words).toContain("Anyone who is not in the first attached image stays out of it unless the requested change adds them.");
+    expect(words).toContain("or adds Ann to the picture without a word about clothes");
     // Whoever the change names comes first.
     expect((await change("make Dan wave")).cast!.map((c) => c.name)[0]).toBe("Dan");
+    // All four named: the fourth in words, as before.
+    const all = await change("take the raincoats off Ann, Bob, Cleo and Dan");
+    expect([all.cast!.length, all.others!.length]).toEqual([3, 1]);
+  });
+
+  it("the check of a second change knows what the first one asked for, until the page is drawn anew", async () => {
+    await drainQueue();
+    const page = await db.page.findFirstOrThrow({ where: { bookId, storyNumber: 6 } });
+    const told = async (handler: typeof editHandler, payload: object) => {
+      checks = [];
+      await handler({ id: "job", bookId, pageId: page.id, usage: null, payload: { pageId: page.id, ...payload } } as unknown as GenerationJob);
+      return checks[0].parentNote;
+    };
+    expect(await told(editHandler, { note: "Take his raincoat off" })).toBe("Take his raincoat off");
+    expect(await told(editHandler, { note: "make him smile" })).toBe("Take his raincoat off. make him smile");
+    expect(await told(editHandler, { note: "a bigger moon!" })).toBe("Take his raincoat off. make him smile. a bigger moon!");
+    // Putting an older picture back brings back what had been asked until then.
+    const first = await db.pageVersion.findFirstOrThrow({ where: { pageId: page.id, note: "Edit: make him smile" } });
+    const owner = (await book()).userId;
+    await restoreVersion(owner, page.id, first.id);
+    expect(await told(editHandler, { note: "add a cat" })).toBe("Take his raincoat off. add a cat");
+    expect(await told(illustrateHandler, { note: "in the rain", redraw: true })).toBe("in the rain");
+    expect(await told(editHandler, { note: "add a dog" })).toBe("in the rain. add a dog");
+    await told(illustrateHandler, { redraw: true });
+    expect(await told(editHandler, { note: "add a frog" })).toBe("add a frog");
   });
 
   it("a hiccup keeps what was drawn: the next try draws only the rest, and the pages wait for it", async () => {
