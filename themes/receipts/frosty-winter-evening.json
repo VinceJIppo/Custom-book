@@ -1,9 +1,9 @@
 {
   "story": "frosty-winter-evening",
   "kind": "live",
-  "hash": "d9c16a763d437427deb9c2e595cefb17f55c374a2703be39047865194140380c",
+  "hash": "313aa2e5eb3e8fd79054026d7e3d4f02dfd8b4d99ccaec1ff597a69407044d35",
   "result": "parked",
-  "commit": "f0390e59f593",
+  "commit": "b9a15a0b8a9a",
   "date": "2027-01-01",
   "reason": "Not fully tested, because the money ran out. Real words were read once (9.0) and a fault on page 9 was found. Nothing was painted.",
   "parts": {

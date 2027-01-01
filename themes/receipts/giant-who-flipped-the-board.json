@@ -1,9 +1,9 @@
 {
   "story": "giant-who-flipped-the-board",
   "kind": "live",
-  "hash": "386f27b5d6ce73799b50c65b6425889286a8f177e595e45ed1207bfa491c9880",
+  "hash": "d59b34460ab5ec2ed26d5548f8490460207a49a80eef206d9d19ae337624f84d",
   "result": "parked",
-  "commit": "f0390e59f593",
+  "commit": "b9a15a0b8a9a",
   "date": "2027-01-01",
   "reason": "After three tries one sentence on page 4 (which morning it is) still stopped all three readers.",
   "parts": {

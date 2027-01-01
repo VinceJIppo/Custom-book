@@ -1,9 +1,9 @@
 {
   "story": "wishing-garden",
   "kind": "live",
-  "hash": "a1feec57ee63d5a8bcd2838917f9ebc39cd852573040a8a66cdbe04ce33af4f2",
+  "hash": "76d56a24cc1c99b6de71c1e49a7b83ab451c3bb893fa32548e6c26fc5be7640b",
   "result": "parked",
-  "commit": "f0390e59f593",
+  "commit": "b9a15a0b8a9a",
   "date": "2027-01-01",
   "reason": "Words passed (8.83) and both hard pages passed. Set aside because the picture plan still has faults on pages 1, 11, 16 and 20 after three tries, such as a big child coming out of a small closed door.",
   "parts": {

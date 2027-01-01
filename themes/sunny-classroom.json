@@ -7,12 +7,12 @@
     8
   ],
   "pitch": "On the first morning at a new school, the classroom is so busy that the child can't find a place to fit, until the child notices a thirsty plant on the windowsill and does what they do every morning at home.",
-  "setting": "A bright classroom at a new school on the first morning of the year. By the door, a row of coat pegs with pictures on them; then the block corner, a reading rug and low tables. Along the far wall, big sunny windows, with one potted plant drooping on the sill after a hot week in the empty room, and a small sink with paper cups beside it. At home, a small plant lives on the kitchen windowsill.",
+  "setting": "A bright classroom at a new school on the very first morning of the year: a row of coat pegs with picture labels, little tables and chairs, a reading rug, a block corner, a small sink with paper cups, and big windows full of late summer sun. On the sunny windowsill sits a drooping potted plant, thirsty after a hot week in the empty room. At home, a small plant lives on the kitchen windowsill.",
   "supportingCast": [
     {
       "name": "Nico",
       "role": "a new classmate who is shy too and becomes the child's first friend",
-      "look": "a boy about the child's age with short wavy black hair, a mustard yellow cardigan with a ladybug badge over a blue striped T-shirt, green shorts and red sneakers"
+      "look": "a boy about the child's age with short wavy black hair, a mustard yellow cardigan with a ladybug badge over a blue striped T-shirt, green shorts and red sneakers; he carries nothing"
     }
   ],
   "storyBeats": [
@@ -21,13 +21,11 @@
     "goodbye at the classroom door",
     "a busy room where everyone is new",
     "waiting by the coat pegs beside shy Nico",
-    "the block corner has no blocks left",
+    "the block corner has no room for one more",
     "a thirsty plant on the windowsill",
     "doing what the child knows how to do",
     "Nico comes over to help",
-    "leaf by leaf the plant stands up",
-    "home again with something to tell",
-    "two plants to water in the morning"
+    "home again with something to tell"
   ],
   "powerIdeas": "What the child already knows from home is what helps. A favorite color can be the child's lunchbox or the picture on their coat peg, and a favorite thing can be what the child and Nico talk about while the plant drinks.",
   "artDirection": {
@@ -42,7 +40,7 @@
   },
   "contentRules": [
     "School is safe and kind: no teasing, no unkind children and nobody gets in trouble.",
-    "Grown-ups say goodbye at the classroom door and come back at home time as promised. Goodbyes are calm, with no tears or clinging.",
+    "The grown-up says goodbye at the classroom door because that is the school's rule, and comes back at home time as promised.",
     "The teacher is warm and is simply 'the teacher' unless the family adds the child's real teacher.",
     "The plant perks up slowly over the day after a drink, never by magic.",
     "No school, shop or brand names, and no readable words on signs or labels."
@@ -61,111 +59,7 @@
       "trait": "Self-belief",
       "whimsy": 1,
       "voice": "quiet-wisdom",
-      "idea": "On the first day at big school, the grown-up must say goodbye at the door and the teacher is busy greeting each family. Waiting by the coat pegs to be asked to play fails: everyone is new and busy, and Nico at the next peg is too shy to speak. Joining the block corner fails too: every block is already in a tower. Then the child spots a plant drooping on the windowsill, thirsty after a hot week. Like the plant at home (shown at the start), it needs a slow drink, and the child knows how. Nico comes to help, and by home time the plant and the child both stand taller.",
-      "openingPages": 6,
-      "plan": {
-        "pages": [
-          "Every morning at home, the child gives the little plant on the kitchen windowsill a drink, slowly, a bit at a time, until the soil is dark.",
-          "Once, the plant missed its drinks, and its leaves hung down like wet socks. The child gave it a slow drink, and by suppertime it was standing up again.",
-          "Tomorrow is the first day at big school. The child puts two shoes and a bag by the door, goes to bed, and gets up again to check. They are still there.",
-          "In the morning the plant has its drink. \"Back at home time,\" the child tells it, and walks to big school with a grown-up.",
-          "At the classroom door it is time to say goodbye. \"Back at home time,\" says the grown-up. The child waves until there is only a hand left to wave at.",
-          "Inside, the room is big and bright and loud. By the door the teacher says good morning to one family, and the next, and the next. The child finds a coat peg and hangs up the bag.",
-          "The child stands by the pegs and waits for somebody to ask, \"Do you want to play?\" At the next peg a boy is waiting too. His name is Nico, but he doesn't say so yet.",
-          "Some children run by one way. Some children run by the other way. Nobody asks. Nico looks at his shoes. The child looks at Nico's shoes. They are red.",
-          "So the child goes over to the block corner. Two children are building a tower. \"Can I build too?\" \"Yes!\" they say. But every block is already in the tower.",
-          "The child looks in the block box for one more. There is no block box. It is in the tower too.",
-          "The reading rug is full of legs. The tables are full of elbows. The child walks all the way across the room to the big windows, where it is quiet.",
-          "On the sunny windowsill stands a plant in a pot. Its leaves hang down like wet socks.",
-          "The child touches the soil with one finger. It is as dry as a cracker. The child knows what to do.",
-          "\"Can I give the plant a drink?\" the child asks. \"Oh, yes please,\" says the teacher. At the little sink, the child fills a paper cup, not too full.",
-          "The child pours slowly, a bit at a time. The soil goes dark. Then somebody is standing there with another paper cup. It is Nico. \"Is it still thirsty?\" he asks.",
-          "\"A bit,\" says the child. They take turns, a bit from one cup and a bit from the other. \"I'm Nico,\" says Nico. The child says a name too.",
-          "After story time they run to look. One leaf is up. After lunch they look again. Three leaves are up. They go and tell the teacher, both at once.",
-          "By home time the plant is standing up. Nico and the child stand up very straight beside it, to see who is tallest. The plant wins. It is on a windowsill.",
-          "\"See you tomorrow,\" says Nico. At the classroom door a grown-up's hand is waving, just as promised. The child has a lot to tell, and starts with the leaves.",
-          "The next morning, the child gives the little plant at home its drink, slowly, until the soil is dark. Then on go the shoes. There is another plant to water, and Nico has the other cup."
-        ],
-        "samples": [
-          {
-            "page": 1,
-            "text": "Every morning, {child} gave the little plant on the kitchen windowsill a drink. Not all at once. {child} poured slowly, a bit at a time, until the soil was dark."
-          },
-          {
-            "page": 10,
-            "text": "{child} looked for the block box. There might be one more block in it. But there was no block box. It was in the tower too."
-          },
-          {
-            "page": 20,
-            "text": "The next morning, {child} gave the little plant at home its drink, slowly, a bit at a time. Then on went the shoes. There was another plant to water at big school, and Nico had the other cup."
-          }
-        ],
-        "notes": [
-          "The failed tries are waiting by the pegs (pages 7 and 8) and the blocks (pages 9 and 10). For little ones, the blocks can be very short.",
-          "Nobody is unkind. The room is only busy, and everyone in it is new.",
-          "Never say the child is like the plant. Page 18 shows them side by side, and that is enough.",
-          "The plant on the windowsill is not mentioned before page 12. The two children say very little before page 15."
-        ],
-        "mustSay": [
-          {
-            "page": 1,
-            "any": [
-              "plant"
-            ],
-            "when": "by"
-          },
-          {
-            "page": 2,
-            "any": [
-              "drink",
-              "water"
-            ],
-            "when": "by"
-          },
-          {
-            "page": 7,
-            "any": [
-              "Nico"
-            ],
-            "when": "by"
-          },
-          {
-            "page": 12,
-            "any": [
-              "windowsill",
-              "window"
-            ],
-            "when": "on"
-          },
-          {
-            "page": 20,
-            "any": [
-              "plant"
-            ],
-            "when": "on"
-          }
-        ]
-      },
-      "hardPages": [
-        {
-          "page": 12,
-          "ask": [
-            "Is there exactly one potted plant on the windowsill?",
-            "Are the plant's leaves hanging down, drooping over the pot?",
-            "Is the child standing by the windowsill, looking at the plant?"
-          ],
-          "show": "One plant in one pot. All its leaves hang limp over the rim of the pot, their tips below the rim. The windowsill is as high as {child}'s shoulders, so the whole plant is above {child}'s eyes. {child} stands right beside it, close enough to touch it, and looks up straight into its leaves."
-        },
-        {
-          "page": 18,
-          "ask": [
-            "Is the plant on the windowsill standing upright, with its leaves lifted?",
-            "Are the child and a boy in a mustard yellow cardigan standing side by side next to the windowsill?",
-            "Is the top of the plant higher than the tops of both children's heads?"
-          ],
-          "show": "The plant stands on the windowsill, up above the floor, with its leaves lifted. Both children stand on the floor right in front of the wall beside it, and there is clear space between the tops of their heads and the top of the plant."
-        }
-      ]
+      "idea": "On the first day at big school, the grown-up must say goodbye at the door and the teacher is busy greeting each family, so nobody notices the child. Waiting by the coat pegs to be asked to play fails: everyone is new and busy, and Nico at the next peg is too shy to speak. Joining the block corner fails too: every block is already in a tower. Then the child spots a plant drooping on the windowsill, thirsty after a hot week. Like the plant at home (shown at the start), it needs a slow drink, and the child knows how. Nico comes to help, and by home time the plant and the child both stand taller."
     }
   ],
   "houseOrder": 14,

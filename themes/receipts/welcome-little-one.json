@@ -1,9 +1,9 @@
 {
   "story": "welcome-little-one",
   "kind": "live",
-  "hash": "beab076e42512e0aaaf4c800427228c2e720471791e06071d1020803ea0d75f8",
+  "hash": "cfcc96606b492b241a714b362ffe4e68efc234443ba03e75838205c1729f1b0e",
   "result": "parked",
-  "commit": "f0390e59f593",
+  "commit": "b9a15a0b8a9a",
   "date": "2027-01-01",
   "reason": "Not fully tested, because the money ran out. Real words were read once (8.5) and a fault on page 5 was found. Nothing was painted.",
   "parts": {

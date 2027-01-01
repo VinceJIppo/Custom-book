@@ -7,21 +7,21 @@
     8
   ],
   "pitch": "Every Saturday afternoon the child rides the little loop trail through the red rocks to the Lookout, rolling up and over every bump. But a spring rain in the night has washed a round rock into the narrowest bend, and every time the child tries to ride past it, the front wheel goes straight back to the rock.",
-  "setting": "A gentle desert bike trail at the end of a quiet lane on a warm spring afternoon after rain: smooth red dirt with little bumps, then one narrow bend, a twisty old juniper tree just past the bend, yellow and orange spring flowers, cactus in bloom well back from the trail, and a flat rock Lookout over the red valley. At home, an ankle high stone wall runs beside a flowerbed to the front gatepost.",
+  "setting": "A gentle desert bike trail at the end of a quiet lane on a warm spring afternoon after rain: smooth red dirt with little bumps, red rock towers, a twisty old juniper tree just past the narrow bend, yellow and orange spring flowers, cactus in bloom well back from the trail, and a flat rock Lookout over the red valley. At home, an ankle high stone wall runs to the front gatepost.",
   "supportingCast": [],
   "storyBeats": [
     "walking the low wall with arms out and eyes on the gatepost",
-    "a look at a snail, and a step into the flowerbed",
-    "helmet on for the Saturday afternoon loop, up and over the little bumps",
-    "the narrow bend, the twisty tree and the Lookout",
+    "helmet on for the Saturday afternoon loop",
+    "rolling up and over the little bumps past the twisty tree",
     "a spring rain in the night",
-    "a round rock in the narrow bend, with one strip of dirt beside it",
-    "up and over: too tall for a little wheel to climb",
+    "a round rock in the narrowest bend",
+    "wheels stay on the trail",
+    "too tall for a little wheel to climb",
     "steering past while staring at the rock",
-    "a bird in the twisty tree, and a walk to see it better",
-    "a row of footprints down the middle of the strip",
-    "eyes on the twisty tree, past the rock and on to the Lookout",
-    "the low wall again at home, and the snail on the gatepost"
+    "a bird lands on the twisty tree and the child looks up",
+    "eyes on the twisty tree",
+    "rolling past the rock and on to the Lookout",
+    "the low wall again at home"
   ],
   "powerIdeas": "The child's steady balance and their own wall walking trick (eyes on where you want to go, never on your feet) are the power. A favorite color can be the bike or the helmet, and a favorite animal can be the one the child hopes to spot from the Lookout, like a lizard or a hawk.",
   "artDirection": {
@@ -38,17 +38,18 @@
     "real world only: no magic and no talking animals",
     "a buckled helmet on every riding page; the bike is a small pedal bike or a balance bike that suits the child's age",
     "a gentle trail only: smooth dirt and little bumps, with no jumps, no drops and no steep or fast hills",
-    "true trail know-how: the bike goes where the rider looks, and wheels stay on the trail so the flowers and soil stay safe",
+    "true trail know-how: the bike goes where the rider looks, and wheels stay on the trail so the desert plants and soil stay safe",
     "a bump into the rock is a slow, soft stop with a foot down in the red dirt; nobody is ever hurt and the bike is fine",
     "cactus grow well back from the trail and nobody touches one; the rock is never moved, kicked or climbed",
-    "a grown-up is always close by and never steers, pushes or explains the trick: the child works it out",
+    "the round rock fills nearly all of the narrowest bend, leaving one wheel-wide strip of smooth dirt on the twisty tree side, with soft soil and flowers beside it",
+    "a grown-up is always close by on the trail and never steers, pushes or explains the trick: the child works it out",
     "no brands, trail signs or readable words anywhere",
     "the wall at home is only ankle high and the child walks it slowly with a grown-up near; no climbing on anything taller"
   ],
   "familyParts": {
-    "grownUp": "Walks or rides just behind, buckles the helmet at the start and carries the water. At the rock they offer to walk the bike past, then wait calmly behind the child and cheer, but never steer, push or explain the trick.",
+    "grownUp": "Walks or rides just behind, buckles the helmet at the start and carries the water. At the rock they offer to walk the bike past, then wait calmly and cheer, but never steer, push or explain the trick.",
     "youngerChild": "Follows on a balance bike or on foot and stops at the rock too. Once past, the hero calls back to look at the twisty tree, and the little one comes through second, never the one who finds the trick.",
-    "olderChild": "Rides just behind and stops at the rock too. Waits there while the hero tries, and never explains the trick or rides first. Cheers when the hero gets past, then follows, and the hero shows them where to look.",
+    "olderChild": "Rides just ahead, walks their own bike past the new rock and waits by the twisty tree to cheer. They never explain the trick or ride it for the child, and at the Lookout the child shows them where to look.",
     "withoutGrownUp": "A grown-up walks a little way behind the whole time: say only 'a grown-up' and show them from behind or just a hand holding the water bottle. The child rides, thinks and works it out alone."
   },
   "starters": [
@@ -59,168 +60,7 @@
       "trait": "Focus",
       "whimsy": 1,
       "voice": "quiet-wisdom",
-      "idea": "At home the child walks a low wall, eyes on the gatepost. Looking at a snail once meant a step into the flowerbed. Each Saturday the child rides the loop past the twisty tree to the Lookout. Rain leaves a heavy round rock in the narrow bend, with one strip of smooth dirt on the tree side. Going over fails: too tall. Riding the strip fails: the child stares at the rock, and the wheel goes to it. A bird lands in the tree. The child walks to see it, looks back, and sees footprints down the middle of the strip. The child looks at the tree and rolls past. At home the snail is on the gatepost.",
-      "openingPages": 8,
-      "tries": 2,
-      "plan": {
-        "pages": [
-          "At home there is a low stone wall, no higher than the child's ankle. The child walks along it with arms out and eyes on the gatepost at the end.",
-          "One day the child looks at a snail in the flowerbed instead. The child's next step lands in the flowerbed, right beside the snail. The snail goes on with its day.",
-          "Every Saturday afternoon the child buckles on a helmet and rides to the end of the quiet lane, where the red rock trail begins. A grown-up comes along, close behind.",
-          "First come the little bumps. The child knows what to do with bumps. Up and over. Up and over. Up and over.",
-          "Then the trail goes thin in a narrow bend, with flowers on both sides. Wheels stay on the red dirt. Just past the bend stands the twisty tree, all wrung out like a wet towel.",
-          "After the twisty tree comes the Lookout, a flat rock with the whole red valley in front of it. The child sits there and has a snack. That is the best part of every Saturday.",
-          "One Friday night it rains. Rain drums on the roof and runs down the red hills. In bed, the child listens.",
-          "On Saturday the whole trail is washed clean. Up and over go the bumps. Then the child stops. A round red rock sits in the middle of the narrow bend, as high as the front wheel.",
-          "The rock is too heavy to roll away. It fills the bend, all but one strip of smooth dirt on the twisty tree side. A grown-up offers to walk the bike past. \"I want to ride,\" says the child.",
-          "The child knows what to do with bumps. Up and... The front wheel bumps the rock and rolls back down. The child puts a foot down in the red dirt. This is not a bump.",
-          "A lizard comes out on top of the rock, looks at the child, and lies down in the sun.",
-          "Next the child tries the strip of smooth dirt. The child watches the rock the whole way. The front wheel turns, and goes straight to the rock. Bonk. Foot down.",
-          "The child tries the strip again, slower, and watches the rock even harder. Bonk. The lizard moves over a little.",
-          "The child lays the bike down on the trail, puts the helmet beside it and has a drink of water. The rock sits there. The lizard sits there. It is very quiet.",
-          "A small blue bird lands in the twisty tree and sings. The child gets up and walks along the strip to see it better, looking up all the way. The grown-up waits by the bike.",
-          "Under the tree the child turns around. The rock is back there. One row of footprints, the child's own, runs past it, right down the middle of the strip. Not one is in the flowers.",
-          "The child looks at the footprints for a long time, and thinks of the low wall at home, and the gatepost. Then the child walks back to the bike and buckles the helmet.",
-          "The child looks at the twisty tree. Not at the rock. Not at the lizard. The bike rolls along the strip of smooth dirt, and the tree gets bigger and bigger, and the rock goes by.",
-          "At the Lookout the whole red valley is there, just where it was last Saturday. The child sits on the flat rock with the helmet beside them and has the snack.",
-          "At home the child walks the low wall, arms out, eyes on the gatepost. The snail has got there first. It is sitting on top of the gatepost. The child walks all the way to the snail."
-        ],
-        "samples": [
-          {
-            "page": 2,
-            "text": "One day {child} looked at a snail in the flowerbed instead. The next step landed in the flowerbed too, right beside the snail. The snail went on with its day."
-          },
-          {
-            "page": 12,
-            "text": "{child} rolled toward the strip of smooth dirt and watched the rock the whole way, just to be sure. The front wheel went straight to it. Bonk."
-          },
-          {
-            "page": 20,
-            "text": "At home {child} walked along the low wall, arms out, eyes on the gatepost. The snail had got there first. It was sitting on the very top of the gatepost. {child} walked all the way to the snail."
-          }
-        ],
-        "notes": [
-          "Secret until page 18: nobody says the bike goes where you look. Page 2 is only a funny thing that happened, and page 17 never explains.",
-          "Two failed tries: over the rock (10) and past it (12, and again on 13). For little ones pages 11 and 13 can be very short.",
-          "Coming from home the order is always bumps, narrow bend with the rock, twisty tree, Lookout. The bike stays on the home side of the rock until page 18.",
-          "Every bump into the rock is slow and soft with a foot down. A grown-up is always close by."
-        ],
-        "mustSay": [
-          {
-            "page": 1,
-            "any": [
-              "gatepost",
-              "gate post",
-              "post"
-            ],
-            "when": "by"
-          },
-          {
-            "page": 5,
-            "any": [
-              "tree"
-            ],
-            "when": "by"
-          },
-          {
-            "page": 9,
-            "any": [
-              "strip",
-              "ribbon",
-              "path"
-            ],
-            "when": "by"
-          },
-          {
-            "page": 16,
-            "any": [
-              "footprint",
-              "foot print",
-              "tracks"
-            ],
-            "when": "on"
-          },
-          {
-            "page": 18,
-            "any": [
-              "tree"
-            ],
-            "when": "on"
-          },
-          {
-            "page": 20,
-            "any": [
-              "gatepost",
-              "gate post",
-              "post"
-            ],
-            "when": "on"
-          }
-        ]
-      },
-      "hardPages": [
-        {
-          "page": 9,
-          "ask": [
-            "Does one round rock fill most of the narrow trail?",
-            "Is there one narrow strip of smooth dirt beside the rock, on the side nearer the twisty tree?",
-            "Is the child on the near side of the rock, with the twisty tree beyond it?"
-          ],
-          "show": "The rock is taller than {child} and its foot reaches most of the way across the trail. {child}'s bike stands at the left of the rock and points to the right, toward the strip and the tree."
-        },
-        {
-          "page": 16,
-          "ask": [
-            "Is there one row of footprints on the strip of dirt beside the rock?",
-            "Is the child standing by the twisty tree, past the rock?",
-            "Is the bike on the other side of the rock from the child?"
-          ]
-        },
-        {
-          "page": 18,
-          "ask": [
-            "Is the child's face turned toward the twisty tree and not toward the rock?",
-            "Are both bike wheels on the smooth dirt beside the rock, not touching the rock?",
-            "Is the child wearing a buckled helmet?"
-          ]
-        }
-      ]
-    }
-  ],
-  "fixedPictures": [
-    {
-      "id": "rock-bend",
-      "kind": "place",
-      "name": "the narrow bend with the round rock",
-      "file": "red-rock-loop-rock.jpg",
-      "look": "A red dirt trail in red rock country, seen from the side and a little above, running from left to right. Behind it, all along its far side, is a steep red dirt bank. In the middle one huge smooth round red rock, taller than the bank, sits on the trail close against the bank and fills most of the trail's width, so nobody could pass behind it. In front of the rock only one narrow strip of smooth bare dirt is left, between the rock and the row of yellow and orange flowers in soft soil along the near side. To the left of the rock the trail is wide and open. Past the rock, at the right, the old twisty tree stands at the near side of the trail, in line with the strip, so the strip leads straight to its foot. Red cliffs and towers are far behind, under a blue sky.",
-      "pages": [
-        8,
-        9,
-        10,
-        11,
-        12,
-        13,
-        14,
-        15,
-        16,
-        17,
-        18
-      ],
-      "spots": [
-        {
-          "id": "left-of-rock",
-          "at": "on the wide open trail left of the rock"
-        },
-        {
-          "id": "rock-strip",
-          "at": "on the narrow strip in front of the rock, between the rock and the flowers"
-        },
-        {
-          "id": "by-the-tree",
-          "at": "on the open trail right of the rock, beside the twisty tree"
-        }
-      ]
+      "idea": "Each Saturday the child rides the loop past the twisty tree to the Lookout. A spring rain left a heavy round rock in the narrowest bend. It fills nearly all the trail, leaving one wheel-wide strip of smooth dirt on the twisty tree side; wheels stay on the trail. Walking past is fine, but the child wants to ride. Bumping over fails: too tall; a soft stop, foot down. Riding the strip fails: the child stares at the rock, so the wheel goes to it. A bird lands on the twisty tree. Remembering the low wall at home (eyes on the gatepost, shown at the start), the child rolls past looking at the tree."
     }
   ],
   "houseOrder": 4,

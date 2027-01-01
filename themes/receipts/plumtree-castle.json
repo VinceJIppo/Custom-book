@@ -1,9 +1,9 @@
 {
   "story": "plumtree-castle",
   "kind": "live",
-  "hash": "da82d31ac20e306e3aede6a8bb43cf8ad6194703b6151081d81cd0c3c707b5d7",
+  "hash": "bdf40c56721debdb4892b549abbd399645cea5d480a7e35d4b2dc85f0a881016",
   "result": "parked",
-  "commit": "f0390e59f593",
+  "commit": "b9a15a0b8a9a",
   "date": "2027-01-01",
   "reason": "The words scored 8.67, and after three tries one sentence on page 12 still stopped two of three readers.",
   "parts": {

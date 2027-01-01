@@ -1,9 +1,9 @@
 {
   "story": "cottage-hens",
   "kind": "live",
-  "hash": "4d95e7f2e2754bc8bbbb399684004a211b4684ffb800123e7d842aeaff54f20e",
+  "hash": "b54be24debb32458cce7eebbe599731f539e9b4b7d6c87258b26391c24ed2147",
   "result": "parked",
-  "commit": "f0390e59f593",
+  "commit": "b9a15a0b8a9a",
   "date": "2027-01-01",
   "reason": "The words scored 9.0, and after three tries one sentence on page 11 still stopped two of three readers.",
   "parts": {

@@ -7,7 +7,7 @@
     8
   ],
   "pitch": "At Plumtree Castle the child is the princess, with muddy knees and the biggest laugh in the kingdom. Every morning they climb the crooked plum tree, call \"Good morning, kingdom\" and laugh, and Bobbin the parrot laughs it right back. But on the hundredth Kingdom Day fussy Lord Tuttle unrolls his rules for a proper princess: never climb, never get muddy and never laugh out loud.",
-  "setting": "Plumtree Castle, a small rosy pink castle with round towers and flags on a green hill above a village; inside, a grand hall with a curving staircase; in the garden a crooked plum tree with low strong branches like steps, too twisty for grown-ups, its roots in soft brown mud, leans over a round lily pond; a white stone path runs past both to the gate, where a golden bell hangs on a red ribbon",
+  "setting": "Plumtree Castle, a small castle of rosy pink stone with round towers and flags on a green hill above a thatched village; inside, a grand hall with a curving staircase; in the garden a crooked plum tree with low strong branches like steps, too twisty for grown-ups, leans over a round lily pond, its roots in soft brown mud by a white stone path to the gate, where a golden bell on a red ribbon waits",
   "supportingCast": [
     {
       "name": "Lord Tuttle",
@@ -34,9 +34,9 @@
     "tiny proper steps, a snail going by, puffed cheeks and feeling small",
     "Kingdom Day morning: no climbing, and Bobbin waits alone with no laugh",
     "swoop: Bobbin carries the shiny golden bell to the top of the plum tree",
-    "\"Kindly return the bell\" and a tiny tee-hee, and Bobbin only jingles it",
-    "a ladder sinks in the mud and lies down, empty",
-    "\"That's not me\": squelch, climb, the biggest laugh, and the bell drops",
+    "\"Kindly return the bell\" from the clean path, and Bobbin only jingles it",
+    "a ladder sinks in the mud and a tiny tee-hee gets only a tilted head",
+    "That's not me: squelch, climb, the biggest laugh, and the bell drops",
     "a muddy bell, a laughing parade and \"Good morning, me. I like you.\""
   ],
   "powerIdeas": "Being themselves saves the day: the very things the rules forbid (the child's climbing, muddy knees and big laugh) are what bring the bell back. A favorite color can be the parade bunting, a favorite animal can march in the parade, and a favorite food can be the Kingdom Day treat.",
@@ -56,17 +56,21 @@
     "the child is the princess (the prince for a boy, and the rules say prince) and nothing else changes; a queen or king is only ever a grown-up the parent added",
     "no romance: no suitor, crush, ball, kiss, wedding or true love, and nobody is chosen; no glass slipper, fairy godmother, talking mirror, poisoned apple or frog",
     "worth is never looks: own clothes and a small gold crown on every page, no gown or makeover; nobody is praised, teased or called messy for how they look",
-    "Bobbin is a real-looking parrot; his only sound is the child's own big laugh, laughed right back, never a word or any other laugh",
-    "the fuss is big, silly and kind: proper suits Lord Tuttle, who is never mean, and nobody scolds the child",
-    "when the child feels small, say it tenderly and never as a joke; everyone laughs their own laugh, and nobody is laughed at",
-    "climbing is safe: only the low strong branches, holding on with both hands, no jumping, and nobody goes into the pond",
-    "no lesson is said by anyone"
+    "open slowly, one new thing per page: the princess, mud and the plum tree, \"Good morning, kingdom\" and the laugh, Bobbin laughing back, Kingdom Day and the bell",
+    "Bobbin is a real-looking parrot who loves shiny things; his only sound is the child's own big laugh, laughed right back, never any other laugh or word",
+    "Lord Tuttle's rules, the same words each time: A proper princess never climbs. A proper princess never gets muddy. A proper princess never laughs out loud.",
+    "the fuss is big, silly and kind (a scroll so long it rolls down the stairs); proper suits Lord Tuttle, who is never mean; nobody scolds the child",
+    "being proper goes wrong in funny ways (a snail passes the tiny steps, a held-in laugh puffs the cheeks); say tenderly the child feels small, not like themselves",
+    "proper tries fail: \"Kindly return the bell\" only jingles it; the courtiers' ladder sinks in the mud and tips slowly over, empty; a tee-hee is not his laugh",
+    "unprompted, the child sees a stiff, unsmiling princess in the pond: \"That's not me.\" Mud, climb as every morning, big laugh; Bobbin laughs and drops the bell",
+    "the child rings the muddy bell and leads the parade; everyone laughs their own laugh, Lord Tuttle a neat little one; nobody is laughed at and no lesson is said",
+    "last page, next morning: \"Good morning, kingdom\" from the plum tree, then the child grins at their reflection in the pond: \"Good morning, me. I like you.\""
   ],
   "familyParts": {
     "grownUp": "The kingdom's queen or king. Gets swept up in the Kingdom Day fuss too, practising a very proper wave. Leaves the bell to the child and cheers from the white path, then laughs a big laugh all through the parade.",
     "youngerChild": "A little prince or princess too, who copies everything the child does, from tiny proper steps to a tiny tee-hee. Waits on the clean path while the child climbs, then stomps happily through the mud in the parade.",
-    "olderChild": "A prince or princess too, who reads Lord Tuttle's rules out loud very seriously and helps carry the ladder along the path. Gasps when the child steps into the mud, then marches right behind them in the parade, laughing.",
-    "withoutGrownUp": "No queen or king appears. A grown-up is never named and their face is never shown: only a hand waving a little flag in the parade crowd, far away, and the words leave it out."
+    "olderChild": "A prince or princess too, who reads Lord Tuttle's rules out loud very seriously and helps carry the ladder. Gasps when the child steps into the mud, then marches right behind them in the parade, laughing.",
+    "withoutGrownUp": "No queen or king appears. A grown-up is never named and their face is never shown: only a hand waving a little flag in the parade crowd, seen from far away."
   },
   "starters": [
     {
@@ -76,107 +80,8 @@
       "trait": "Being yourself",
       "whimsy": 4,
       "voice": "big-hearted",
-      "idea": "Every morning the child, princess of Plumtree Castle, squelches through mud, climbs the plum tree, calls \"Good morning, kingdom\" and laughs; Bobbin the parrot laughs it back. Bobbin loves shiny things. On Kingdom Day the child rings a golden bell to start the parade. Lord Tuttle's rules: never climb, never get muddy, never laugh out loud. Being proper goes wrong. Bobbin takes the bell in his beak. Asking with a tee-hee fails, and a ladder sinks. In the pond a stiff princess: \"That's not me.\" The child climbs and laughs. Bobbin laughs; the bell drops. Next day: \"Good morning, me. I like you.\"",
-      "openingPages": 6,
-      "plan": {
-        "pages": [
-          "In a small pink castle on a green hill lives the princess of Plumtree Castle. It is the child, with a small gold crown on top and muddy knees underneath.",
-          "Every morning the child squelches through the soft brown mud and climbs the crooked plum tree. Its low branches are like steps. Grown-ups do not fit.",
-          "At the top, the child calls, \"Good morning, kingdom!\" Then the child laughs the biggest laugh in the kingdom. Down in the village, hats wobble.",
-          "Bobbin the parrot sits on the top branch. Every morning he opens his beak wide and laughs the child's big laugh right back. It is the only sound he makes.",
-          "Bobbin loves shiny things. In a hollow in the plum tree he keeps a spoon, a thimble and one very good button.",
-          "Tomorrow is the hundredth Kingdom Day. A golden bell hangs on a red ribbon at the garden gate. The child will ring it, and then the parade will start.",
-          "In the grand hall everyone is in a fluster. Lord Tuttle, the Keeper of Proper Ways, unrolls his scroll of rules. It rolls down the stairs, across the hall and out of the door.",
-          "Lord Tuttle reads: \"A proper princess never climbs. A proper princess never gets muddy. A proper princess never laughs out loud.\" The child looks at two muddy knees.",
-          "So the child tries to be proper. Out on the white garden path, the child takes tiny, tiny proper steps. A snail goes past.",
-          "At supper in the grand hall, the brass trumpet goes \"parp\" all by itself. The child holds the laugh in until both cheeks are as round as plums. Then the child feels very small.",
-          "On Kingdom Day morning the child walks past the plum tree on the clean white path. Nobody calls good morning to the kingdom. On the top branch, Bobbin waits for the laugh.",
-          "Swoop! Bobbin flies to the gate, takes the shiny golden bell by its ribbon and carries it in his beak to the top of the plum tree. Without the bell, the parade can't start.",
-          "From the clean path the child calls up, \"Kindly return the bell,\" and adds a tiny, proper \"tee-hee\". Bobbin tilts his head. He shakes the bell. Jingle.",
-          "The courtiers lean a long ladder on the plum tree. Before anyone can step on it, its feet sink into the mud, and down it goes, slowly, and lies there. Bobbin shakes the bell. Jingle.",
-          "Beside the path the pond is very still. The child looks in, and a stiff, unsmiling princess with a small gold crown looks back. \"That's not me,\" says the child.",
-          "The child steps off the white path, straight into the soft brown mud. Squelch. Lord Tuttle drops his end of the scroll. Squelch, goes the other foot.",
-          "The child climbs the crooked plum tree, branch by branch, the same as every morning, up to where Bobbin sits with the bell in his beak. Both knees are muddy again.",
-          "\"Good morning, kingdom!\" calls the child, and laughs the biggest laugh. Bobbin opens his beak wide and laughs it right back. Down falls the bell. Plop, into the mud!",
-          "Back on the ground, the child picks up the muddy bell and rings it. \"Clonk!\" The parade starts. Everyone laughs, each in their own way. Lord Tuttle's laugh is small and very neat.",
-          "The next morning the child calls, \"Good morning, kingdom!\" from the plum tree. Then the child looks down at the pond and grins at the face in the water. \"Good morning, me. I like you.\""
-        ],
-        "samples": [
-          {
-            "page": 1,
-            "text": "In a small pink castle on a green hill lived {child}, with a small gold crown on top and muddy knees underneath."
-          },
-          {
-            "page": 14,
-            "text": "The courtiers leaned a long ladder on the plum tree. It looked very good there. Then its feet went into the mud, a little, and a little more, and slowly, slowly, the ladder lay down. \"Jingle,\" went the bell."
-          },
-          {
-            "page": 20,
-            "text": "\"Good morning, kingdom!\" called {child} from the plum tree, and Bobbin laughed the big laugh right back. Then {child} looked down at the pond. Somebody with a gold crown was grinning up. \"Good morning, me,\" said {child}. \"I like you.\""
-          }
-        ],
-        "notes": [
-          "Until page 18 nobody says that the big laugh could bring back the bell. The child climbs and laughs because that is what the child does every morning.",
-          "Two tries fail: asking with a tee-hee, then the ladder. For little ones, page 13 can be very short.",
-          "Keep the three rules on page 8 word for word (for a boy, \"A proper prince\"), and the last words: \"Good morning, me. I like you.\"",
-          "The bell stays in Bobbin's beak from page 12 to page 18. The ladder is empty the whole time, and nobody is near when it lies down."
-        ],
-        "mustSay": [
-          {
-            "page": 4,
-            "any": [
-              "laugh"
-            ],
-            "when": "by"
-          },
-          {
-            "page": 5,
-            "any": [
-              "shiny"
-            ],
-            "when": "by"
-          },
-          {
-            "page": 12,
-            "any": [
-              "beak"
-            ],
-            "when": "by"
-          },
-          {
-            "page": 18,
-            "any": [
-              "laugh"
-            ],
-            "when": "on"
-          },
-          {
-            "page": 20,
-            "any": [
-              "I like you"
-            ],
-            "when": "on"
-          }
-        ]
-      },
-      "hardPages": [
-        {
-          "page": 14,
-          "ask": [
-            "Is the ladder empty, with nobody on it?",
-            "Is the ladder tipping over or lying down, with its feet in brown mud?",
-            "Is a green parrot up in the tree with a golden bell?"
-          ]
-        },
-        {
-          "page": 15,
-          "ask": [
-            "Is the child looking down at the pond?",
-            "Does the water show the child's own reflection, with a small gold crown?",
-            "Is the child standing on the white path, out of the water and the mud?"
-          ]
-        }
-      ]
+      "idea": "Every morning the child, princess of Plumtree Castle, squelches through mud, climbs the plum tree, calls \"Good morning, kingdom\" and laughs; Bobbin the parrot laughs it back. Bobbin loves shiny things. On Kingdom Day the child rings a golden bell to start the parade. Lord Tuttle's rules: never climb, never get muddy, never laugh out loud. Being proper goes wrong. Bobbin takes the bell. Asking nicely, a ladder and a tee-hee fail. In the pond a stiff princess: \"That's not me.\" The child squelches in, climbs and laughs. Bobbin laughs; the bell drops. Next day: \"Good morning, me. I like you.\"",
+      "openingPages": 6
     }
   ],
   "houseOrder": 12,
