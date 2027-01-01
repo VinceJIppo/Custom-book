@@ -54,9 +54,11 @@ Page 18 always names what the family chose. A guess is always a "maybe", never a
 - The baby stays a baby. We never guess what the child will look like grown up.
 - In every daydream a grown-up holds the baby, head supported and face clear. The baby never sits up or holds anything, and no hat covers the face.
 - In the car, the seat is in the back and faces backward, with snug straps and no coat, blanket or toy around the baby. When the car pulls over, the baby stays buckled.
-- The car is always whole. The first sample showed it cut open from the side, with the baby facing forward and Mama in a row of her own, so each picture of the car now takes one of three views (`lib/books/car.ts`): the whole car from outside (pages 4, 11 and 15), from the rear window looking forward, or through the open back door while it is parked.
+- The car is always whole. The first sample showed it cut open from the side, with the baby facing forward and Mama in a row of her own, so each picture with the baby in the car now takes one of two views (`lib/books/car.ts`): from the rear window looking forward, or through the open back door while it is parked. On pages 4, 11 and 15 the bus, the duck, the town and home show through the windows.
+- **Why never from outside:** in 14 test pictures on 2027-01-01 ($0.47), the baby's seat came out the wrong way round in 6 of the 9 seen from outside, and in none of the 5 seen from inside or through the open door.
 - In the back there is one seat: the baby's car seat, with Mama right next to it.
-- The green hat is plain, with no pom-pom.
+- Everyone stays in the car until they are home, so the baby is never alone in it.
+- The green hat is plain and round on top. (A painter told "no pom-pom" paints one.)
 - Indoors the hat comes off. From page 16 on the baby is in someone's arms, and page 19 is the one big clear picture of the baby's face.
 
 ## Family Parts
@@ -104,4 +106,5 @@ Built and put on the live site on 2026-12-31.
 - **A guess that was changed:** page 7 was first "Maybe you'll be a runner". A reader pointed out how that would feel to a family whose baby may not walk, so it became strawberries.
 - **Tried with the real writer** on 2026-12-31, for two families: `../littlest-hat-real-run.md`. Its card pictures are painted too ($0.10).
 - **Its sample book:** the owner made the first one on 2027-01-01. It has the old 16 pages, and its car pictures were wrong (see The Pictures), so it needs Start over on the Sample books page, for about $4.33 by the app's own estimate.
-- **Still to do:** paint a few test pictures of the car, then the owner starts the sample over, reads it and publishes it.
+- **If the painter still turns the baby's seat round,** the picture check is asked to spot it, and that page is painted once more by itself.
+- **Still to do:** paint test pictures of pages 4, 11 and 15 looking out from inside the car. Then the owner starts the sample over, reads it and publishes it.

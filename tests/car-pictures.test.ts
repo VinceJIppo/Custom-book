@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAR_CHECK, carIsNoPlace, carProblems, showsTheCar } from "@/lib/books/car";
+import { CAR_CHECK, carIsNoPlace, carIsWrong, carPaintRule, carProblems, showsTheCar } from "@/lib/books/car";
 import type { ModelCaller } from "@/lib/providers/anthropic/client";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import { artDirectionPrompt } from "@/lib/providers/anthropic/storyPrompts";
@@ -13,7 +13,8 @@ import { loadBuiltInThemeFiles } from "@/lib/themes";
 
 /*
  * The Littlest Hat's first sample showed a car cut open from the side, with the baby's car seat facing the
- * way it drove, Mama in a row of her own and once no front to the car (lib/books/car.ts).
+ * way it drove, Mama in a row of her own and once no front to the car. In test pictures the seat came out the
+ * wrong way round whenever the car was seen from outside, so the baby's pages look out from inside (lib/books/car.ts).
  */
 const themes = loadBuiltInThemeFiles();
 const themeOf = (id: string) => themes.find((t) => t.id === id)!;
@@ -55,13 +56,15 @@ const plan = (over: Partial<SetSheet> = {}) => ({
 });
 
 describe("the car in a picture plan", () => {
-  it("is a whole small car with one back seat, seen in one of three ways, and never a place", async () => {
+  it("is a whole small car with one back seat, seen from inside or through its open door, and never a place", async () => {
     const outline = (await new MockStoryProvider().generateOutline(ctxFor([mama, daddy]))).value;
     const art = (cast: CastMemberSnapshot[], id?: string) => artDirectionPrompt(ctxFor(cast, id), outline, [{ pageNumber: 1, text: "A line." }]);
     const two = art([mama, daddy]);
     expect(two).toContain("THE CAR: it is a thing, not a place");
-    for (const view of ["the whole car from outside", "from the rear window, looking forward", "through the open back door"]) expect(two).toContain(`"${view}"`);
+    for (const view of ["from the rear window, looking forward", "through the open back door"]) expect(two).toContain(`"${view}"`);
     expect(two).toContain("There is no third row.");
+    expect(two).toContain("the baby is never alone in the car");
+    expect(two).toContain("Never show the car from outside with the baby in it");
     expect(two).toContain("facing the rear window (never the way the car drives)");
     // The baby, a grown-up beside them and one more child fill the back seat; a bigger family needs another row, behind it.
     expect(art([mama, daddy, kid("Oliver", 4)])).toContain("There is no third row.");
@@ -76,6 +79,9 @@ describe("the car in a picture plan", () => {
       expect.stringContaining("Page 4 shows the car cut open"),
     ]);
     expect(carProblems({ pages: [plan().pages[2]], set: set({ places: set().places.slice(1) }) })).toEqual([]);
+    const framed = (framing: string) => carProblems({ pages: [{ pageNumber: 4, scene: scene({ action: "a duck walks past", framing }) }] });
+    for (const f of ["the whole car from outside, wide", "side view of the car", "the car seen from behind", "wide, outside the car"]) expect(framed(f), f).toEqual([expect.stringContaining("Page 4 shows the car from outside")]);
+    for (const f of ["from the rear window, looking forward, with the street outside the car", "through the open back door of the car, from the side", "wide, from outside the front door"]) expect(framed(f), f).toEqual([]);
   });
 
   it("is taken out of the places if it is still there, and everyone keeps their seat in words", () => {
@@ -85,9 +91,12 @@ describe("the car in a picture plan", () => {
     expect(out.coverScene.place).toBe("");
     expect(out.set).toMatchObject({ platePlace: "", props: [{ name: "car", place: "" }] });
     expect(out.set.states[0].steps.map((s) => [s.spot, s.value])).toEqual([["", "the baby's car seat on the back seat, buckled in"], ["hall", "in Daddy's arms"]]);
-    expect(out.set.states[1].steps[0]).toMatchObject({ spot: "", value: "in inside the little car" });
-    const without = { ...plan(), set: set({ places: set().places.slice(1) }) };
-    expect(carIsNoPlace(without)).toBe(without);
+    // Daddy "facing right" in the car is the way it drives, which the baby never faces: no one is given a way.
+    expect(out.set.states[1].steps[0]).toMatchObject({ spot: "", facing: "", value: "in the car" });
+    const walks = { subject: "Daddy", aspect: "where" as const, steps: [{ page: 15, spot: "", facing: "right" as const, value: "strapped in the car", because: "" }, { page: 16, spot: "hall", facing: "right" as const, value: "by the hooks", because: "" }] };
+    const without = carIsNoPlace({ ...plan(), set: set({ places: set().places.slice(1), states: [walks] }) });
+    expect(without.set.states[0].steps.map((s) => s.facing)).toEqual(["", "right"]);
+    expect(without.set.places).toEqual(set().places.slice(1));
   });
 
   it("is not mistaken for the places around it", () => {
@@ -134,11 +143,26 @@ describe("the car in a painted page", () => {
   it("is whole, with the baby facing the rear window and the grown-up beside them, only where the picture shows the car", () => {
     const painted = buildIllustrationPrompt(request(inCar));
     expect(painted).toContain("Never draw it cut open");
-    expect(painted).toContain("faces BACKWARD, away from the driver");
-    expect(painted).toContain("when the front of the car points right in the picture, the baby's head is on the right");
+    expect(painted).toContain("faces BACKWARD, away from the driver and the steering wheel: Rosie's head is at the end nearest the front of the car");
+    expect(painted).toContain("looking forward, and we never see the car from outside. Nearest us, Rosie lies back in the baby's car seat and faces us");
     expect(painted).toContain("sits on that same back seat, right next to the baby's car seat");
+    expect(painted).toContain("the baby is never alone in the car");
     // After the scene and its camera line, so it wins over them.
     expect(painted.indexOf("Never draw it cut open")).toBeGreaterThan(painted.indexOf("Camera:"));
+    // Even when a plan asks for the outside: a seat seen from there came out the wrong way round in 6 of 9 test pictures.
+    const street = buildIllustrationPrompt(request(scene({ action: "Daddy drives the car past a duck", framing: "the whole car from outside, side view" })));
+    expect(street).toContain("Whatever the camera line says, we are inside the car at its rear window");
+    // It names nothing that might be out there, or a duck would turn up on every page.
+    expect(carPaintRule(["Rosie"], scene({ action: "Daddy drives the car" }))).not.toMatch(/duck|bus|bicycle/);
+    const door = buildIllustrationPrompt(request(scene({ action: "Daddy buckles Rosie into the car seat", framing: "through the open back door, close" })));
+    expect(door).toContain("looking in at the side of its back seat through its one open back door");
+    expect(door).not.toContain("we are inside the car");
+    // A lone grown-up climbs in the back on page 13: nobody is left at the wheel.
+    expect(street).toContain("when the one who drives has climbed in the back, both front seats are empty");
+    // A car that only stands there, with the baby in someone's arms, is painted where it stands.
+    const parked = buildIllustrationPrompt(request(scene({ action: "Daddy carries Rosie past the parked car to the red front door", framing: "wide, through the open door" })));
+    expect(parked).toContain("Never draw it cut open");
+    expect(parked).not.toMatch(/we are inside the car|We stand on the sidewalk/);
     expect(buildIllustrationPrompt(request(scene()))).not.toContain("cut open");
     expect(buildIllustrationPrompt(request(inCar, false))).not.toContain("cut open");
   });
@@ -161,14 +185,16 @@ describe("the picture check", () => {
     const asked: string[] = [];
     const caller: ModelCaller = async (args) => {
       asked.push(JSON.stringify(args));
-      return { text: JSON.stringify({ likenessScore: 1, likenessIssues: [], storyScore: 0.4, missing: ["turn the car seat to face the rear window"], plan: [] }), stopReason: "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 1, output_tokens: 1 } };
+      return { text: JSON.stringify({ likenessScore: 1, likenessIssues: [], storyScore: 0.4, missing: ["The car: turn the baby's car seat to face the rear window"], plan: [] }), stopReason: "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 1, output_tokens: 1 } };
     };
     const checker = new AnthropicVisionProvider({ model: "claude-sonnet-5-5", effort: "medium", fallbacks: true, caller });
     const input = { page: { data: Buffer.from("x"), mimeType: "image/png" }, sheet: null, bible: null, childName: "Rosie", pageText: "Daddy drove you home.", mustShow: ["the car"], continuity: "", heroNewborn: true } as unknown as Parameters<typeof checker.checkPage>[0];
     const r = await checker.checkPage({ ...input, heroRides: true });
     const rule = JSON.stringify(CAR_CHECK).slice(1, -1);
     expect(asked[0]).toContain(rule);
-    expect(r.value).toMatchObject({ ok: false, story: { missing: ["turn the car seat to face the rear window"] } });
+    expect(r.value).toMatchObject({ ok: false, story: { missing: ["The car: turn the baby's car seat to face the rear window"] } });
+    expect(carIsWrong(r.value.story.missing)).toBe(true);
+    expect(carIsWrong(["the duck is missing", "a red car should be green"])).toBe(false);
     await checker.checkPage(input);
     await checker.checkPage({ ...input, heroRides: true, subject: "set" });
     for (const a of asked.slice(1)) expect(a).not.toContain(rule);
@@ -176,15 +202,17 @@ describe("the picture check", () => {
 });
 
 describe("The Littlest Hat's own picture rules", () => {
-  it("say which pages show the car from outside, in step with the words, and keep the hat plain", () => {
+  it("say which pages look out through the car's windows, in step with the words, and keep the hat plain", () => {
     const rules = themeOf("littlest-hat").contentRules.join(" ");
     const words = themeOf("littlest-hat").starters![0].words!;
-    expect(rules).toContain("pages 4, 11 and 15 show the whole car from outside");
+    expect(rules).toContain("pages 4, 11 and 15 look out through the car's windows");
     for (const v of [words.two, words.one]) {
       expect(v.pages[3]).toContain("A bus went past you");
       expect(v.pages[10]).toContain("From the top of the hill");
       expect(v.pages[14]).toMatch(/the way/);
     }
-    expect(rules).toContain("no pom-pom");
+    // Said as what it is: a painter told "no pom-pom" paints one.
+    expect(rules).toContain("the same small green knitted hat, plain and round on top");
+    expect(rules).not.toMatch(/pom-?pom/i);
   });
 });

@@ -291,7 +291,7 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     `Setting: ${req.scene.setting}.`,
     `Mood: ${req.scene.mood}. Camera: ${req.scene.framing}.`,
     // After the scene, so it wins over a plan that still sees the car from the side.
-    req.heroRides && showsTheCar(req.scene) ? carPaintRule(babiesIn(req)) : "",
+    req.heroRides && showsTheCar(req.scene) ? carPaintRule(babiesIn(req), req.scene) : "",
     req.palette.length ? `Color palette leaning on ${req.palette.join(", ")}.` : "",
     spaceLine(req),
     // A whole-book check's correction (lib/jobs/handlers/bookCheck.ts), kept apart from the parent's note.

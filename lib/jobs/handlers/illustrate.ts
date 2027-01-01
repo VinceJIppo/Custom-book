@@ -38,6 +38,7 @@ import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
 import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, babyRides, type ArtStyle } from "../../schemas/theme";
+import { carIsWrong } from "../../books/car";
 import type { CastLineup, CastRef, EditCastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import type { PersonProblem } from "../../providers/vision/types";
 import { buildLineup, MAX_LINEUP } from "../../images/lineup";
@@ -717,8 +718,9 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           );
         if (result.plan?.length) fixes.push(`The picture must follow this page's plan: ${result.plan.join("; ")}.`);
         // In "flag" mode (the default) the parent decides whether to redraw. The set picture is always
-        // redrawn once: every page copies it, and the parent never sees it. A continuity fix draws once.
-        if ((getConfig().PICTURE_CHECK === "redraw" || args.kind === "set") && !peopleOnly && !args.oneDraw && (args.priorDraws ?? 0) + draws < maxDraws) {
+        // redrawn once: every page copies it, and the parent never sees it. So is a car with the baby's seat the
+        // wrong way round (lib/books/car.ts): that isn't safe to show. A continuity fix draws once.
+        if ((getConfig().PICTURE_CHECK === "redraw" || args.kind === "set" || (babyRides(ctx) && carIsWrong(result.story.missing))) && !peopleOnly && !args.oneDraw && (args.priorDraws ?? 0) + draws < maxDraws) {
           const second = await draw(
             `Important corrections: ${fixes.join(" ")}`,
           );
