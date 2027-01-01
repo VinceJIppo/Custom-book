@@ -12,7 +12,7 @@
     {
       "name": "Big Cup",
       "role": "the biggest of the Cup Family measuring cups, missing until bath time",
-      "look": "a bright red metal measuring cup that holds one cup, the biggest of four nested red cups; a plain tool with no face; on baking day it is never in the kitchen (the drawer shows a gap at the top of the stack) until bath time"
+      "look": "a bright red metal measuring cup that holds one cup, the biggest of four nested red cups; a plain tool with no face; in no picture from the page where it is missing until bath time, when it floats in the bathtub"
     },
     {
       "name": "Little Spoon",
@@ -22,7 +22,7 @@
   ],
   "storyBeats": [
     "Saturday baking with a grown-up and banana muffins today",
-    "the Cup Family stacked like a family going to sleep",
+    "the Cup Family stacked inside each other like a family going to sleep",
     "the Spoon Family on a jingly ring; Little Spoon does tiny jobs like the salt",
     "the recipe card says 1 cup of flour and Big Cup is missing",
     "the drawer, the sink, the dishwasher, the cookie jar and a much too big mug",
@@ -47,24 +47,18 @@
     "mood": "warm Saturday-morning kitchen light, flour dust and spotty bananas, cozy and gently funny, then a soft blue bath time and a sleepy tidy kitchen for the night"
   },
   "contentRules": [
-    "real world only: no big creature, no new friend and no talking or moving tools; once Big Cup is missing it is in no picture until bath time, being a boat",
-    "open slowly, one new thing per page: Saturday baking and banana muffins, then the Cup Family, then the Spoon Family and its rule; only then is Big Cup missing",
-    "a longer book spends its extra pages on the child's baking (mashing, stirring, filling, the smell) and a two-page ending, never on new tries, places or culprits",
-    "the Cup Family are Big Cup, Half Cup, Third Cup and Little Quarter, named only by size and stacked biggest to smallest like a family going to sleep",
-    "Spoon Family page: Big Spoon does big jobs, Little Spoon tiny jobs like the salt; then the rule, exactly: \"Big spoon, big job. Little spoon, little job.\"",
-    "the search is funny, never worried (drawer, sink, dishwasher, cookie jar); a mug is much bigger than Big Cup, and too much flour makes muffins as hard as rocks",
-    "the big moment: the child alone sees that Half Cup is half of Big Cup, says \"Two halves make a whole\" and fills and levels it twice; nobody gives the answer",
-    "at the salt the child's hand reaches for Big Spoon, stops in the air and switches to Little Spoon; nobody says a word; no exclamation marks anywhere",
-    "a grown-up always handles the hot oven; a pet sniffs along on the search, a friend helps stir; neither finds or takes Big Cup, eats batter or gives the answer",
-    "who took Big Cup: the child, busy at bath time the night before (or a younger child if their part says so); say so only at the tub, with no scolding",
-    "ending: a hot soapy wash, then the child pours two Half Cups of clean water (not bathwater) into Big Cup and says \"Two halves make a whole\" again",
-    "last page: the Cup Family tucked in the drawer biggest to smallest, like a family going to sleep, never a muffin in a towel; last words \"for the night\""
+    "real world only: no big creature, no new friend, and no talking or moving tools; from the page where Big Cup is missing it is in no picture until bath time",
+    "the Cup Family are Big Cup, Half Cup, Third Cup and Little Quarter, named only by size; the smaller ones always fit inside the bigger ones",
+    "the search is funny, never worried; no exclamation marks anywhere, and nobody scolds or is blamed for taking Big Cup",
+    "nobody gives the child the answer, and nobody else finds Big Cup; a pet may sniff along and a friend may help stir",
+    "only a grown-up handles the hot oven and the hot water; flour is leveled with the flat edge of a spatula",
+    "nobody eats raw batter, the clean cup is never filled with bathwater, and the child is dressed at bath time, in a bathrobe or pajamas"
   ],
   "familyParts": {
-    "grownUp": "The child's Saturday baking partner, who taught the spoon rule. Sits on a stool and asks \"Well, baker, what now?\", raises eyebrows and smiles, handles only the hot oven, and leaves the missing cup to the child.",
+    "grownUp": "The child's Saturday baking partner, who taught the spoon rule. Asks \"Well, baker, what now?\", raises eyebrows and smiles, handles only the hot oven and the hot water, and leaves the missing cup to the child.",
     "youngerChild": "Was very busy at bath time the night before: that night Big Cup is found floating in the bathtub, being their boat. The measuring and the thinking are left to the child.",
     "olderChild": "Reads the recipe card out loud, very seriously, when the baking starts (1 cup of flour), then leaves the problem of the missing cup for the child to solve.",
-    "withoutGrownUp": "A grown-up is never named and their face is never shown: only floury hands and a voice in the kitchen. They say the spoon rule, ask \"What now?\" and handle only the hot oven."
+    "withoutGrownUp": "A grown-up is never named and their face is never shown: only floury hands and a voice in the kitchen. They say the spoon rule, ask \"What now?\" and handle only the hot oven and the hot water."
   },
   "starters": [
     {
@@ -75,7 +69,115 @@
       "whimsy": 1,
       "voice": "big-hearted",
       "idea": "Saturday baking with a grown-up. The Cup Family stack like a family going to sleep. On the jingly Spoon Family ring, Little Spoon does tiny jobs like salt: \"Big spoon, big job. Little spoon, little job.\" Muffins need 1 cup of flour. Big Cup is missing; a mug is too big. The child sees Half Cup is half of Big Cup: \"Two halves make a whole.\" Fill, level, twice. Salt: a hand switches to Little Spoon. Bath time: Big Cup is in the tub, the child's boat from last night. After a hot soapy wash it takes two Half Cups of clean water: \"Two halves make a whole.\" The Cup Family is tucked in for the night.",
-      "openingPages": 6
+      "openingPages": 8,
+      "plan": {
+        "pages": [
+          "Every Saturday morning the child and a grown-up bake together in the kitchen: pies, coffee cake and the best banana muffins in the whole world. Today it is banana muffins.",
+          "Baking needs the Cup Family. Big Cup, Half Cup, Third Cup and Little Quarter live in the drawer, one inside another, biggest to smallest, like a family going to sleep.",
+          "Last Saturday all four red cups stood in a row on the counter for the coffee cake. Big Cup did the flour. Half Cup, exactly half as big as Big Cup, did the sugar.",
+          "The Spoon Family live together on a jingly ring, like a bunch of keys. Big Spoon does the big jobs. Little Spoon does the tiny jobs, like the salt.",
+          "The grown-up has a rule, and the child knows it by heart and jingles the ring to it: \"Big spoon, big job. Little spoon, little job.\"",
+          "The child climbs on the step stool. On the counter are three spotty bananas, a big bowl and the flour jar. The recipe card is propped up. The first line says: 1 cup of flour.",
+          "The child lifts the Cup Family out of the drawer and puts them on the counter. Half Cup. Third Cup. Little Quarter. Big Cup is missing.",
+          "The child looks in the drawer again. Then the sink. Then the dishwasher, where there is one fork. No Big Cup.",
+          "The child looks in the cookie jar, just in case. There is no Big Cup in it. There is one cookie, and soon there is no cookie either.",
+          "\"Well, baker,\" says the grown-up. \"What now?\" The child tries a coffee mug. It is much bigger than Big Cup. \"That much flour makes rock muffins,\" says the grown-up. Back it goes on the shelf.",
+          "The child looks at the three cups left on the counter. Half Cup is exactly half as big as Big Cup. The child thinks for a long time. \"Two halves make a whole,\" says the child, slowly.",
+          "The child fills Half Cup with flour, levels it with the flat edge of a spatula, and tips it into the bowl. One.",
+          "Then the child fills Half Cup, levels it and tips it into the bowl again. Two. The grown-up's eyebrows go up, and then comes a smile.",
+          "Next comes the salt. The child's hand reaches for Big Spoon, stops in the air, and switches to Little Spoon. Little job. Nobody says a word.",
+          "The child mashes the three bananas with a fork and stirs them into the bowl. There is flour on the counter, on the step stool and on the end of the child's nose.",
+          "The child spoons the batter into the muffin tin. The grown-up slides it into the hot oven. Soon the whole kitchen smells like Saturday.",
+          "The muffins come out and cool on the counter. The child bites into one. It is soft all the way through, and not one bit like a rock.",
+          "At bedtime a grown-up runs the bath. The child, in a bathrobe, looks in. There is Big Cup, floating, being a boat. The child (or a younger child, if any) was very busy at bath time last night.",
+          "In the kitchen Big Cup gets a wash in hot soapy water. Then the child, in pajamas, pours in two Half Cups of clean water. It fills right to the top. \"Two halves make a whole.\"",
+          "The child dries the cups and puts all four back in the drawer: Little Quarter inside Third Cup, inside Half Cup, inside Big Cup, like a family going to sleep, tucked in for the night."
+        ],
+        "samples": [
+          {
+            "page": 1,
+            "text": "Every Saturday morning, {child} and {grownup} baked together. They could bake almost anything: pies, coffee cake and the best banana muffins in the whole world. Today it was banana muffins."
+          },
+          {
+            "page": 14,
+            "text": "Next came the salt. {child}'s hand reached for Big Spoon, stopped in the air, and switched to Little Spoon. Little job. Nobody said a word. Nobody needed to."
+          },
+          {
+            "page": 20,
+            "text": "{child} dried the cups and put them away. Little Quarter went inside Third Cup, Third Cup inside Half Cup, and Half Cup inside Big Cup, like a family going to sleep. And {child} tucked them in for the night."
+          }
+        ],
+        "notes": [
+          "Secret until page 18: never say or hint where Big Cup is, or that anybody took it. On page 18 say only who was busy at bath time, with no more explaining.",
+          "Pages 8 and 9 are the first failed try, and the mug on page 10 is the second. For little ones the mug can be one short sentence.",
+          "Keep word for word: the spoon rule on page 5, \"Two halves make a whole\" on pages 11 and 19, and \"for the night\" as the last words of the book.",
+          "Only the grown-up touches the hot oven and the hot water. Flour is leveled with the flat edge of a spatula."
+        ],
+        "mustSay": [
+          {
+            "page": 3,
+            "any": [
+              "half as big",
+              "half the size"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 5,
+            "any": [
+              "little job"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 7,
+            "any": [
+              "missing",
+              "gone",
+              "not there",
+              "no big cup"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 11,
+            "any": [
+              "two halves"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 20,
+            "any": [
+              "for the night"
+            ],
+            "when": "on"
+          }
+        ]
+      },
+      "hardPages": [
+        {
+          "page": 3,
+          "ask": [
+            "Are there exactly four red measuring cups?",
+            "Do the four cups stand in a row in order of size, from biggest to smallest?"
+          ]
+        },
+        {
+          "page": 7,
+          "ask": [
+            "Are there exactly three red measuring cups anywhere in the picture?",
+            "Are the three cups clearly three different sizes?"
+          ]
+        },
+        {
+          "page": 18,
+          "ask": [
+            "Is exactly one red measuring cup floating in the bathtub?",
+            "Is the child standing outside the bathtub, wearing a bathrobe?"
+          ]
+        }
+      ]
     }
   ],
   "houseOrder": 10,

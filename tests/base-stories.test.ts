@@ -206,9 +206,9 @@ describe("big-hearted base stories", () => {
   });
 
   it("open slowly where the approved story does", () => {
-    expect(starterOf("giant-who-flipped-the-board").openingPages).toBeUndefined();
-    expect(starterOf("telling-the-moon").openingPages).toBe(6);
-    expect(starterOf("where-is-big-cup").openingPages).toBe(6);
+    expect(starterOf("giant-who-flipped-the-board").openingPages).toBe(6);
+    expect(starterOf("telling-the-moon").openingPages).toBe(8);
+    expect(starterOf("where-is-big-cup").openingPages).toBe(8);
     expect(starterOf("pinecone-pond").openingPages).toBe(7);
     expect(starterOf("plumtree-castle").openingPages).toBe(6);
   });

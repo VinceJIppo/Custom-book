@@ -6,8 +6,8 @@
     2,
     8
   ],
-  "pitch": "This week, looking after the hens is the child's job: every morning the child lets them out of their red wooden hen house and hums them the corn song. One autumn evening the sun goes down early, one hen is still out under the apple tree, and the child chooses to walk down the dusky yard to bring her home, though the dusk makes everything look strange.",
-  "setting": "A cottage yard in autumn at the edge of a village: a long path from the kitchen door past vegetable beds, a row of tall bean poles, a wheelbarrow, an old apple tree with fallen apples in the grass, and a red wooden hen house with a ramp and a corn tin at the bottom of the yard. At dusk the sky turns lavender, the first star shows, and the kitchen window glows gold.",
+  "pitch": "This week, looking after the hens is the child's job: every morning the child lets them out of their red wooden hen house, hums the corn song and sprinkles their corn. One autumn evening the sun goes down early, one hen is still out under the apple tree, and the child chooses to walk down the dusky yard to bring her home, though the dusk makes everything look strange.",
+  "setting": "A cottage yard in autumn at the edge of a village: a long path from the kitchen door past vegetable beds, a row of tall bean poles, a wheelbarrow and an old apple tree with fallen apples in the grass, down to a red wooden hen house with a ramp and a corn tin beside its door at the bottom of the yard. At dusk the sky turns lavender, the first star shows, and the kitchen window glows gold.",
   "supportingCast": [
     {
       "name": "Nutmeg",
@@ -28,7 +28,7 @@
     "calling from the doorstep is not enough",
     "the dusky yard looks strange but the child goes",
     "chasing only makes Nutmeg run",
-    "walking slowly and humming the morning song",
+    "corn from the tin, slow steps and the morning song",
     "Nutmeg follows and the door clicks shut",
     "looking back at a yard gone sleepy"
   ],
@@ -52,7 +52,7 @@
   ],
   "familyParts": {
     "grownUp": "Watches from the lit kitchen doorway and offers one calm line about the dusk (it holds the same things as the day, only sleepier), but lets the child go.",
-    "youngerChild": "Holds the back door open and waves from the glowing window while the child walks down the yard.",
+    "youngerChild": "Holds the kitchen door open and waves from the glowing doorway while the child walks down the yard.",
     "olderChild": "Keeps the kitchen door open and the light on, trusting the child with the job because the hens are the child's this week.",
     "withoutGrownUp": "The kitchen door stays open and its window glows gold the whole time. A grown-up may call softly from inside, but is never named or seen."
   },
@@ -64,7 +64,110 @@
       "trait": "Courage",
       "whimsy": 2,
       "voice": "quiet-wisdom",
-      "idea": "The hens are the child's job this week, and Nutmeg only follows the one who feeds her. At autumn sunset three hens are in, but Nutmeg is still pecking apples under the tree, and the hen house must be shut before dark. Calling her from the lit doorstep fails: she is too far to hear. The dusky yard looks strange, but the child chooses to go. Chasing fails: running scares Nutmeg round the tree. Then the child does what they do every morning (shown at the start): walks slowly, hums the corn song and sprinkles corn from the tin. Nutmeg follows up the ramp, and the door clicks shut."
+      "idea": "The hens are the child's job this week, and Nutmeg only follows the one who feeds her. At autumn sunset three hens go in, but Nutmeg is still pecking apples under the tree, and the hen house is shut every night. Calling from the lit doorstep fails: she looks up and goes on pecking. The dusky yard looks strange, but the child chooses to go. Chasing fails: running sends Nutmeg round the tree. Then the child does what they do every morning (shown at the start): walks slowly, hums the corn song and sprinkles corn from the tin. Nutmeg follows up the ramp, and the door clicks shut.",
+      "openingPages": 7,
+      "plan": {
+        "pages": [
+          "This week the hens are the child's job. Early in the morning the child walks down the long path, past the bean poles, the wheelbarrow and the apple tree, to the red hen house.",
+          "The child opens the little door, and down the ramp come four hens: a brown one, a white one, a black one, and speckled Nutmeg. Nutmeg is last. She has to look at everything.",
+          "The corn tin stands beside the hen house door. The child picks it up and walks slowly toward the apple tree, humming the corn song and sprinkling corn on the path.",
+          "All four hens follow the child's boots in a line, pecking as they go. Nutmeg is last, and she pecks the most.",
+          "The child puts the lid on the tin and puts it back beside the hen house door. Nutmeg finds a fallen apple under the tree. Soon she has apple on her beak and apple on her head.",
+          "Every evening, when the sun goes down, the hens walk up the ramp to bed. The child counts them in, one, two, three, four, and shuts the little door. Click.",
+          "One evening the sun goes down early. The child and a grown-up are still at the kitchen table with their soup, and the sky in the window is already turning lavender.",
+          "The child pulls on boots and looks down the yard from the kitchen doorstep. The brown, white and black hens are going up the ramp. Nutmeg is still under the apple tree.",
+          "\"Nutmeg! Bedtime!\" calls the child from the doorstep. Nutmeg looks up. Then she goes back to her apple.",
+          "The yard looks different now. The path is longer and the bean poles are taller. One star is out. The child stands on the doorstep a moment, and the kitchen light shines out behind.",
+          "The child steps down off the doorstep and goes, one boot and then the other, past the bean poles. The grown-up watches from the kitchen doorway and says nothing. The window glows gold.",
+          "Something big and round is sitting on the path. The child stops. It does not move. The child takes one step closer, and one more. It is the wheelbarrow.",
+          "Under the apple tree, the child runs to catch Nutmeg. Nutmeg runs too. Round and round the tree they go, until it is hard to tell who is chasing who.",
+          "The child stops, puffing. Nutmeg stops too, and peeks around the other side of the tree. Nobody is any closer to bed.",
+          "The child walks over to the hen house and picks up the corn tin from beside the door. The corn goes rattle. Under the tree, up comes Nutmeg's head.",
+          "The child goes back to the apple tree, then turns and walks slowly toward the hen house, humming the corn song and sprinkling corn on the path, just like in the morning.",
+          "The child does not run and does not look back. Behind the boots there is a small sound: step, step, peck. Step, step, peck.",
+          "Nutmeg follows the corn all the way up the ramp, and hops onto the perch beside the other three. She is last. The child counts them: one, two, three, four.",
+          "The child puts the corn tin back in its place and shuts the little red door. Click.",
+          "The child walks slowly back up the long path, humming the corn song and saying good night to the apple tree, the wheelbarrow and the bean poles. The kitchen window glows gold."
+        ],
+        "samples": [
+          {
+            "page": 1,
+            "text": "This week, the hens were {child}'s job. Early in the morning, {child} walked down the long path, past the bean poles, past the wheelbarrow and past the old apple tree, to the little red hen house."
+          },
+          {
+            "page": 12,
+            "text": "Something big and round was sitting on the path. {child} stopped. It did not move. {child} took one step closer, and then one more. It was the wheelbarrow."
+          },
+          {
+            "page": 20,
+            "text": "{child} walked slowly back up the long path, humming the corn song. \"Good night, apple tree,\" said {child}. \"Good night, wheelbarrow. Good night, bean poles.\" And there was the kitchen window, glowing gold."
+          }
+        ],
+        "notes": [
+          "From page 7 to page 14 nobody says a word about the corn or the corn song. The child thinks of it alone, by the tree.",
+          "Two tries fail: calling, then chasing. For little ones, calling on page 9 can be one short line.",
+          "The wheelbarrow is the only thing that looks strange, and only on page 12. Nobody says why the hen house is shut at night.",
+          "There are always four hens: three on the perch and Nutmeg. The child never grabs her."
+        ],
+        "mustSay": [
+          {
+            "page": 3,
+            "any": [
+              "corn"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 3,
+            "any": [
+              "hum",
+              "song"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 4,
+            "any": [
+              "follow",
+              "behind"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 16,
+            "any": [
+              "corn"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 20,
+            "any": [
+              "hum",
+              "song"
+            ],
+            "when": "on"
+          }
+        ]
+      },
+      "hardPages": [
+        {
+          "page": 4,
+          "ask": [
+            "Are there exactly four hens?",
+            "Is one hen brown, one white, one black and one speckled?",
+            "Is the speckled hen last in the line, behind the other three?"
+          ]
+        },
+        {
+          "page": 8,
+          "ask": [
+            "Are exactly three hens at the red hen house, one brown, one white and one black?",
+            "Is one speckled hen by herself under the apple tree?",
+            "Are there exactly four hens in the whole picture?"
+          ]
+        }
+      ]
     }
   ],
   "houseOrder": 15,

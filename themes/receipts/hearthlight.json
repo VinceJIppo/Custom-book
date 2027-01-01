@@ -1,9 +1,9 @@
 {
   "story": "hearthlight",
   "kind": "live",
-  "hash": "400a937fed505b2036046d277555464021d79424f12fff1f940ea3efba015223",
+  "hash": "3c51e1780f3593aa9f1919e28d7ad5b1b255ab65b24b3efb2ee1c4e1d87cebb7",
   "result": "parked",
-  "commit": "b9a15a0b8a9a",
+  "commit": "f0390e59f593",
   "date": "2027-01-01",
   "reason": "The words failed three times (8.33): sentences on pages 16 and 24 stopped the readers.",
   "parts": {

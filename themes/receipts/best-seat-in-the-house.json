@@ -1,9 +1,9 @@
 {
   "story": "best-seat-in-the-house",
   "kind": "live",
-  "hash": "b77407b2aab8eeadfccc3de22b5a0cf8d8418282426e564a3461b3f98536c50b",
+  "hash": "eb9d145a4812721ca9224646c57e7cfd8fce2df5d6742395d8730df5882a4034",
   "result": "parked",
-  "commit": "b9a15a0b8a9a",
+  "commit": "f0390e59f593",
   "date": "2027-01-01",
   "reason": "The words failed three times (8.33): the last page says what the story means.",
   "parts": {

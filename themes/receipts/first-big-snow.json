@@ -1,9 +1,9 @@
 {
   "story": "first-big-snow",
   "kind": "live",
-  "hash": "c66a9a79d2ee9cd46d764af09b132284a29e71d9ba6c6917b26966e87f59d52c",
+  "hash": "9689e35d4eb30afc04f37466ca48666ce734d5c177a10cde1a18cf943c940aef",
   "result": "parked",
-  "commit": "b9a15a0b8a9a",
+  "commit": "f0390e59f593",
   "date": "2027-01-01",
   "reason": "Not fully tested, because the money ran out. Real words were read once and a fault on page 19 was found. Nothing was painted.",
   "parts": {

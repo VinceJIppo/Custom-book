@@ -1,9 +1,9 @@
 {
   "story": "low-tide-shore",
   "kind": "live",
-  "hash": "b34138816ddb3818ed6d44e0aaf7f585f656f905b240923a8c9d636793388c3d",
+  "hash": "501014125551a997b4ce0d0763f276275a19f2f1bd19fcbfdb49f8bd03c819e4",
   "result": "parked",
-  "commit": "b9a15a0b8a9a",
+  "commit": "f0390e59f593",
   "date": "2027-01-01",
   "reason": "Not fully tested, because the money ran out. Real words were read twice and a fault on page 18 was found. Nothing was painted.",
   "parts": {

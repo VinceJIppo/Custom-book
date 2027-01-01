@@ -1,9 +1,9 @@
 {
   "story": "paddock-by-the-brook",
   "kind": "live",
-  "hash": "ff02a4262e85ebdc11af9d8caaa205f8a43edd3036216597d2ac880cbe727cd6",
+  "hash": "9ee057b12ce07bd7b2065d9679f385571b1af3894c01841836f63ef9af3669ab",
   "result": "parked",
-  "commit": "b9a15a0b8a9a",
+  "commit": "f0390e59f593",
   "date": "2027-01-01",
   "reason": "Words passed (9.0). Page 15 failed three times: in one of two paintings a judge saw the puddle's water above the feet of the boots.",
   "parts": {
