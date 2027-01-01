@@ -16,6 +16,9 @@ type Words = { pageNumber: number; text: string };
 
 const sentences = (text: string) => (text.match(/[.!?…]+["'”’)]*(?=\s|$)/g) ?? []).length;
 
+/** 0 when every quotation that opens also closes. */
+const quotes = (text: string) => ((text.match(/"/g) ?? []).length % 2) + Math.abs((text.match(/“/g) ?? []).length - (text.match(/”/g) ?? []).length);
+
 /** One mend put in, or null when it can't be: the sentence isn't there once, or too much would be added or too little left. */
 function mendOne(pages: Words[], m: SentenceMend): Words[] | null {
   const page = pages.find((p) => p.pageNumber === m.page);
@@ -28,6 +31,8 @@ function mendOne(pages: Words[], m: SentenceMend): Words[] | null {
     .replace(/[ \t]{2,}/g, " ")
     .replace(/ +\n/g, "\n")
     .trim();
+  // A quotation stays whole: a mend that takes its first mark away leaves someone talking who isn't.
+  if (quotes(text) !== 0 && quotes(page.text) === 0) return null;
   if (!better && sentences(text) < 2) return null;
   if (!/[.!?…]["'”’)]*$/.test(text)) return null;
   return pages.map((p) => (p === page ? { ...p, text } : p));

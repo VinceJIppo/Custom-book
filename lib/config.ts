@@ -106,9 +106,11 @@ const EnvSchema = z.object({
   PLAN_READ: bool.default(true),
   /**
    * Someone who never saw the plan reads the finished words once more, and only the sentences they stopped at are
-   * mended (lib/books/lastRead.ts). Worked out at $0.04 to $0.10 a book. Never for approved words or rhyme.
+   * mended (lib/books/lastRead.ts). Measured at $0.07 to $0.16 and up to a minute a book. Never for approved words or
+   * rhyme. Off until five stories pass with it on: in its last test (run 20) two of its mends made a page worse.
+   * FINAL_READ, which also reads the finished words, stays on.
    */
-  LAST_READ: bool.default(true),
+  LAST_READ: bool.default(false),
 
   IMAGE_PROVIDER: z.enum(["auto", "mock", "gemini", "openai"]).default("auto"),
   GEMINI_API_KEY: z.string().optional(),

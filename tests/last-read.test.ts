@@ -30,6 +30,12 @@ describe("mending single sentences", () => {
     expect(mendSentences(twice, [mend(1, "Up and over.", "Up she went.")], never).done).toEqual([]);
   });
 
+  it("never leaves half a quotation behind", () => {
+    // Run 20 of the story tests: the sentence opened a quotation that the next one closed.
+    const said = [{ pageNumber: 1, text: '"Luma lights them," said Clementine. "She is our firefly. She touches each one." Nia looked up.' }];
+    expect(mendSentences(said, [mend(1, '"She is our firefly.', "")], never).done).toEqual([]);
+  });
+
   it("leaves out a mend that breaks something the words kept", () => {
     const r = mendSentences(pages, [mend(1, "Nell fed the ducks.", "Nell fed the hens."), mend(2, "It waited.", "It sat.")], (_, after) => !after[0].text.includes("ducks"));
     expect(r.done.map((d) => d.page)).toEqual([2]);

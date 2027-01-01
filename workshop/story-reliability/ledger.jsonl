@@ -34,4 +34,5 @@
 {"who": "session", "run": "paint-9", "what": "sunny 12 and breezy 10 18, second round, twice each", "usd": 0.33, "known": true}
 {"who": "session", "run": "fixed-4", "what": "the steps and the gap of breezy autumn street", "usd": 0.036, "known": true}
 {"who": "session", "run": "paint-10", "what": "sunny 12 and breezy 10 18, third and last round, twice each", "usd": 0.33, "known": true}
-{"who": "job", "run": 20, "what": "the last read as it is now, on the four stories that passed before it was finished", "usd": 0.88, "known": false}
+{"who": "job", "run": 20, "what": "the last read as it is now, on the four stories that passed before it was finished", "usd": 0.456, "known": true}
+{"who": "job", "run": 21, "what": "three saved picture plans read and mended once more", "usd": 0.455, "known": false}

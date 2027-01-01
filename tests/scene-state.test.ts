@@ -219,6 +219,15 @@ describe("each page's plan, worked out once in code", () => {
     expect(p.page(15).plan!.away).toEqual([]);
   });
 
+  it("somebody whose where says they are out of this picture is not in it, even when the scene lists them", () => {
+    const set = redRock();
+    set.states = set.states.map((t) => (t.subject === "Dad" && t.aspect === "where" ? { ...t, steps: [...t.steps.filter((s) => s.page < 15), step(15, "home at the window, out of this picture")] } : t));
+    const p = plan(set);
+    expect(lineFor(p.page(13), "Dad")).toBeTruthy();
+    expect(lineFor(p.page(15), "Dad")).toBeFalsy();
+    expect(p.page(15).characters.join(" ")).not.toMatch(/Dad/);
+  });
+
   it("a carried one is drawn with the carrier, and is added to a scene that forgot them", () => {
     const p = plan(redRock(), { 5: { characters: [family[0], family[1]] } });
     expect(lineFor(p.page(5), "Oliver")).toBe("Oliver: rides in the back carrier on Dad's back.");
@@ -546,6 +555,7 @@ describe("what one page's line still says on the next", () => {
     ["where", "buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug", "buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug"],
     ["holds", "nothing, one hand resting on Toffee's neck", "nothing"],
     ["holds", "holds nothing, two pegs in her coat pocket", "holds nothing, two pegs in her coat pocket"],
+    ["holds", "the red bucket of water, setting it down", "nothing"],
     ["wears", "wears blue pajamas, barefoot", "wears blue pajamas, barefoot"],
   ] as const)("%s: %s", (aspect, value, left) => {
     expect(carriedOn(aspect, value, true)).toBe(left);

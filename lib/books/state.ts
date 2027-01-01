@@ -437,6 +437,9 @@ function planContext(set: SetSheet, names: PlanNames): PlanContext {
 const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const present = (p: Presence | undefined): p is Exclude<Presence, "away"> => !!p && p !== "away";
 
+/** A where that says in words what "away" is for ("inside at the window, out of this picture"). */
+const OUT_OF_IT = /\b(?:out of|outside|not in) (?:this|the) picture$/i;
+
 /** Who is in the picture on one page, and whether their where part applies there. */
 function presenceOn(c: PlanContext, p: number, scene: Scene): Map<string, Presence> {
   const res = new Map<string, Presence>();
@@ -450,7 +453,7 @@ function presenceOn(c: PlanContext, p: number, scene: Scene): Map<string, Presen
     }
     const listed = refersTo(chars, s.name, c.all);
     const w = s.tracks.where ? stepAt(s.tracks.where, p) : null;
-    if (w?.spot === AWAY) {
+    if (w && (w.spot === AWAY || (!w.spot && OUT_OF_IT.test(noEndDot(w.value))))) {
       res.set(s.key, "away");
       continue;
     }
@@ -497,6 +500,7 @@ function whereText(c: PlanContext, w: StateStep): string {
 
 /** What stays true of a body until something undoes it. A mood, a look or a yawn does not. */
 const LASTING = /\b(wet|dry|damp|soaked|dripping|mud|muddy|dirty|dusty|sandy|snowy|sticky|messy|clean|flour\w*|paint\w*|tiny|huge|giant|shrunk\w*|grown|taller|smaller|bigger|bandage\w*|plaster|hurt|lost|missing|invisible|glowing)\b/i;
+const PUT_DOWN = /^(?:setting|putting|laying|placing)\b.*\bdown$/i;
 /** Ways of being somewhere, which last. Any other "-ing" that opens a clause is something done once. */
 const POSTURE = /^(standing|sitting|seated|lying|kneeling|crouching|perching|hanging(?! up\b)|leaning back|riding|walking|waiting|resting)\b/i;
 const PASSING = /^(\p{L}+ing)\b|\b(asleep|awake|eyes|smil\w+)\b|^(one|both|two|a|his|her|their)?\s*(hand|hands|arm|arms|nose|head|paw|paws)\b/iu;
@@ -510,6 +514,8 @@ export function carriedOn(aspect: StateAspect, value: string, person: boolean): 
   if (!person || (aspect !== "state" && aspect !== "where" && aspect !== "holds")) return value;
   const clauses = noEndDot(value).split(/\s*[,;]\s*/);
   if (aspect === "state") return clauses.filter((x) => LASTING.test(x)).join(", ");
+  // Put down on that page: on the next the hands are empty.
+  if (aspect === "holds" && clauses.slice(1).some((x) => PUT_DOWN.test(x))) return "nothing";
   return clauses.filter((x, i) => (aspect === "holds" && i === 0) || POSTURE.test(x) || !PASSING.test(x)).join(", ");
 }
 
@@ -549,7 +555,7 @@ function skyAt(s: Subject, p: number): string {
   return t ? noEndDot((stepAt(t, p) ?? t.steps[0])?.value ?? "") : "";
 }
 
-const BESIDE = /\s*\b(?:(?:just|right|close)\s+)?(?:left of|right of|beside|next to|behind|in front of|near)\s+/iu;
+const BESIDE = /\s*\b(?:(?:just|right|close)\s+)?(?:left of|right of|beside|next to|behind|in front of|near|between)\s+/iu;
 
 /**
  * A where of an earlier page, without "just left of Nia" once Nia has gone somewhere else (or isn't here). Told again
@@ -557,13 +563,20 @@ const BESIDE = /\s*\b(?:(?:just|right|close)\s+)?(?:left of|right of|beside|next
  */
 function besideThoseStillThere(c: PlanContext, self: Subject, value: string, from: number, p: number, here: Map<string, Presence>): string {
   const spotOn = (o: Subject, n: number) => (o.tracks.where ? stepAt(o.tracks.where, n)?.spot : undefined) ?? "";
+  // With no spot to tell by, a step of their own since then that no longer names the one they sat beside.
+  const apart = (o: Subject, n: number, to: number) => {
+    const then = o.tracks.where && stepAt(o.tracks.where, n);
+    const now = o.tracks.where && stepAt(o.tracks.where, to);
+    return !!then && !!now && then.page !== now.page && !now.spot && !refersTo(now.value, self.name, c.all);
+  };
   return value
     .split(/\s*,\s*/)
     .map((clause) => {
       const at = BESIDE.exec(clause);
       if (!at) return clause;
-      const who = c.subjects.find((o) => o !== self && o.person && refersTo(clause.slice(at.index + at[0].length), o.name, c.all));
-      const moved = who && (!present(here.get(who.key)) || (spotOn(who, from) !== spotOn(who, p) && spotOn(who, p) !== spotOn(self, p)));
+      const named = c.subjects.filter((o) => o !== self && o.person && refersTo(clause.slice(at.index + at[0].length), o.name, c.all));
+      const went = (o: Subject) => !present(here.get(o.key)) || (spotOn(o, from) !== spotOn(o, p) && spotOn(o, p) !== spotOn(self, p)) || apart(o, from, p);
+      const moved = named.some(went);
       return moved ? clause.slice(0, at.index).trim() : clause;
     })
     .filter(Boolean)
