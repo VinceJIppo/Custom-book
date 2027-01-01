@@ -74,22 +74,22 @@ each read 117 words in 50 to 59 seconds of sound and took 12 to 15 seconds to ma
   made ahead and no visitor's own words or taps reach Google, but a button children press to hear a story may well
   count. Ask Google or a lawyer. The same line covers the pictures.
 - **Where they are used:** "Friendly" (Achird) reads every published sample book (`lib/samples/reading.ts`), and
-  `/admin/voices` lets admins compare four. Customers' own books are read by their phone or computer, and nothing in
+  `/admin/voices` lets admins hear any of Google's 30 ready-made voices. Customers' own books are read by their phone or computer, and nothing in
   them is sent for a voice.
 - **Request:** the same Interactions endpoint (v1beta only), model `gemini-3.8-flash-tts`. The words, the style
   ("warm and gentle, speaking slowly") and the voice go in separate fields, and `store: false` is always sent.
-- **What is sent:** only published sample books' words, whose people are made up, and an admin's two recordings (below).
+- **What is sent:** only published sample books' words, whose people are made up, and the recordings an admin makes (below).
 - **Answer:** asked for as a 64 kbps MP3 (about 0.5 MB a minute), which Google's API reference lists but which hasn't been
   tried with a real key. If it is refused, the default is used, which has: a WAV file (24 kHz, mono, 16-bit: about 2.9 MB
   a minute) with Google's "made with AI" note after the sound.
 - **Price:** $18 per 1M audio tokens and $1 per 1M text tokens from January 1, 2027 (half that before), at 25 tokens a
   second: $0.0045 for ten seconds. Each recording is made once for its words and kept in private
   storage: about $0.25 for a sample book, and nothing for playing it.
-- **Copying an admin's own voice** (Google's voice replication, `lib/samples/ownVoice.ts`), only on `/admin/voices` and only
-  for the admin who recorded it. The browser records 10 to 30 seconds of talk and Google's consent sentence, and
+- **Copying a voice** (Google's voice replication, `lib/samples/ownVoice.ts`), only on `/admin/voices` and only for the
+  admin who recorded it: their own, or another adult's who makes both recordings there, up to six. The browser records 10 to 30 seconds of talk and Google's consent sentence, and
   `POST /v1beta/voices` with `store: true` answers with a name for the copy; Google checks that both are the same adult.
-  Not tried with a real key yet. The site passes the two recordings on and stores neither. It keeps the copy's name and
-  the story starts it read, and deletes those and the copy at Google with **Delete my voice** or the account. Google
+  The site passes the two recordings on and stores neither. It keeps the copy's name and the story starts it read, and
+  deletes those and the copy at Google with **Delete** or the account. Google
   deletes a copy after a year without use and allows 200 in a project. Its price list names no charge for copying.
 
 ## OpenAI GPT Image: images (comparison / alternative)

@@ -3,7 +3,7 @@ import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { expect, test } from "@playwright/test";
 
-/** The admin's Reading voices page: make the voices, play one at a time, and find them there after a reload. With no Google key each voice is a short tone. The rules are in tests/voice-samples.test.ts. */
+/** The admin's Reading voices page: make one voice, then the rest, play one at a time, and find them there after a reload. With no Google key each voice is a short tone. The rules are in tests/voice-samples.test.ts. */
 const url = process.env.DATABASE_URL ?? /^DATABASE_URL=(.*)$/m.exec(fs.existsSync(".env.local") ? fs.readFileSync(".env.local", "utf8") : "")?.[1].trim().replace(/^"(.*)"$/, "$1");
 const db = new PrismaClient({ datasourceUrl: url });
 /** A story of its own for each project. No other spec publishes these. */
@@ -51,29 +51,47 @@ test("an admin makes the voices, plays one at a time, and finds them there later
   }).toPass({ timeout: 90_000 });
   await expect(page.getByRole("heading", { level: 1, name: "Reading voices" })).toBeVisible();
   await expect(page.getByTestId("voice-words")).toContainText(`${title}.`);
-  await expect(page.getByText("Not made yet")).toHaveCount(4);
+  const list = page.getByTestId("voices");
+  await expect(list.getByRole("button", { name: /^Make: / })).toHaveCount(4);
   await shot("voices-before");
+
+  // Only the one that is wanted. Whoever pressed it is left on the same button, which now plays it.
+  await page.getByTestId("make-vindemiatrix").click();
+  await expect(page.getByTestId("play-vindemiatrix")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("play-vindemiatrix")).toBeFocused();
+  await expect(page.getByTestId("voices-said")).toHaveText("Gentle is ready to play.");
+  await expect(list.getByRole("button", { name: /^Make: / })).toHaveCount(3);
+  await expect(page.getByTestId("make-voices")).toHaveText("Make all 3");
 
   // One that fails says so on its own row, and the others are still made.
   await page.route("**/api/voice-samples", (r) => (r.request().postDataJSON().voice === "gacrux" ? r.fulfill({ json: { ok: false, message: "This voice couldn't be made. Gemini speech request failed (HTTP 429): busy" } }) : r.continue()), { times: 4 });
   await page.getByTestId("make-voices").click();
   await expect(page.getByTestId("voice-gacrux")).toContainText("HTTP 429", { timeout: 30_000 });
-  await expect(page.getByTestId("voices").getByRole("button", { name: /^Play: (Warm|Gentle|Friendly)$/ })).toHaveCount(3, { timeout: 30_000 });
+  await expect(page.getByTestId("voices").getByRole("button", { name: /^Play: (Warm|Gentle|Friendly), / })).toHaveCount(3, { timeout: 30_000 });
   await expect(page.getByTestId("voices-said")).toHaveText("");
   await shot("voices-failed");
   await page.unroute("**/api/voice-samples");
-  await page.getByTestId("make-voices").click();
-  await expect(page.getByTestId("make-voices")).toHaveCount(0, { timeout: 30_000 });
-  await expect(page.getByTestId("voice-gacrux")).not.toContainText("HTTP 429");
-  // The button has gone, so what it was for is said, and the keyboard's place is kept there.
-  await expect(page.getByTestId("voices-said")).toHaveText("The voices are ready to play.");
+  // With one left the button for all has gone, and the keyboard's place is kept.
+  await expect(page.getByTestId("make-voices")).toHaveCount(0);
   await expect(page.getByTestId("voices-said")).toBeFocused();
+  await page.getByTestId("make-gacrux").click();
+  await expect(page.getByTestId("play-gacrux")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("voice-gacrux")).not.toContainText("HTTP 429");
+  await expect(page.getByTestId("voices-said")).toHaveText("Mature is ready to play.");
+
+  // One more of Google's, from the fold.
+  const more = page.getByTestId("more-voices");
+  await expect(page.getByTestId("make-puck")).toBeHidden();
+  await more.locator("summary").click();
+  await expect(more.getByRole("button", { name: /^Make: / })).toHaveCount(26);
+  await page.getByTestId("make-puck").click();
+  await expect(page.getByTestId("play-puck")).toBeVisible({ timeout: 30_000 });
 
   // Leaving and coming Back still has them.
   await page.getByTestId("back-to-admin").click();
   await expect(page.getByRole("heading", { level: 1, name: "Admin" })).toBeVisible();
   await page.goBack();
-  await expect(page.getByTestId("voices").getByRole("button", { name: /^Play: (Warm|Gentle|Friendly|Mature)$/ })).toHaveCount(4);
+  await expect(page.getByTestId("voices").getByRole("button", { name: /^Play: (Warm|Gentle|Friendly|Mature), / })).toHaveCount(4);
   await expect(page.getByTestId("make-voices")).toHaveCount(0);
 
   // Playing one stops the other, and it goes back to Play when it ends.
@@ -117,7 +135,9 @@ test("an admin makes the voices, plays one at a time, and finds them there later
   for (const b of await page.getByTestId("voices").getByRole("button").all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 
   await page.reload();
-  await expect(page.getByTestId("voices").getByRole("button", { name: /^Play: (Warm|Gentle|Friendly|Mature)$/ })).toHaveCount(4);
+  await expect(page.getByTestId("voices").getByRole("button", { name: /^Play: (Warm|Gentle|Friendly|Mature), / })).toHaveCount(4);
   await expect(page.getByTestId("make-voices")).toHaveCount(0);
+  // The fold is open when something in it was made.
+  await expect(page.getByTestId("play-puck")).toBeVisible();
   await shot("voices-made");
 });

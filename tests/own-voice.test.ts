@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { NextRequest } from "next/server";
 import type { User } from "@prisma/client";
 
 const session = vi.hoisted(() => ({ user: null as User | null }));
@@ -21,8 +22,8 @@ import { GeminiSpeechProvider } from "@/lib/providers/gemini/speech";
 import { resetProviders } from "@/lib/providers/registry";
 import { wavSeconds, type SpeechProvider } from "@/lib/providers/speech/types";
 import { PermanentProviderError } from "@/lib/providers/types";
-import { copyOwnVoice, deleteOwnVoice, ownVoice, ownVoiceFiles } from "@/lib/samples/ownVoice";
-import { CONSENT_SENTENCE, OWN_VOICE, talkText } from "@/lib/samples/ownVoiceRules";
+import { copyOwnVoice, deleteOwnVoice, ownVoiceFiles, ownVoices } from "@/lib/samples/ownVoice";
+import { CONSENT_SENTENCE, OWN_VOICES_MOST, talkText } from "@/lib/samples/ownVoiceRules";
 import { makeVoice, voiceSamples } from "@/lib/samples/voices";
 import { getStorage } from "@/lib/storage";
 import { fakeSpeech, resetDb } from "./helpers";
@@ -48,6 +49,14 @@ const google = (over: Partial<SpeechProvider> = {}) => {
   return { speak, copyVoice, deleteVoice };
 };
 const heard = async (user: User) => (await voiceSamples(STORY, user.id))!.own;
+/** Records one, and answers with its id on the page. */
+const record = async (name = "Me", user = admin) => {
+  const r = await copyOwnVoice(user.id, name, TALK, CONSENT);
+  if (!r.ok) throw new Error(r.message);
+  return r.voice.id;
+};
+const names = async (user = admin) => (await ownVoices(user.id)).map((v) => v.name);
+const keyOf = (r: Awaited<ReturnType<typeof makeVoice>>) => decodeURIComponent(new URL((r as { url: string }).url, "http://localhost").pathname.replace("/api/files/", ""));
 const kept = () => db.siteState.findMany({ where: { key: { startsWith: "own-voice:" } } });
 
 let admin: User;
@@ -71,170 +80,215 @@ afterEach(() => {
   resetProviders();
 });
 
-describe("an admin's own voice", () => {
+describe("a voice an admin records", () => {
   it("is copied once, reads the story for that admin alone, and leaves no recording here", async () => {
     const { copyVoice, speak } = google();
-    expect(await heard(admin)).toBeNull();
-    expect(await copyOwnVoice(admin.id, TALK, CONSENT)).toEqual({ ok: true });
+    expect(await heard(admin)).toEqual([]);
+    const id = await record("  My   voice ");
     expect(copyVoice).toHaveBeenCalledWith({ talk: TALK, consent: CONSENT });
-    expect(await heard(admin)).toEqual({ url: null });
+    expect(await heard(admin)).toEqual([{ id, name: "My voice", url: null }]);
 
-    const made = await makeVoice(STORY, OWN_VOICE, admin.id);
+    const made = await makeVoice(STORY, id, admin.id);
     expect(made.ok).toBe(true);
     expect(speak.mock.calls.map(([r]) => r.voice)).toEqual(["voice_1"]);
-    expect((await heard(admin))!.url).toBe((made as { url: string }).url);
+    expect((await heard(admin))[0].url).toBe((made as { url: string }).url);
     // Heard again for nothing, and in the admin's own files.
-    await makeVoice(STORY, OWN_VOICE, admin.id);
+    await makeVoice(STORY, id, admin.id);
     expect(speak).toHaveBeenCalledTimes(1);
     expect((await db.spendLog.findMany()).map((s) => [s.userId, s.costUsd])).toEqual([[admin.id, 0.02]]);
-    expect((made as { url: string }).url).toContain(`users/${admin.id}/reading-voice/${STORY}/`);
+    expect(keyOf(made)).toContain(`users/${admin.id}/reading-voice-${id}/${STORY}/`);
 
     // Another admin has none, and can't have it read either.
-    expect(await heard(other)).toBeNull();
-    expect(await makeVoice(STORY, OWN_VOICE, other.id)).toMatchObject({ ok: false, message: expect.stringContaining("isn't here any more") });
-    // Only Google's name for it is kept.
-    expect((await kept()).map((s) => [s.key, JSON.parse(s.value)])).toEqual([[`own-voice:${admin.id}`, { id: "voice_1", provider: "fake" }]]);
+    expect(await heard(other)).toEqual([]);
+    expect(await makeVoice(STORY, id, other.id)).toMatchObject({ ok: false, message: expect.stringContaining("isn't here any more") });
+    // Only its names, here and at Google, are kept.
+    expect((await kept()).map((s) => [s.key, JSON.parse(s.value)])).toEqual([[`own-voice:${admin.id}`, [{ key: id, name: "My voice", id: "voice_1", provider: "fake" }]]]);
   });
 
-  it("is never copied from recordings that are too short, too long or no sound at all", async () => {
+  it("can be one of several, each with a name of its own, made and deleted apart", async () => {
+    const { deleteVoice, speak } = google();
+    const [me, slow] = [await record("Me"), await record("Me reading slowly")];
+    expect(me).not.toBe(slow);
+    expect(await copyOwnVoice(admin.id, " me ", TALK, CONSENT)).toEqual({ ok: false, message: "You already have a voice called me. Give this one another name." });
+    const [a, b] = [await makeVoice(STORY, me, admin.id), await makeVoice(STORY, slow, admin.id)];
+    expect(speak.mock.calls.map(([r]) => r.voice)).toEqual(["voice_1", "voice_2"]);
+    await deleteOwnVoice(admin.id, me);
+    expect(deleteVoice.mock.calls).toEqual([["voice_1"]]);
+    expect([await names(), await getStorage().exists(keyOf(a)), await getStorage().exists(keyOf(b))]).toEqual([["Me reading slowly"], false, true]);
+    // Its name is free again.
+    await record("Me");
+    expect(await names()).toEqual(["Me reading slowly", "Me"]);
+  });
+
+  it("stops at the most the page keeps, before anything is sent", async () => {
     const { copyVoice } = google();
+    for (let i = 0; i < OWN_VOICES_MOST; i++) await record(`Voice ${i}`);
+    expect(await copyOwnVoice(admin.id, "One more", TALK, CONSENT)).toMatchObject({ ok: false, message: expect.stringContaining("Delete one first") });
+    expect(copyVoice).toHaveBeenCalledTimes(OWN_VOICES_MOST);
+  });
+
+  it("from when there could be only one is still there as Your voice, with what it read, beside new ones", async () => {
+    const { speak, deleteVoice } = google();
+    await db.siteState.create({ data: { key: `own-voice:${admin.id}`, value: JSON.stringify({ id: "voice_old", provider: "fake" }) } });
+    expect(await heard(admin)).toEqual([{ id: "yours", name: "Your voice", url: null }]);
+    const made = await makeVoice(STORY, "yours", admin.id);
+    expect([speak.mock.calls[0][0].voice, keyOf(made).startsWith(`users/${admin.id}/reading-voice/${STORY}/`)]).toEqual(["voice_old", true]);
+    const id = await record("Another");
+    const second = await makeVoice(STORY, id, admin.id);
+    expect(await names()).toEqual(["Your voice", "Another"]);
+    await deleteOwnVoice(admin.id, "yours");
+    expect(deleteVoice.mock.calls).toEqual([["voice_old"]]);
+    expect([await names(), await getStorage().exists(keyOf(made)), await getStorage().exists(keyOf(second))]).toEqual([["Another"], false, true]);
+  });
+
+  it("is never copied without a name, or from recordings that are too short, too long or no sound at all", async () => {
+    const { copyVoice } = google();
+    expect(await copyOwnVoice(admin.id, "  ", TALK, CONSENT)).toEqual({ ok: false, message: "Give this voice a name first." });
     for (const [talk, consent, says] of [[sound(8), CONSENT, "10 to 30 seconds"], [sound(32), CONSENT, "10 to 30 seconds"], [Buffer.from("no"), CONSENT, "first recording"], [TALK, sound(1), "whole sentence"], [TALK, sound(25), "whole sentence"]] as const)
-      expect(await copyOwnVoice(admin.id, talk, consent)).toEqual({ ok: false, message: expect.stringContaining(says) });
+      expect(await copyOwnVoice(admin.id, "Me", talk, consent)).toEqual({ ok: false, message: expect.stringContaining(says) });
     expect(copyVoice).not.toHaveBeenCalled();
   });
 
   it("says why Google refused, and can be tried again", async () => {
     const { copyVoice } = google();
     copyVoice.mockRejectedValueOnce(new PermanentProviderError("Google answered (HTTP 400): the speakers don't match"));
-    expect(await copyOwnVoice(admin.id, TALK, CONSENT)).toEqual({ ok: false, message: "Your voice couldn't be made. Google answered (HTTP 400): the speakers don't match" });
+    expect(await copyOwnVoice(admin.id, "Me", TALK, CONSENT)).toEqual({ ok: false, message: "This voice couldn't be made. Google answered (HTTP 400): the speakers don't match" });
     expect(await kept()).toEqual([]);
-    expect(await copyOwnVoice(admin.id, TALK, CONSENT)).toEqual({ ok: true });
+    await record();
   });
 
-  it("never leaves a second copy at Google: made on two devices at once, or when it can't be saved", async () => {
-    const { copyVoice, deleteVoice } = google();
-    const both = await Promise.all([copyOwnVoice(admin.id, TALK, CONSENT), copyOwnVoice(admin.id, TALK, CONSENT)]);
-    expect(both.filter((r) => r.ok)).toHaveLength(1);
-    const own = await ownVoice(admin.id);
-    expect(deleteVoice.mock.calls.flat()).toEqual(["voice_1", "voice_2"].filter((id) => id !== own));
-    const asked = copyVoice.mock.calls.length;
-    expect(await copyOwnVoice(admin.id, TALK, CONSENT)).toMatchObject({ ok: false, message: expect.stringContaining("already") });
-    expect(copyVoice).toHaveBeenCalledTimes(asked);
+  it("never leaves a copy at Google that isn't on the page: the same one sent twice, two at once, or one that can't be saved", async () => {
+    const { deleteVoice } = google();
+    const twice = await Promise.all([copyOwnVoice(admin.id, "Me", TALK, CONSENT), copyOwnVoice(admin.id, "Me", TALK, CONSENT)]);
+    expect(twice.filter((r) => r.ok)).toHaveLength(1);
+    const [me] = await ownVoices(admin.id);
+    expect(deleteVoice.mock.calls.flat()).toEqual(["voice_1", "voice_2"].filter((id) => id !== me.id));
+    // Two with their own names both stay.
+    await Promise.all([record("Slow"), record("Fast")]);
+    expect((await names()).sort()).toEqual(["Fast", "Me", "Slow"]);
+    vi.spyOn(db.siteState, "updateMany").mockRejectedValue(new Error("the database is restarting"));
+    expect(await copyOwnVoice(admin.id, "Lost", TALK, CONSENT)).toMatchObject({ ok: false, message: expect.stringContaining("couldn't be saved") });
+    expect([deleteVoice.mock.calls.at(-1), (await names()).length]).toEqual([["voice_5"], 3]);
   });
 
   it("is deleted at Google, with everything it read", async () => {
     const { deleteVoice } = google();
-    await copyOwnVoice(admin.id, TALK, CONSENT);
-    const { url } = (await makeVoice(STORY, OWN_VOICE, admin.id)) as { url: string };
-    const key = decodeURIComponent(new URL(url, "http://localhost").pathname.replace("/api/files/", ""));
+    const id = await record();
+    const key = keyOf(await makeVoice(STORY, id, admin.id));
     expect(await getStorage().exists(key)).toBe(true);
-    await deleteOwnVoice(admin.id);
+    await deleteOwnVoice(admin.id, id);
     expect(deleteVoice.mock.calls).toEqual([["voice_1"]]);
-    expect([await heard(admin), await kept(), await getStorage().exists(key)]).toEqual([null, [], false]);
+    expect([await heard(admin), await kept(), await getStorage().exists(key)]).toEqual([[], [], false]);
     // Nothing to delete is fine too.
-    await deleteOwnVoice(admin.id);
+    await deleteOwnVoice(admin.id, id);
+    await deleteOwnVoice(admin.id, "");
     expect(deleteVoice).toHaveBeenCalledTimes(1);
   });
 
   it("isn't forgotten here while Google still has it", async () => {
     const { deleteVoice } = google();
-    await copyOwnVoice(admin.id, TALK, CONSENT);
+    const id = await record();
     deleteVoice.mockRejectedValueOnce(new Error("Google answered (HTTP 503): busy"));
-    await expect(deleteOwnVoice(admin.id)).rejects.toThrow("503");
-    expect(await ownVoice(admin.id)).toBe("voice_1");
+    await expect(deleteOwnVoice(admin.id, id)).rejects.toThrow("503");
+    expect(await names()).toEqual(["Me"]);
   });
 
   it("keeps nothing it was reading while it was deleted", async () => {
     const { speak } = google();
-    await copyOwnVoice(admin.id, TALK, CONSENT);
+    const id = await record();
     const real = speak.getMockImplementation()!;
     speak.mockImplementationOnce(async (r) => {
-      await deleteOwnVoice(admin.id);
+      await deleteOwnVoice(admin.id, id);
       return real(r);
     });
     const put = vi.spyOn(getStorage(), "put");
-    expect(await makeVoice(STORY, OWN_VOICE, admin.id)).toMatchObject({ ok: false });
+    expect(await makeVoice(STORY, id, admin.id)).toMatchObject({ ok: false });
     expect(await getStorage().exists(put.mock.calls[0][0])).toBe(false);
   });
 
   it("keeps nothing that was saved while the files were being deleted either", async () => {
     google();
-    await copyOwnVoice(admin.id, TALK, CONSENT);
-    const late = `${ownVoiceFiles(admin.id)}${STORY}/late`;
+    const id = await record();
+    const late = `${ownVoiceFiles(admin.id, id)}${STORY}/late`;
     const real = getStorage().deletePrefix.bind(getStorage());
     vi.spyOn(getStorage(), "deletePrefix").mockImplementationOnce(async (prefix) => {
       const n = await real(prefix);
       await getStorage().put(late, Buffer.from("x"), "audio/mpeg");
       return n;
     });
-    await deleteOwnVoice(admin.id);
+    await deleteOwnVoice(admin.id, id);
     expect(await getStorage().exists(late)).toBe(false);
   });
 
   it("goes with the account, also one that was finished only after", async () => {
     const { deleteVoice } = google();
-    await copyOwnVoice(admin.id, TALK, CONSENT);
-    await makeVoice(STORY, OWN_VOICE, admin.id);
+    await makeVoice(STORY, await record("Me"), admin.id);
+    await record("Slow");
     expect(await deleteAccount(admin.id)).toMatchObject({ ok: true });
-    expect([deleteVoice.mock.calls, await kept()]).toEqual([[["voice_1"]], []]);
-    await copyOwnVoice(admin.id, TALK, CONSENT);
+    expect([deleteVoice.mock.calls, await kept()]).toEqual([[["voice_1"], ["voice_2"]], []]);
+    await record("Late");
     await sweepDeletedAccount(admin.id, "none");
-    expect([deleteVoice.mock.calls.at(-1), await kept()]).toEqual([["voice_2"], []]);
+    expect([deleteVoice.mock.calls.at(-1), await kept()]).toEqual([["voice_3"], []]);
   });
 
-  it("never keeps an account from being deleted, and is tried again by the sweep", async () => {
+  it("never keeps an account, or the other voices, from being deleted, and is tried again by the sweep", async () => {
     const { deleteVoice } = google();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    await copyOwnVoice(admin.id, TALK, CONSENT);
-    deleteVoice.mockRejectedValue(new Error("Google answered (HTTP 403): this key was revoked"));
+    await record("Me");
+    await record("Slow");
+    deleteVoice.mockImplementation(async (id) => {
+      if (id === "voice_1") throw new Error("Google answered (HTTP 403): this key was revoked");
+    });
     expect(await deleteAccount(admin.id)).toMatchObject({ ok: true });
-    expect(await kept()).toHaveLength(1);
+    expect(await names()).toEqual(["Me"]);
     await expect(sweepDeletedAccount(admin.id, "none")).rejects.toThrow("403");
-    deleteVoice.mockResolvedValue();
+    deleteVoice.mockReset().mockResolvedValue();
     await sweepDeletedAccount(admin.id, "none");
     expect([deleteVoice.mock.calls.at(-1), await kept()]).toEqual([["voice_1"], []]);
   });
 
   it("made with the Mock's tones isn't used once Google's voices are, and doesn't stand in the way", async () => {
-    await copyOwnVoice(admin.id, TALK, CONSENT);
-    expect(await ownVoice(admin.id)).toBe("mock-copy");
+    await record();
+    expect((await ownVoices(admin.id)).map((v) => v.id)).toEqual(["mock-copy"]);
     const { deleteVoice } = google();
-    expect(await ownVoice(admin.id)).toBeNull();
-    expect(await copyOwnVoice(admin.id, TALK, CONSENT)).toEqual({ ok: true });
-    expect(await ownVoice(admin.id)).toBe("voice_1");
+    expect(await ownVoices(admin.id)).toEqual([]);
+    await record();
+    expect((await ownVoices(admin.id)).map((v) => v.id)).toEqual(["voice_1"]);
     expect(deleteVoice).not.toHaveBeenCalled();
   });
 });
 
 describe("the page's own requests", () => {
-  const request = (body: unknown, headers: Record<string, string> = {}, method = "POST") => new Request("http://localhost/api/own-voice", { method, headers, ...(method === "POST" ? { body: JSON.stringify(body) } : {}) }) as never;
-  const both = { talk: bytesAsText(TALK), consent: bytesAsText(CONSENT) };
+  const request = (body: unknown, headers: Record<string, string> = {}) => new NextRequest("http://localhost/api/own-voice", { method: "POST", headers, body: JSON.stringify(body) });
+  const gone = (id: string, headers: Record<string, string> = {}) => new NextRequest(`http://localhost/api/own-voice?voice=${id}`, { method: "DELETE", headers });
+  const both = { name: "Me", talk: bytesAsText(TALK), consent: bytesAsText(CONSENT) };
 
   it("are for admins on the site itself, with two whole recordings", async () => {
     const { copyVoice, deleteVoice } = google();
     session.user = await db.user.create({ data: { email: "parent@storystar.test", ageConfirmedAt: new Date() } });
-    expect([(await POST(request(both))).status, (await DELETE(request(null, {}, "DELETE"))).status]).toEqual([404, 404]);
+    expect([(await POST(request(both))).status, (await DELETE(gone("yours"))).status]).toEqual([404, 404]);
     session.user = null;
     expect((await POST(request(both))).status).toBe(404);
     session.user = admin;
-    expect([(await POST(request(both, { "sec-fetch-site": "cross-site" }))).status, (await DELETE(request(null, { "sec-fetch-site": "same-site" }, "DELETE"))).status]).toEqual([403, 403]);
-    for (const bad of [null, {}, { talk: both.talk }, { ...both, consent: "<script>" }, { ...both, talk: "A".repeat(3_000_000) }]) expect((await POST(request(bad))).status).toBe(400);
+    expect([(await POST(request(both, { "sec-fetch-site": "cross-site" }))).status, (await DELETE(gone("yours", { "sec-fetch-site": "same-site" }))).status]).toEqual([403, 403]);
+    for (const bad of [null, {}, { talk: both.talk }, { ...both, name: undefined }, { ...both, name: "n".repeat(200) }, { ...both, consent: "<script>" }, { ...both, talk: "A".repeat(3_000_000) }]) expect((await POST(request(bad))).status).toBe(400);
     expect([copyVoice.mock.calls, deleteVoice.mock.calls]).toEqual([[], []]);
 
     const res = await POST(request(both, { "sec-fetch-site": "same-origin" }));
-    expect([res.status, res.headers.get("cache-control"), await res.json()]).toEqual([200, "no-store", { ok: true }]);
+    const { voice } = (await res.json()) as { voice: { id: string; name: string } };
+    expect([res.status, res.headers.get("cache-control"), voice.name]).toEqual([200, "no-store", "Me"]);
     expect(copyVoice.mock.calls[0][0].talk.equals(TALK)).toBe(true);
-    const read = await makeRoute(new Request("http://localhost/", { method: "POST", body: JSON.stringify({ story: STORY, voice: OWN_VOICE }) }) as never);
+    const read = await makeRoute(new Request("http://localhost/", { method: "POST", body: JSON.stringify({ story: STORY, voice: voice.id }) }) as never);
     expect(await read.json()).toMatchObject({ ok: true });
     deleteVoice.mockRejectedValueOnce(new Error("Google answered (HTTP 503): busy"));
-    expect(await (await DELETE(request(null, {}, "DELETE"))).json()).toMatchObject({ ok: false, message: expect.stringContaining("Try again in a minute") });
-    expect(await (await DELETE(request(null, {}, "DELETE"))).json()).toEqual({ ok: true });
+    expect(await (await DELETE(gone(voice.id))).json()).toMatchObject({ ok: false, message: expect.stringContaining("Try again in a minute") });
+    expect(await (await DELETE(gone(voice.id))).json()).toEqual({ ok: true });
     expect(await kept()).toEqual([]);
   });
 
   it("take the longest recordings the page can make", async () => {
     google();
-    expect(await (await POST(request({ talk: bytesAsText(sound(30)), consent: bytesAsText(sound(20)) }))).json()).toEqual({ ok: true });
+    expect(await (await POST(request({ name: "Me", talk: bytesAsText(sound(30)), consent: bytesAsText(sound(20)) }))).json()).toMatchObject({ ok: true });
   });
 });
 
@@ -285,14 +339,15 @@ describe("/admin/voices", () => {
     const before = await html();
     expect(before).toContain(CONSENT_SENTENCE);
     expect(before.match(/>Record</g)).toHaveLength(2);
-    expect(before).toContain('href="#your-voice"');
+    expect(before).toContain('href="#your-voices"');
     expect(before).toContain("Google lists no price for the copy itself.");
     expect(before.match(/ss-btn--primary/g)).toHaveLength(1);
-    await copyOwnVoice(admin.id, TALK, CONSENT);
+    const id = await record("Me, slowly");
     const after = await html();
-    expect(after).toContain('data-testid="voice-yours"');
-    expect(after).toContain("Copied from your recordings");
-    expect(after).toContain("Delete my voice");
+    expect(after).toContain(`data-testid="voice-${id}"`);
+    expect(after).toContain("Copied from recordings");
+    expect(after).toContain('aria-label="Delete: Me, slowly"');
+    expect(after).toContain("Record another");
     expect(after).not.toContain(CONSENT_SENTENCE);
     for (const page of [before, after]) expect(page).not.toMatch(/[\u2013\u2014]/);
     session.user = other;

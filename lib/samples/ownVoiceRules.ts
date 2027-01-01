@@ -1,7 +1,8 @@
 /** What Google asks for to copy a voice (aistudio.google.com/docs/voice-replication, December 2026), for the page and the server. */
 
-/** The id of the admin's own voice beside the ones in READING_VOICES. */
-export const OWN_VOICE = "yours";
+/** What a recorded voice is called on the page, and how many an admin keeps at a time. */
+export const VOICE_NAME_MOST = 30;
+export const OWN_VOICES_MOST = 6;
 
 /** Natural talk in the voice to copy. */
 export const TALK_SECONDS = { least: 10, most: 30 };
