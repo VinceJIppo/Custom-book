@@ -39,9 +39,6 @@ export async function pictureNotes(pageIds: string[], now?: Map<string, string |
   return out;
 }
 
-/** A note that takes someone out: "take Aunt Karla out of this picture". */
-export const TAKES_OUT = /\b(?:remove|take\b.*\bout|leave\b.*\bout|without|delete|erase|get rid of|no longer|not in)\b/i;
-
 /** What the parent asked for in the picture a page has now, in the order they asked, each as a sentence. */
 export async function parentAsked(page: { id: string; imageKey: string | null }): Promise<string[]> {
   const notes = (await pictureNotes([page.id], new Map([[page.id, page.imageKey]]))).get(page.id) ?? [];

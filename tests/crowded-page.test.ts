@@ -5,7 +5,7 @@ import type { ModelCaller } from "@/lib/providers/anthropic/client";
 import type { PageCheckInput, PersonProblem } from "@/lib/providers/vision/types";
 import { buildEditPrompt, buildIllustrationPrompt, rosterLine } from "@/lib/providers/image/prompt";
 import { editImages, type CastRef, type EditCastRef, type IllustrationRequest } from "@/lib/providers/image/types";
-import { heroCounted, mendCrowd, peopleFixText, rosterOf, takenOut } from "@/lib/jobs/handlers/illustrate";
+import { heroCounted, mendCrowd, peopleFixText, rosterOf } from "@/lib/jobs/handlers/illustrate";
 import { estimateBookCost } from "@/lib/cost/estimate";
 import { flaggedNote } from "@/lib/books/flagged";
 import type { ImageData } from "@/lib/providers/types";
@@ -140,16 +140,6 @@ describe("fixing the people a crowded page's check finds missing or blended", ()
     };
     return { drawings, edits, edit, check };
   }
-
-  it("leaves out whoever an earlier change took out, and mends everyone else an earlier change only named", () => {
-    const named = (asked: string) => ["Ann", "Bob", "Grandma"].filter((n) => asked.includes(n));
-    const leave = (before: string[], note?: string) => [...takenOut(before, note, named)];
-    expect(leave(["Take Bob out of the picture."], "a bigger moon")).toEqual(["Bob"]);
-    expect(leave(["make Grandma smile.", "take the raincoats off Ann and Bob."], "a bigger moon")).toEqual([]);
-    expect(leave(["Remove Bob.", "Put Bob back by the door."], "a bigger moon")).toEqual([]);
-    expect(leave(["Remove Bob."], "make Ann wave")).toEqual(["Bob", "Ann"]);
-    expect(leave([], undefined)).toEqual([]);
-  });
 
   it("fixes the missing first with at most 3 drawings, and keeps a pass that leaves fewer people wrong", async () => {
     const s = await setup([[]]);

@@ -31,7 +31,7 @@ import { hasName, heroCallName } from "./familyNames";
 import { bookLooks, guideNames, guideWithLook, lookFor } from "./realLooks";
 import { freshScene } from "./state";
 import { underBudget } from "./pages";
-import { pictureNotes, TAKES_OUT } from "./pictureNotes";
+import { pictureNotes } from "./pictureNotes";
 import { castSizeOf } from "./redraw";
 
 /** A book can switch drawings while its story is read and once its pictures are finished. */
@@ -103,7 +103,9 @@ function sceneOf(raw: unknown): Scene | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** What each picture was last asked to show beyond its scene (a parent's "add Aunt Karla waving"), newest first. A note that takes someone out never puts them in. */
+// A note that takes someone out ("take Aunt Karla out of this picture") never puts them in.
+const TAKES_OUT = /\b(?:remove|take\b.*\bout|leave\b.*\bout|without|delete|erase|get rid of|no longer|not in)\b/i;
+/** What each picture was last asked to show beyond its scene (a parent's "add Aunt Karla waving"), newest first. */
 async function askedToShow(pageIds: string[]): Promise<Map<string, string>> {
   return new Map([...(await pictureNotes(pageIds))].map(([id, notes]) => [id, notes.map((n) => n.text).filter((text) => !TAKES_OUT.test(text)).join(" ")]));
 }
