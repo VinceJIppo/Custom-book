@@ -13,7 +13,7 @@ one() { # id, script, dollar limit, then the script's own options
   mkdir -p "$dir"
   case "$script" in
     # A script named here must take --max and --out, stop at --max, and write result.json with costUsd.
-    story-e2e) set -- "$@" --max "$max" --out "$dir" ;;
+    story-e2e | check-tiles) set -- "$@" --max "$max" --out "$dir" ;;
     *) echo "Not an approved script" > "$dir/log.txt"; echo '{"costUsd":0}' > "$dir/result.json"; return ;;
   esac
   export DATABASE_URL="file:./.data/$id.db" STORAGE_LOCAL_DIR=".data/storage-$id"
