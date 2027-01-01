@@ -1,11 +1,11 @@
 {
   "story": "telling-the-moon",
   "kind": "live",
-  "hash": "c7dd2092c0894b87c50c59a92e5df4a402f85e239de6636c19f1b2836def6b6e",
+  "hash": "b7cd588955821d0c1eb25524386f1a44f354b4fa4877282cdbe3d823290cb5d6",
   "result": "parked",
-  "commit": "b9a15a0b8a9a",
+  "commit": "361cf58687c2",
   "date": "2027-01-01",
-  "reason": "Words passed (8.67). Page 16 failed three times: in one of two paintings the row of moons runs over two walls.",
+  "reason": "The owner put this version live on 2027-01-01, with small picture faults left. Words passed (8.67). Page 16 failed three times: in one of two paintings the row of moons runs over two walls.",
   "parts": {
     "freeChecks": {
       "status": "not run",

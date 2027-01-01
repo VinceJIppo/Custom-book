@@ -1,11 +1,11 @@
 {
   "story": "misty-woods",
   "kind": "live",
-  "hash": "8c0e049d049822c0eeb0e32fab0c398e9db2e3e95652822e7cb07bfe8c4125eb",
+  "hash": "20d1caf9370f73d7bd1a621879a1651d7564553c9c1372d0804abd67a5ef646a",
   "result": "parked",
-  "commit": "b9a15a0b8a9a",
+  "commit": "361cf58687c2",
   "date": "2027-01-01",
-  "reason": "Words passed (8.83) and both hard pages passed. Set aside because the picture plan still has two faults after three tries: on page 12 Hugo must point both ways with one hand, and on page 15 two moments are joined.",
+  "reason": "The owner put this version live on 2027-01-01, with small picture faults left. Words passed (8.83) and both hard pages passed. Left: the picture plan still has two faults after three tries: on page 12 Hugo must point both ways with one hand, and on page 15 two moments are joined.",
   "parts": {
     "freeChecks": {
       "status": "not run",

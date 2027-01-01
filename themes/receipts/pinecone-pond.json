@@ -1,11 +1,11 @@
 {
   "story": "pinecone-pond",
   "kind": "live",
-  "hash": "d75caf4d1c3762338bd498ad3be9692726a06a248cb68a6e36e2287f5904c32f",
+  "hash": "a390573a8c1810151cdf6b4c98588c393043fc5b7e7c07f929e9897425be01e1",
   "result": "parked",
-  "commit": "b9a15a0b8a9a",
+  "commit": "361cf58687c2",
   "date": "2027-01-01",
-  "reason": "Words passed (8.5) and both hard pages passed. Set aside because the picture plan still joins two moments on page 7 (the bucket and the song) and page 15 (the giggle and the freeze) after three tries.",
+  "reason": "The owner put this version live on 2027-01-01, with small picture faults left. Words passed (8.5) and both hard pages passed. Left: the picture plan still joins two moments on page 7 (the bucket and the song) and page 15 (the giggle and the freeze) after three tries.",
   "parts": {
     "freeChecks": {
       "status": "not run",

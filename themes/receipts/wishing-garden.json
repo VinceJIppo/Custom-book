@@ -1,11 +1,11 @@
 {
   "story": "wishing-garden",
   "kind": "live",
-  "hash": "76d56a24cc1c99b6de71c1e49a7b83ab451c3bb893fa32548e6c26fc5be7640b",
+  "hash": "a1feec57ee63d5a8bcd2838917f9ebc39cd852573040a8a66cdbe04ce33af4f2",
   "result": "parked",
-  "commit": "b9a15a0b8a9a",
+  "commit": "361cf58687c2",
   "date": "2027-01-01",
-  "reason": "Words passed (8.83) and both hard pages passed. Set aside because the picture plan still has faults on pages 1, 11, 16 and 20 after three tries, such as a big child coming out of a small closed door.",
+  "reason": "The owner put this version live on 2027-01-01, with small picture faults left. Words passed (8.83) and both hard pages passed. Left: the picture plan still has faults on pages 1, 11, 16 and 20 after three tries, such as a big child coming out of a small closed door.",
   "parts": {
     "freeChecks": {
       "status": "not run",

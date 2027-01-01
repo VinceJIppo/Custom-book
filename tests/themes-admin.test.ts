@@ -563,7 +563,8 @@ describe("the story sections of the editor", () => {
           idea: "The child waves at the moon every night.\nOne night it waves back.",
           plan: {
             pages: Array.from({ length: 20 }, (_, i) => `The child does thing ${i + 1}.`),
-            samples: [{ page: 20, text: "{child} waved at {grownup}." }],
+            // The row typed in, among the story's own samples, which stay.
+            samples: [before.starters![0].plan!.samples[0], { page: 20, text: "{child} waved at {grownup}." }, before.starters![0].plan!.samples[2]],
             notes: ["The moon never talks.", 'Keep word for word: "Good night."'],
           },
         },

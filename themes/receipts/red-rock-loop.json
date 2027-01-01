@@ -1,11 +1,11 @@
 {
   "story": "red-rock-loop",
   "kind": "live",
-  "hash": "23e6318dec95e403d214db2ec324a7301bd68007e49cd4b1a9fb53d066e372ed",
+  "hash": "4be24e6026d985395432ccff060deab0585a555ecc29c462e41811c097336d99",
   "result": "parked",
-  "commit": "b9a15a0b8a9a",
+  "commit": "361cf58687c2",
   "date": "2027-01-01",
-  "reason": "Words passed (9.0). Its hard pages passed only on the fourth painting, and three tries is the limit. Its whole picture plan was not read by the judges.",
+  "reason": "The owner put this version live on 2027-01-01, with small picture faults left. Words passed (9.0). Its hard pages passed only on the fourth painting, and three tries is the limit. Its whole picture plan was not read by the judges.",
   "parts": {
     "freeChecks": {
       "status": "not run",
