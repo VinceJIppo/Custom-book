@@ -559,6 +559,23 @@ describe("what one page's line still says on the next", () => {
   });
 });
 
+describe("beside somebody who has moved", () => {
+  it("is not said again once they are somewhere else", () => {
+    const at = (page: number, spot: string, value: string) => ({ page, spot, facing: "", value, because: "" });
+    const places = [{ id: "yard", name: "the yard", indoor: false, layout: "a yard", spots: [{ id: "gate", at: "by the gate" }, { id: "pond", at: "by the pond" }] }];
+    const states = [
+      { subject: "Theo", aspect: "where", steps: [at(1, "gate", "standing"), at(3, "pond", "standing")] },
+      { subject: "Dad", aspect: "where", steps: [at(1, "gate", "on the bench just left of Theo")] },
+    ];
+    const set = { world: "green hills", places, props: [], platePlace: "yard", states } as unknown as SetSheet;
+    const pages = [1, 2, 3].map((n) => ({ pageNumber: n, scene: scene(n, { place: "yard", characters: ["Theo", "Dad"] }) }));
+    const r = applyPlans({ pages, coverScene: scene(1), set }, pages.map((p) => ({ pageNumber: p.pageNumber, text: "Theo and Dad stood in the yard." })), names);
+    const dad = r.pages.map((p) => p.scene.plan!.lines.find((l) => l.startsWith("Dad"))!);
+    expect(dad.map((l) => l.includes("left of Theo"))).toEqual([true, true, false]);
+    expect(dad[2]).toContain("on the bench");
+  });
+});
+
 describe("which thing the words name", () => {
   const all = ["the windowsill row", "the treasure row on the wall", "the snails on the wall", "the red lunchbox"];
   it("does not take one thing for another that shares a word", () => {

@@ -153,7 +153,8 @@
             "Is there exactly one potted plant on the windowsill?",
             "Are the plant's leaves hanging down, drooping over the pot?",
             "Is the child standing by the windowsill, looking at the plant?"
-          ]
+          ],
+          "show": "One plant in one pot. All its leaves hang limp over the rim of the pot, their tips below the rim. {child} stands on the floor close beside the windowsill, looking at it."
         },
         {
           "page": 18,
@@ -161,7 +162,8 @@
             "Is the plant on the windowsill standing upright, with its leaves lifted?",
             "Are the child and a boy in a mustard yellow cardigan standing side by side next to the windowsill?",
             "Is the top of the plant higher than the tops of both children's heads?"
-          ]
+          ],
+          "show": "The plant stands on the windowsill, up above the floor, with its leaves lifted. Both children stand on the floor right in front of the wall beside it, and there is clear space between the tops of their heads and the top of the plant."
         }
       ]
     }

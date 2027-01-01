@@ -62,6 +62,15 @@ describe("the questions", () => {
     expect(buildIllustrationPrompt(req)).not.toContain("hard part");
   });
 
+  it("come with the maker's way to draw it, for the planner and the painter", () => {
+    const show = "{child} stands left of the seat, with nothing in front of it.";
+    const shown = { ...theme, starters: [{ ...theme.starters![0], hardPages: [{ page: 1, ask: [SEAT], show }] }] };
+    expect(hardPagesOf({ ...ctx(), theme: shown })).toEqual([{ page: 1, ask: [SEAT], show: "Teddy stands left of the seat, with nothing in front of it." }]);
+    expect(openingPrompt({ ...ctx(), theme: shown })).toContain(`${SEAT} Plan it this way: Teddy stands left of the seat`);
+    const req = { childName: "Teddy", style: "crayon", scene: { action: "a", characters: ["Teddy"], setting: "s", mood: "m", framing: "f", mustShow: [], continuity: "" }, textZone: "top", palette: [] } as unknown as IllustrationRequest;
+    expect(buildIllustrationPrompt({ ...req, ask: [SEAT], show: "Teddy stands left of the seat." })).toContain("even where a line above says something else: Teddy stands left of the seat.");
+  });
+
   it("fail the picture on no, cannot tell or no answer, each with what was seen first", async () => {
     const sent: string[] = [];
     let asked: unknown;

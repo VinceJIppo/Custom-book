@@ -156,7 +156,8 @@
           "ask": [
             "Is a ring of keys lying down inside the narrow gap between the stone steps and the brick wall?",
             "Is the child kneeling or crouching on the steps, with the whole head outside the gap?"
-          ]
+          ],
+          "show": "We look down a little from the front, so we see into the gap between the steps and the wall. The ring of keys lies on yellow leaves at the bottom of it, lit and in full view. {child} kneels on the lowest step with head and shoulders above the gap."
         },
         {
           "page": 18,
@@ -164,7 +165,8 @@
             "Is a ring of keys hanging from a red horseshoe magnet?",
             "Is the magnet on a string, with the string in the child's hands?",
             "Is the child outside, beside stone steps?"
-          ]
+          ],
+          "show": "{child} stands beside the steps and holds the string up with both hands. The red horseshoe magnet hangs at its end in front of {child}'s coat, and the ring with a few keys hangs from the two tips of the magnet, touching nothing else."
         }
       ]
     }

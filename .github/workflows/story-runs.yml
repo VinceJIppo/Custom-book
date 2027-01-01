@@ -22,7 +22,7 @@ jobs:
     env:
       RESULTS: claude/story-results
       NEXT: workshop/story-reliability/next.json
-      CAP_USD: "42" # this job's share. The other $5 of the $47 is for what the session paints itself, which this job cannot see
+      CAP_USD: "39.5" # this job's share. The other $7.50 of the $47 is for what the session paints itself, which this job cannot see
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,7 +38,7 @@ jobs:
           if [ -z "$key" ]; then echo "::error::Add the secret STORYSTAR_ANTHROPIC_API_KEY."; exit 1; fi
           code=$(printf 'x-api-key: %s\n' "$key" | curl -sS -o /dev/null -w '%{http_code}' -H @- -H 'anthropic-version: 2023-06-01' https://api.anthropic.com/v1/models) || true
           if [ "$code" != 200 ]; then echo "::error::Anthropic refused the key ($code). Nothing was spent."; exit 1; fi
-          if jq -e '[.jobs[] | select(.script == "picture-probe" or (.args | index("pictures")))] | length > 0' "$NEXT" > /dev/null; then
+          if jq -e '[.jobs[] | select(.script == "picture-probe" or (.args | index("pictures")) or (.args | index("--paint")))] | length > 0' "$NEXT" > /dev/null; then
             g=$(printf %s "$GEMINI" | tr -d '[:space:]')
             if [ -z "$g" ]; then echo "::error::Pictures need the secret STORYSTAR_GEMINI_API_KEY."; exit 1; fi
             code=$(printf 'x-goog-api-key: %s\n' "$g" | curl -sS -o /dev/null -w '%{http_code}' -H @- https://generativelanguage.googleapis.com/v1beta/models) || true

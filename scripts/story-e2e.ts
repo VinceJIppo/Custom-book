@@ -35,6 +35,12 @@ const read = (file?: string) => (file ? JSON.parse(fs.readFileSync(file, "utf8")
 async function main() {
   const { values } = parseArgs({ options: { story: { type: "string" }, until: { type: "string", default: "plans" }, max: { type: "string", default: "2" }, out: { type: "string" }, "first-pages": { type: "boolean" }, people: { type: "string" }, keep: { type: "string" }, paint: { type: "string" }, words: { type: "string" }, "read-again": { type: "boolean" }, "plans-again": { type: "boolean" }, pages: { type: "string", default: "" }, times: { type: "string", default: "2" } } });
   if (!values.story || !values.out) throw new Error("Pass --story <id> and --out <folder>.");
+  if (values.paint) {
+    // The words and plans are saved ones: the real writer would be paid for a whole new story that is then thrown away.
+    const real = process.env.STORY_PROVIDER === "anthropic" || process.env.VISION_PROVIDER === "anthropic";
+    if (real && process.env.IMAGE_PROVIDER === "mock") throw new Error("--paint with the real checks and the practice painter would test nothing. Turn the real painter on.");
+    process.env.STORY_PROVIDER = "mock";
+  }
   // After the settings are read: these read them as they load.
   const { runStory } = await import("../lib/samples/storyRun");
   const { db } = await import("../lib/db");

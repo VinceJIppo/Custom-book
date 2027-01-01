@@ -20,7 +20,7 @@ const FIELDS = {
   plan: ["pages", "samples", "notes", "mustSay"],
   sample: ["page", "text"],
   mustSay: ["page", "any", "when"],
-  hardPage: ["page", "ask"],
+  hardPage: ["page", "ask", "show"],
   fixedPicture: ["id", "kind", "name", "file", "look", "indoor", "pages", "spots"],
 } as const;
 

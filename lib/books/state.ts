@@ -549,6 +549,27 @@ function skyAt(s: Subject, p: number): string {
   return t ? noEndDot((stepAt(t, p) ?? t.steps[0])?.value ?? "") : "";
 }
 
+const BESIDE = /\s*\b(?:(?:just|right|close)\s+)?(?:left of|right of|beside|next to|behind|in front of|near)\s+/iu;
+
+/**
+ * A where of an earlier page, without "just left of Nia" once Nia has gone somewhere else (or isn't here). Told again
+ * then, it put a toadstool beside her on the other side of the meadow.
+ */
+function besideThoseStillThere(c: PlanContext, self: Subject, value: string, from: number, p: number, here: Map<string, Presence>): string {
+  const spotOn = (o: Subject, n: number) => (o.tracks.where ? stepAt(o.tracks.where, n)?.spot : undefined) ?? "";
+  return value
+    .split(/\s*,\s*/)
+    .map((clause) => {
+      const at = BESIDE.exec(clause);
+      if (!at) return clause;
+      const who = c.subjects.find((o) => o !== self && o.person && refersTo(clause.slice(at.index + at[0].length), o.name, c.all));
+      const moved = who && (!present(here.get(who.key)) || (spotOn(who, from) !== spotOn(who, p) && spotOn(who, p) !== spotOn(self, p)));
+      return moved ? clause.slice(0, at.index).trim() : clause;
+    })
+    .filter(Boolean)
+    .join(", ");
+}
+
 function pagePlan(c: PlanContext, page: { pageNumber: number; text?: string; scene: Scene }, here: Map<string, Presence>, before: Map<string, Presence> | null): PagePlan {
   const p = page.pageNumber;
   const lines: string[] = [];
@@ -564,7 +585,7 @@ function pagePlan(c: PlanContext, page: { pageNumber: number; text?: string; sce
     const parts: string[] = [];
     const w = s.tracks.where ? stepAt(s.tracks.where, p) : null;
     if (pres.where && w) {
-      const t = whereText(c, w.page < p ? { ...w, value: carriedOn("where", w.value, s.person) } : w);
+      const t = whereText(c, w.page < p ? { ...w, value: besideThoseStillThere(c, s, carriedOn("where", w.value, s.person), w.page, p, here) } : w);
       if (t) parts.push(t);
     }
     for (const a of PART_ORDER) {

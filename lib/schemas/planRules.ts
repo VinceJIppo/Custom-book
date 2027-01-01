@@ -51,6 +51,6 @@ export function planRuleProblems(config: ThemeConfig): string[] {
   }
   const taken = (config.fixedPictures ?? []).filter((f) => f.kind === "place").flatMap((f) => f.pages ?? []);
   if (new Set(taken).size !== taken.length) out.push("Two fixed places want the same page.");
-  for (const text of [...(plan ? [...plan.pages, ...plan.samples.map((x) => x.text), ...plan.notes] : []), ...(hardPages ?? []).flatMap((h) => h.ask)]) if (/[\u2013\u2014]/.test(text)) out.push(`No long dashes: "${text.slice(0, 60)}"`);
+  for (const text of [...(plan ? [...plan.pages, ...plan.samples.map((x) => x.text), ...plan.notes] : []), ...(hardPages ?? []).flatMap((h) => [...h.ask, h.show ?? ""])]) if (/[\u2013\u2014]/.test(text)) out.push(`No long dashes: "${text.slice(0, 60)}"`);
   return out;
 }

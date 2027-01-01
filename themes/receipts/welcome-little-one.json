@@ -1,9 +1,9 @@
 {
   "story": "welcome-little-one",
   "kind": "live",
-  "hash": "929bf6efd131d0769c5913613b8db8ef51e21af94e578538bf47a24a579732a7",
+  "hash": "beab076e42512e0aaaf4c800427228c2e720471791e06071d1020803ea0d75f8",
   "result": "parked",
-  "commit": "6ef3711ad6d7",
+  "commit": "c502a7ae407a",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {

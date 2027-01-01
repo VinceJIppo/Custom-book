@@ -55,7 +55,7 @@ $50 in all for StoryStar's own AI calls (Anthropic and Google). Stop starting pa
 | Hard pages at 1K, and the people, places and clothes they copy | $9.50 | session | 48 pages twice ($4.25), the people ($2.20), the places and clothes those pages show ($1.50), repaints ($1.55) |
 | Left alone for overshoot | $3 | | |
 
-The job may spend $42 in all, which is its own cap (`CAP_USD`). The session may spend $5. (It was $36 and $11 until painting was measured at about $0.40 a story; the total is the same $47.) Neither can see the other, so never raise one share without lowering the other.
+The job may spend $39.50 in all, which is its own cap (`CAP_USD`). The session may spend $7.50. (It was $36 and $11 until painting was measured at about $0.40 a story; the total is the same $47.) Neither can see the other, so never raise one share without lowering the other.
 
 Keep `workshop/story-reliability/ledger.jsonl` for both: one line per paid thing, written at its highest likely cost and **pushed before** it starts, corrected after. Unknown cost counts as its full limit. If money runs short, protect the 20 story proof first, then the hard pages.
 

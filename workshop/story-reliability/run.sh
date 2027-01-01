@@ -16,6 +16,8 @@ one() { # id, script, dollar limit, then the script's own options
     story-e2e | check-tiles) set -- "$@" --max "$max" --out "$dir" ;;
     *) echo "Not an approved script" > "$dir/log.txt"; echo '{"costUsd":0}' > "$dir/result.json"; return ;;
   esac
+  # Only a job that asks for pictures gets the real painter: a words job would pay for its people's drawings.
+  [[ " $* " == *" --paint "* || " $* " == *" pictures "* || "$script" == check-tiles ]] || export IMAGE_PROVIDER=mock
   export DATABASE_URL="file:./.data/$id.db" STORAGE_LOCAL_DIR=".data/storage-$id"
   if ! { npx prisma db push --skip-generate && npx tsx prisma/seed.ts; } > "$dir/setup.txt" 2>&1; then echo '{"costUsd":0}' > "$dir/result.json"; return; fi
   timeout -k 30 100m npx tsx "scripts/$script.ts" "$@" > "$dir/log.txt" 2>&1

@@ -25,4 +25,8 @@
 {"who": "session", "run": "fixed-2", "what": "the paddock puddle again with more dry lane", "usd": 0.035, "known": true}
 {"who": "session", "run": "paint-4", "what": "second round of red rock", "usd": 0.173, "known": true}
 {"who": "session", "run": "fixed-3", "what": "the red rock again, filling most of the trail", "usd": 0.036, "known": true}
-{"who": "job", "run": 18, "what": "hard pages painted by the whole app: kettle, littlest hat, red rock, paddock; second plan for the moon", "usd": 4.3, "known": false}
+{"who": "job", "run": 18, "what": "hard pages painted by the whole app: kettle, littlest hat, red rock, paddock; second plan for the moon. MISTAKE: the job painted with the practice painter and paid for words that were thrown away. Only the moon plan counts.", "usd": 3.079, "known": true}
+{"who": "session", "run": "paint-5", "what": "hard pages with the maker's way to draw them: misty 14, pinecone 17, kettle 20, hat 20, paddock 7 15, red rock 9 16 18, twice each; kettle 5 24 and hat 3 15 once more", "usd": 1.363, "known": true}
+{"who": "session", "run": "paint-6", "what": "hard pages of the moon and wishing garden, twice each", "usd": 1.046, "known": true}
+{"who": "job", "run": 19, "what": "picture plans of sunny classroom and breezy autumn street", "usd": 1.9, "known": false}
+{"who": "session", "run": "paint-7", "what": "moon 16 20 and wishing garden 11, second round, twice each", "usd": 0.5, "known": false}

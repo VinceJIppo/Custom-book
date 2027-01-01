@@ -161,14 +161,16 @@
             "Is there one long row of moon drawings taped to the wall?",
             "Do the drawn moons go from round at one end of the row to a thin sliver at the other, thinner along the way?",
             "Is the child standing beside the row and touching a drawing?"
-          ]
+          ],
+          "show": "All the drawings hang on one wall, the long one behind {child}, in one straight row from the bed to the door, with none on any other wall. Each is one white moon on dark blue paper: a full circle by the bed, then each a little thinner than the last, and a thin clear sliver by the door."
         },
         {
           "page": 20,
           "ask": [
             "Is there exactly one moon in the sky, and is it a thin crescent?",
             "Is the moon low, just above the rooftops?"
-          ]
+          ],
+          "show": "The thin crescent moon sits right on top of the dark roofs, almost touching a chimney, in the lowest part of the window, with nobody in front of it. All the sky above it holds only stars. {child} has turned to the window and looks at the moon."
         }
       ]
     }

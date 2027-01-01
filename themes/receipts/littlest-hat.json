@@ -1,9 +1,9 @@
 {
   "story": "littlest-hat",
   "kind": "live",
-  "hash": "999f3e10a39db98c50e0d911f102f427513a723711f1c1edac8096815e29ea02",
+  "hash": "d5ec4bb4cf8f9fcef48574cf3662a4c87e58caa590e89657a9d269a4ac04bd79",
   "result": "parked",
-  "commit": "b6fa7ab27a5c",
+  "commit": "c502a7ae407a",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {

@@ -162,7 +162,8 @@
             "Does the puddle reach across the whole lane from hedge to hedge, with no dry way around?",
             "Are all four of the pony's feet on dry ground, out of the water?",
             "Is the child in the saddle, and does the lead rope go from the pony's halter to a grown-up's hand?"
-          ]
+          ],
+          "show": "The pony stands on the left half of the lane with its nose toward the puddle and its tail to the left edge of the picture. A plain stretch of dry lane, as long as the pony's head, lies between its front hooves and the water."
         },
         {
           "page": 15,
@@ -170,7 +171,8 @@
             "Is the child standing in the puddle while all four of the pony's feet are on dry ground?",
             "Does the lead rope hang loose from the pony's halter to the child's hand?",
             "Is the water no higher than the feet of the child's boots?"
-          ]
+          ],
+          "show": "A plain stretch of dry lane, as long as the pony's head, lies between all four of the pony's hooves and the water."
         }
       ]
     }

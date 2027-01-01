@@ -159,7 +159,8 @@
             "Are exactly three treasures lying in a row on the stone wall?",
             "Is the gray feather in the middle of the row?",
             "Is the round pebble at one end of the row and the pinecone at the other end?"
-          ]
+          ],
+          "show": "Both of {child}'s hands are empty and away from the row. Only three things lie on the wall, each with bare stone around it: one round pebble, one gray feather, one pinecone. There is no other pinecone anywhere in the picture."
         }
       ]
     }

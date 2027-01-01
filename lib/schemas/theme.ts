@@ -81,10 +81,12 @@ export type StoryPlan = z.infer<typeof StoryPlanSchema>;
 /**
  * A page whose picture is hard to get right, with the yes or no questions its picture must pass: every one
  * must be "yes", and "cannot tell" is no. Page 0 is the cover. The planner and the painter are told them too.
+ * show: one way to draw it that makes every answer a yes, for when the questions alone leave the painter guessing.
  */
 export const HardPageSchema = z.object({
   page: z.number().int().min(0).max(24),
   ask: z.array(z.string().min(8).max(200).regex(/\?$/, "A question ends in a question mark")).min(1).max(3),
+  show: z.string().min(8).max(300).optional(),
 });
 export type HardPage = z.infer<typeof HardPageSchema>;
 

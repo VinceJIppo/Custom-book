@@ -1,9 +1,9 @@
 {
   "story": "telling-the-moon",
   "kind": "live",
-  "hash": "ed65eb4299a7cbba3d68598e3de8b19fa74ba304eb49a0f495971c7ff2b17aa3",
+  "hash": "709f73664b8b7633362ab042dba8dc4a546458532fe526463f3d6d1678c363fe",
   "result": "parked",
-  "commit": "6ef3711ad6d7",
+  "commit": "c502a7ae407a",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {

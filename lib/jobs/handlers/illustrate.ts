@@ -482,6 +482,8 @@ export interface ArtArgs {
   check?: boolean;
   /** The story's own yes or no questions for this picture (asksFor): always checked, and one it fails is painted once more. */
   ask?: string[];
+  /** How the story's maker says to draw it so that it passes them. */
+  show?: string;
 }
 
 /**
@@ -591,6 +593,7 @@ export async function prepareIllustration(args: ArtArgs) {
     label: args.label,
     note,
     ...(ask.length ? { ask } : {}),
+    ...(ask.length && args.show ? { show: args.show } : {}),
     story: args.story,
     cast,
     ...(lineup ? { lineup } : {}),
@@ -1022,11 +1025,11 @@ export function bookGuide(book: Book, outline?: ReturnType<typeof outlineFor>) {
  * The story's own yes or no questions for a picture (starter.hardPages; null is the cover). A page whose words
  * were changed or that moved since the plans were made holds another moment, so it has none.
  */
-function asksFor(book: Book, page: Pick<Page, "storyNumber" | "text"> | null): { ask?: string[] } {
+function asksFor(book: Book, page: Pick<Page, "storyNumber" | "text"> | null): { ask?: string[]; show?: string } {
   const artText = (book.outline as { artText?: Record<string, string> } | null)?.artText;
   if (page && (page.storyNumber == null || (artText && artText[String(page.storyNumber)] !== page.text))) return {};
-  const ask = hardPagesOf(storyContextFor(book)).find((h) => h.page === (page?.storyNumber ?? 0))?.ask;
-  return ask ? { ask } : {};
+  const hard = hardPagesOf(storyContextFor(book)).find((h) => h.page === (page?.storyNumber ?? 0));
+  return hard ? { ask: hard.ask, ...(hard.show ? { show: hard.show } : {}) } : {};
 }
 
 /** Picture settings for a story page. */

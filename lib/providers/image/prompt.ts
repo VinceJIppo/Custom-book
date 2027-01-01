@@ -328,7 +328,7 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     // After the scene, so it wins over a plan that still sees the car from the side.
     req.heroRides && (showsTheCar(req.scene) || mentionsCar(carCopied(req) ?? "")) ? carPaintRule(babiesIn(req), req.scene, carCopied(req)) : "",
     // What the story's maker says goes wrong on this page (starter.hardPages).
-    req.ask?.length ? `The hard part of this picture. Someone who has only the picture will be asked ${req.ask.length === 1 ? "this, and the answer" : "these, and every answer"} must be a clear yes, with nothing that decides it hidden or outside the picture: ${req.ask.join(" ")}` : "",
+    req.ask?.length ? `The hard part of this picture. Someone who has only the picture will be asked ${req.ask.length === 1 ? "this, and the answer" : "these, and every answer"} must be a clear yes, with nothing that decides it hidden or outside the picture: ${req.ask.join(" ")}${req.show ? ` So draw it this way, even where a line above says something else: ${req.show}` : ""}` : "",
     req.palette.length ? `Color palette leaning on ${req.palette.join(", ")}.` : "",
     spaceLine(req),
     // A whole-book check's correction (lib/jobs/handlers/bookCheck.ts), kept apart from the parent's note.

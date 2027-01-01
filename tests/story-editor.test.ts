@@ -93,8 +93,8 @@ describe("the words of a story that are checked", () => {
     const all: string[] = [];
     const starters = fill(p.starters, "S", all) as Array<object>;
     const familyParts = fill(p.familyParts, "Part", all);
-    // 8 stories, each with 4 fields, 24 planned pages, 3 samples, 4 notes, 8 times 8 words it must say and 8 hard pages of 3 questions, and the 5 family parts.
-    expect(all).toHaveLength(8 * (4 + 24 + 3 + 4 + 8 * 8 + 8 * 3) + 5);
+    // 8 stories, each with 4 fields, 24 planned pages, 3 samples, 4 notes, 8 times 8 words it must say and 8 hard pages of 3 questions and a way to draw it, and the 5 family parts.
+    expect(all).toHaveLength(8 * (4 + 24 + 3 + 4 + 8 * 8 + 8 * (3 + 1)) + 5);
     expect(new Set(all).size).toBe(all.length);
     const pieces = storyCheckTexts({ ...planned, starters, familyParts } as unknown as ThemeConfig);
     for (const text of all) expect(pieces.filter((x) => x.split("\n").includes(text)), text.slice(0, 40)).toHaveLength(1);

@@ -19,7 +19,7 @@
     "a quiet rest and a seat that keeps its shape",
     "the yellow bucket from the shed",
     "brick by brick the walls rise",
-    "sitting inside the snow house with warm drinks"
+    "sitting inside the snow house together"
   ],
   "powerIdeas": "The child's love of building (blocks, cushion forts, sandcastles) and their strong, patient hands make it work. A favorite color can be a scarf tied on the top wall, and a favorite animal can be pressed into the snow beside the door.",
   "artDirection": {
@@ -39,10 +39,10 @@
     "cold is cozy, never harsh: mittens, hats, rosy cheeks and a warm kitchen close by; tumbles are soft, nobody gets hurt and nobody throws snow at anyone"
   ],
   "familyParts": {
-    "grownUp": "Shovels the path and brings warm drinks out at the end, but never builds the snow house or says how to make the snow hold.",
+    "grownUp": "Shovels the path and comes to sit in the snow house at the end, but never builds the snow house or says how to make the snow hold.",
     "youngerChild": "Helps fill the bucket and pats every brick once it is standing. At the end, squeezes into the snow house beside the child.",
     "olderChild": "Helps shovel the path, carries armfuls of loose snow for filling the bucket, and leaves the building to the child.",
-    "withoutGrownUp": "The child plays in their own fenced backyard with the warm kitchen window in sight. At the end, warm drinks come out through the back door in unnamed hands."
+    "withoutGrownUp": "The child plays in their own fenced backyard with the warm kitchen window in sight."
   },
   "starters": [
     {
@@ -60,7 +60,7 @@
           "In summer, at the beach, the child built castles with a yellow bucket. Fill it with sand, turn it over, lift it up, and there stood a tower.",
           "One winter evening the first big snow comes down. The child watches from the kitchen window. The fence goes white, then the shed, then the maple tree.",
           "In the morning the snow has stopped. The child puts on a coat, a hat, boots and mittens. The bear goes in the coat pocket, with its head out.",
-          "A grown-up shovels a path to the shed. Inside the shed are the sled and, beside it, the yellow bucket from summer, with a little sand still in it. The child takes the sled.",
+          "The path to the shed is already clear. Inside the shed are the sled and, beside it, the yellow bucket from summer, with a little sand still in it. The child takes the sled.",
           "The child pulls the sled around the backyard and stops by the maple tree. All this snow! The child will build a house with it, big enough to sit inside.",
           "The child draws a big circle in the snow with a stick. The wall will go all the way around, and the door will go here, facing the kitchen window.",
           "The child heaps armfuls of snow on the circle to make a wall. The snow is cold and powdery. It slides down like sugar. The child heaps up more. More slides down.",
@@ -74,8 +74,8 @@
           "The child fills the bucket with snow and presses it down hard with both mittens. Then over it goes, and up it comes. There stands one white brick, and it stays.",
           "Brick after brick goes around the circle, with a gap left for the door. A younger child, if there is one, pats each brick; with none, the child does.",
           "One row. Two rows. Three rows. The shadows are long and blue now. The wall is as tall as the child sitting down, and above it there is only sky.",
-          "The child steps in through the gap and sits down in the middle. It is just the child's size. A grown-up brings warm drinks out along the path.",
-          "The child presses one more seat into the snow, a very small one, and sits the bear in it. There they sit in the snow house, with a warm cup and the sky on top. The little seat is just the bear's size."
+          "The child steps in through the gap and sits down in the middle. It is just the child's size. The wall keeps the wind out. Everybody else here sits down inside too.",
+          "The child presses one more seat into the snow, a very small one, and sits the bear in it. There they sit in the snow house, with the sky on top. The little seat is just the bear's size."
         ],
         "samples": [
           {
@@ -88,7 +88,7 @@
           },
           {
             "page": 20,
-            "text": "{child} pressed one more seat into the snow, a very small one, and sat the bear in it. And there they were in the snow house, with a warm cup and the sky on top. The little seat was just the bear's size."
+            "text": "{child} pressed one more seat into the snow, a very small one, and sat the bear in it. And there they were in the snow house, with the sky on top. The little seat was just the bear's size."
           }
         ],
         "notes": [

@@ -1,9 +1,9 @@
 {
   "story": "wishing-garden",
   "kind": "live",
-  "hash": "7db55adbaab40dca13cda520f7ff662c5809bd8926f08358c238d35c9903f551",
+  "hash": "a1feec57ee63d5a8bcd2838917f9ebc39cd852573040a8a66cdbe04ce33af4f2",
   "result": "parked",
-  "commit": "6ef3711ad6d7",
+  "commit": "c502a7ae407a",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {

@@ -574,8 +574,8 @@ export function fillPlanNames(text: string, ctx: StoryContext): string {
  * The chosen story's hard pages with their yes or no questions, names filled in (page 0 is the cover). None for
  * a book whose pages hold other moments than the story's own (pageByPage).
  */
-export function hardPagesOf(ctx: StoryContext): Array<{ page: number; ask: string[] }> {
-  return (pageByPage(ctx)?.hardPages ?? []).map((h) => ({ page: h.page, ask: h.ask.map((q) => fillPlanNames(q, ctx)) }));
+export function hardPagesOf(ctx: StoryContext): Array<{ page: number; ask: string[]; show?: string }> {
+  return (pageByPage(ctx)?.hardPages ?? []).map((h) => ({ page: h.page, ask: h.ask.map((q) => fillPlanNames(q, ctx)), ...(h.show ? { show: fillPlanNames(h.show, ctx) } : {}) }));
 }
 
 /** The places that ship with the story, for whoever plans the pictures of these pages (all when left out), or "". */
@@ -594,7 +594,7 @@ function fixedPlacesRule(ctx: StoryContext, pages?: number[]): string {
 function hardPagesRule(ctx: StoryContext, pages?: number[]): string {
   const hard = hardPagesOf(ctx).filter((h) => !pages || pages.includes(h.page));
   if (!hard.length) return "";
-  return `THE HARD PICTURES. After painting, someone who sees only the picture answers these questions, and every answer must be a clear yes. Choose each scene's action, framing and mustShow so that the answer can be seen without the words, with nothing that decides it hidden or outside the picture, and plan nothing that makes an answer "no":\n${hard.map((h) => `${h.page === 0 ? "The cover" : `Page ${h.page}`}: ${h.ask.join(" ")}`).join("\n")}`;
+  return `THE HARD PICTURES. After painting, someone who sees only the picture answers these questions, and every answer must be a clear yes. Choose each scene's action, framing and mustShow so that the answer can be seen without the words, with nothing that decides it hidden or outside the picture, and plan nothing that makes an answer "no":\n${hard.map((h) => `${h.page === 0 ? "The cover" : `Page ${h.page}`}: ${h.ask.join(" ")}${h.show ? ` Plan it this way: ${h.show}` : ""}`).join("\n")}`;
 }
 
 /**

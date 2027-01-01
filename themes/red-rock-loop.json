@@ -165,7 +165,8 @@
             "Does one round rock fill most of the narrow trail?",
             "Is there one narrow strip of smooth dirt beside the rock, on the side nearer the twisty tree?",
             "Is the child on the near side of the rock, with the twisty tree beyond it?"
-          ]
+          ],
+          "show": "The rock is taller than {child} and its foot reaches most of the way across the trail. {child}'s bike stands at the left of the rock and points to the right, toward the strip and the tree."
         },
         {
           "page": 16,

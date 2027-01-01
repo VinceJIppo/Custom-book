@@ -40,7 +40,7 @@ export function storyTexts(c: ThemeConfig): PlacedText[] {
       ...(plan
         ? [...listed(`starters.${i}.plan.pages`, plan.pages), ...plan.samples.map((s, n) => ({ at: `starters.${i}.plan.samples.${n}.text`, text: s.text })), ...listed(`starters.${i}.plan.notes`, plan.notes), ...(plan.mustSay ?? []).flatMap((m, n) => listed(`starters.${i}.plan.mustSay.${n}.any`, m.any))]
         : []),
-      ...(hardPages ?? []).flatMap((h, n) => listed(`starters.${i}.hardPages.${n}.ask`, h.ask)),
+      ...(hardPages ?? []).flatMap((h, n) => [...listed(`starters.${i}.hardPages.${n}.ask`, h.ask), { at: `starters.${i}.hardPages.${n}.show`, text: h.show ?? "" }]),
     ]),
     ...(c.fixedPictures ?? []).flatMap(({ name, look }, i) => Object.entries({ name, look }).map(([box, text]) => ({ at: `fixedPictures.${i}.${box}`, text }))),
     ...Object.entries(c.familyParts ?? {}).map(([who, text]) => ({ at: `familyParts.${who}`, text: text ?? "" })),
