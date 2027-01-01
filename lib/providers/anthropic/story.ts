@@ -80,6 +80,8 @@ import {
   LAST_MEND_SYSTEM_PROMPT,
   lastMendPrompt,
   lastReadPrompt,
+  seamPrompt,
+  seamSystemPrompt,
   whatReadSystemPrompt,
   whoReadSystemPrompt,
   planRepairPrompt,
@@ -224,6 +226,7 @@ type Patch = z.infer<typeof PatchSchema>;
 const WireWords = z.object({ words: z.array(z.object({ page: z.number().int(), sentence: z.string(), word: z.string(), means: z.string(), clear: z.boolean() })) });
 const WireSentences = z.object({ sentences: z.array(z.object({ page: z.number().int(), sentence: z.string(), kind: z.enum(["fine", "explains", "stumbles", "untrue", "stray"]), why: z.string() })) });
 const WireMends = z.object({ mends: z.array(z.object({ page: z.number().int(), sentence: z.string(), better: z.string(), cut: z.boolean() })) });
+const WireSeams = z.object({ sentences: z.array(z.object({ page: z.number().int(), sentence: z.string(), says: z.string(), fits: z.boolean(), better: z.string(), cut: z.boolean() })) });
 const WireEditor = z.object({
   verdict: z.enum(["pass", "revise"]),
   overall: z.string(),
@@ -915,13 +918,24 @@ export class AnthropicStoryProvider implements StoryProvider {
           return m && (m.cut || m.better.trim()) ? [{ page: s.page, sentence: s.sentence, problem: s.question, better: m.cut ? "" : cleanStoryText(m.better) }] : [];
         });
         const { pages, done } = mendSentences(manuscript.pages, mends, (before, after) => faults(after) > faults(before), approvedLines(ctx));
+        const before = manuscript.pages;
         manuscript = tidy({ ...manuscript, pages });
+        // The mended pages are heard once more as whole pages, and only their own sentences are put right.
+        const changed = manuscript.pages.filter((p) => p.text !== before.find((b) => b.pageNumber === p.pageNumber)?.text).map((p) => p.pageNumber);
+        const heard = changed.length ? await ask("last look", seamSystemPrompt(ctx.options.readingLevel), seamPrompt(before, manuscript.pages, changed), WireSeams, this.lightEffort) : null;
+        const seams = mendSentences(
+          manuscript.pages,
+          (heard?.sentences ?? []).filter((s) => !s.fits && changed.includes(s.page) && (s.cut || s.better.trim())).map((s) => ({ page: s.page, sentence: s.sentence, problem: `It no longer fits its page: ${s.says}`, better: s.cut ? "" : cleanStoryText(s.better) })),
+          (b, after) => faults(after) > faults(b),
+          approvedLines(ctx),
+        );
+        manuscript = tidy({ ...manuscript, pages: seams.pages });
         // Kept with the editor's notes, for finding causes.
         editorNotes.push({
           round: "last",
           verdict: "revise",
           overall: `The last read stopped at ${stops.length}, and ${done.length} were mended.`,
-          issues: stops.map((s) => ({ page: s.page, problem: `${s.question} "${s.sentence}"`.slice(0, 400), fix: (done.find((d) => d.page === s.page && d.sentence === s.sentence)?.better ?? "Left as it was.").slice(0, 400) || "Left out.", severity: "minor" as const })),
+          issues: stops.map((s) => ({ page: s.page, problem: `${s.question} "${s.sentence}"`.slice(0, 400), fix: (done.find((d) => d.page === s.page && d.sentence === s.sentence)?.better ?? "Left as it was.").slice(0, 400) || "Left out.", severity: "minor" as const })).concat(seams.done.map((d) => ({ page: d.page, problem: `${d.problem} "${d.sentence}"`.slice(0, 400), fix: d.better.slice(0, 400) || "Left out.", severity: "minor" as const }))),
         });
       }
       await save("read");

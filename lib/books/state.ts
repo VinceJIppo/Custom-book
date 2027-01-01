@@ -90,10 +90,18 @@ export function refersTo(text: string, subject: string, all: string[] = []): boo
   const name = subject.trim();
   if (!ARTICLE.test(name)) return mentions(text, name, all);
   const bare = name.replace(ARTICLE, "").toLowerCase();
-  const head = bare.split(/\s+/).pop() ?? bare;
+  // "the snails on the wall" are snails: naming the wall does not name them.
+  const coreOf = (x: string) => x.trim().replace(ARTICLE, "").toLowerCase().split(/\s+(?:on|in|of|at|by|under|beside|behind|with|from|between)\s+/)[0].split(/\s+/);
+  const core = coreOf(name);
+  const head = core[core.length - 1] ?? bare;
   const hay = text.toLowerCase();
   const word = (w: string) => new RegExp(`(^|[^\\p{L}])${escapeRe(w)}(s|es)?($|[^\\p{L}])`, "u").test(hay);
-  return word(bare) || (head.length >= 3 && word(head));
+  if (word(bare)) return true;
+  if (head.length < 3 || !word(head)) return false;
+  // Two things that share their last word ("the windowsill row", "the treasure row") need one more word of their own.
+  const twins = all.filter((x) => ARTICLE.test(x.trim()) && x.trim().toLowerCase() !== name.toLowerCase()).map(coreOf).filter((x) => x[x.length - 1] === head);
+  const own = core.slice(0, -1).filter((w) => w.length >= 3 && !twins.some((x) => x.includes(w)));
+  return !twins.length || !own.length || own.some(word);
 }
 
 /** True when two names are the same character or thing ("Dad" and "Dad", "the round rock" and "round rock"). */

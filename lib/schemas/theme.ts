@@ -92,7 +92,8 @@ export type HardPage = z.infer<typeof HardPageSchema>;
  * A picture that ships with the story, in public/story-pictures: a place with nobody in it, or a character the
  * story made up. Every book copies it instead of painting its own from words (lib/books/fixedPictures.ts).
  * look: the place from left to right, or the character, in the words the painter gets beside it. pages: for a
- * place, the pages that happen in it (0 is the cover); for a character, left out.
+ * place, the pages that happen in it (0 is the cover); for a character, left out. spots: where people stand in a
+ * place they move through, left to right, like the planner's own places.
  */
 export const FixedPictureSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/).min(2).max(40),
@@ -102,6 +103,7 @@ export const FixedPictureSchema = z.object({
   look: z.string().min(10).max(900),
   indoor: z.boolean().optional(),
   pages: z.array(z.number().int().min(0).max(24)).max(25).optional(),
+  spots: z.array(z.object({ id: z.string().regex(/^[a-z0-9-]+$/).min(2).max(40), at: z.string().min(3).max(120) })).max(6).optional(),
 });
 export type FixedPicture = z.infer<typeof FixedPictureSchema>;
 

@@ -1,47 +1,22 @@
 {
- "number": 16,
+ "number": 17,
  "jobs": [
   {
-   "id": "breezy-autumn-street-5",
+   "id": "sunny-classroom-2",
    "script": "story-e2e",
-   "max": 0.3,
+   "max": 0.35,
    "args": [
     "--story",
-    "breezy-autumn-street",
+    "sunny-classroom",
     "--words",
-    "workshop/story-reliability/kept/breezy-autumn-street-4.json",
+    "workshop/story-reliability/kept/sunny-classroom-1.json",
     "--read-again",
     "--until",
     "words"
    ]
   },
   {
-   "id": "where-is-big-cup-5",
-   "script": "story-e2e",
-   "max": 0.3,
-   "args": [
-    "--story",
-    "where-is-big-cup",
-    "--words",
-    "workshop/story-reliability/kept/where-is-big-cup-4.json",
-    "--read-again",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "cottage-hens-3",
-   "script": "story-e2e",
-   "max": 1.1,
-   "args": [
-    "--story",
-    "cottage-hens",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "low-tide-shore-1",
+   "id": "low-tide-shore-2",
    "script": "story-e2e",
    "max": 1.1,
    "args": [
@@ -52,25 +27,49 @@
    ]
   },
   {
-   "id": "wishing-garden-1",
+   "id": "first-big-snow-1",
    "script": "story-e2e",
    "max": 1.1,
    "args": [
     "--story",
-    "wishing-garden",
+    "first-big-snow",
     "--until",
     "words"
    ]
   },
   {
-   "id": "sunny-classroom-1",
+   "id": "frosty-winter-evening-1",
    "script": "story-e2e",
    "max": 1.1,
    "args": [
     "--story",
-    "sunny-classroom",
+    "frosty-winter-evening",
     "--until",
     "words"
+   ]
+  },
+  {
+   "id": "welcome-little-one-1",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "welcome-little-one",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "wishing-garden-plans",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "wishing-garden",
+    "--words",
+    "workshop/story-reliability/kept/wishing-garden-1.json",
+    "--until",
+    "plans"
    ]
   }
  ]

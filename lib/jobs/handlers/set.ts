@@ -239,7 +239,7 @@ async function stillToDraw(book: Book, set: SetSheet, have: References): Promise
     ...wanted.places.map((place) => ({
       id: `place:${place.id}`,
       file: "plate",
-      draw: async () => drawPlace(book, ctx, set, place, pages.find((p) => p.scene.place === place.id)?.page ?? 1, await shown((s) => s.place === place.id)),
+      draw: async () => drawPlace(book, ctx, set, place, pages.filter((p) => p.scene.place === place.id).map((p) => p.page), await shown((s) => s.place === place.id)),
       add: (refs: References, key: string, usd: number) => void refs.places.push({ id: place.id, key, usd }),
     })),
     ...wanted.outfits.map((o) => ({
@@ -290,11 +290,13 @@ async function approvedDrawings(book: Book, ctx: Ctx) {
  * One place with nobody in it. It is checked like a page and always redrawn once if the check fails, and
  * kept small, as it is only ever copied from.
  */
-async function drawPlace(book: Book, ctx: Ctx, set: SetSheet, place: SetPlace, firstPage: number, painted: ImageData | null): Promise<Drawing> {
-  const props = set.props.filter((p) => p.place === place.id);
+async function drawPlace(book: Book, ctx: Ctx, set: SetSheet, place: SetPlace, pagesHere: number[], painted: ImageData | null): Promise<Drawing> {
+  // Every page here copies this picture, so only what is there on most of them is in it: footprints from page 16 were on page 9 too.
+  const mostly = (p: { fromPage: number; untilPage: number }) => !pagesHere.length || pagesHere.filter((n) => n >= p.fromPage && (!p.untilPage || n <= p.untilPage)).length * 2 >= pagesHere.length;
+  const props = set.props.filter((p) => p.place === place.id && mostly(p));
   // A place people move through is drawn side-on with its spots open, in the light of its first page.
   const spots = (place.spots ?? []).map((sp) => sp.at);
-  const sky = set.states.length ? skyOn(set, firstPage) : "";
+  const sky = set.states.length ? skyOn(set, pagesHere[0] ?? 1) : "";
   // The land is home's: a room has none, and neither has a faraway place on a journey (lib/books/set.ts sceneSet).
   const world = place.indoor || (ctx.theme.journey && !!set.platePlace && place.id !== set.platePlace) ? "" : set.world;
   const r = await renderArt({

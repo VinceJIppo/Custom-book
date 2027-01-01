@@ -63,13 +63,21 @@ const better = (page: number, text = "The big bell rang once.", sentence = "The 
 
 describe("the last read of a book", () => {
   it("mends the sentences a reader stopped at, and keeps what it did", async () => {
-    const w = writer([words, blind, pass, { words: [small(4), small(8), small(7, true)] }, { sentences: [stop(4), stop(6), stop(9, "Nobody wrote this."), { ...stop(2), kind: "fine" }] }, { mends: [better(4), better(6, ""), better(7), { ...better(8, ""), cut: true }] }]);
+    const w = writer([words, blind, pass, { words: [small(4), small(8), small(7, true)] }, { sentences: [stop(4), stop(6), stop(9, "Nobody wrote this."), { ...stop(2), kind: "fine" }] }, { mends: [better(4), better(6, ""), better(7), { ...better(8, ""), cut: true }] }, { sentences: [{ page: 4, sentence: "Draft page 4.", says: "the page", fits: true, better: "Never.", cut: false }, { page: 5, sentence: "Draft page 5.", says: "", fits: false, better: "Not a mended page.", cut: false }] }]);
     const r = await w.provider.writeManuscript(outline, ctx, { save: w.save });
-    expect(w.systems).toHaveLength(6);
+    expect(w.systems).toHaveLength(7);
     // Only what a reader stopped at is ever touched, and an empty answer cuts nothing. Page 8 would be left with one sentence.
     expect(r.value.pages.flatMap((p, i) => (p.text === words.pages[i].text ? [] : [p]))).toEqual([{ pageNumber: 4, text: "The big bell rang once. Draft page 4." }]);
     expect(r.value.editorNotes.at(-1)).toMatchObject({ round: "last", issues: [{ page: 4, fix: "The big bell rang once." }, { page: 6, fix: "Left as it was." }, { page: 8, fix: "Left as it was." }] });
     expect(w.saved.at(-1)?.stage).toBe("read");
+  });
+
+  it("hears a mended page once more, and puts right what the mend left beside it", async () => {
+    const w = writer([words, blind, pass, { words: [] }, { sentences: [stop(4)] }, { mends: [better(4)] }, { sentences: [{ page: 4, sentence: "Draft page 4.", says: "the same again", fits: false, better: "It rang on page 4.", cut: false }] }]);
+    const r = await w.provider.writeManuscript(outline, ctx);
+    expect(r.value.pages[3].text).toBe("The big bell rang once. It rang on page 4.");
+    expect(w.asked[6]).toContain(["Page 4 as it was: The bell rang once. Draft page 4.", "Page 4 now: The big bell rang once."].join("\n"));
+    expect(r.value.editorNotes.at(-1)!.issues).toHaveLength(2);
   });
 
   it("never shows the reader the plan, and asks for nothing more when nobody stopped", async () => {

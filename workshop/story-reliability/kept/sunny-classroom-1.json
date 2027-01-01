@@ -1,0 +1,814 @@
+{
+ "story": "little-plant-big-school",
+ "title": "Minh and the Little Plant",
+ "people": {
+  "star": {
+   "kind": "child",
+   "name": "Minh",
+   "age": 5,
+   "pronouns": "he",
+   "look": "a five-year-old boy with light tan skin, dark brown eyes and short straight black hair, wearing a red hooded sweatshirt, navy trousers and white sneakers"
+  },
+  "family": [
+   {
+    "kind": "grownup",
+    "name": "Lan",
+    "nickname": "Mom",
+    "relationship": "Mom",
+    "pronouns": "she",
+    "look": "a grown-up woman with light tan skin, dark brown eyes and a chin-length black bob, wearing a peach blouse, gray trousers and white flat shoes",
+    "about": "Minh's mom. She always comes back when she says she will."
+   }
+  ],
+  "dedication": "For Minh who found the place that fits"
+ },
+ "opening": null,
+ "outline": {
+  "title": "Minh and the Little Plant",
+  "premise": "On his first morning at big school, Minh can't find a place to fit until he sees a thirsty plant and gives it a slow drink, just as he does at home.",
+  "worldRule": "A very dry plant can only drink a little at a time, so the water must be poured slowly, a bit at a time, until the soil turns dark, and then the leaves lift slowly over the day. Mom must say goodbye at the classroom door because that is the school's rule, and the teacher is busy greeting each family, so Minh can't ask either of them for a place to fit.",
+  "problem": "On the first morning at big school the room is busy and everyone is new, so nobody stops to ask Minh to play and the blocks are all used up. Minh has no place to fit.",
+  "goal": "Minh wants to find a place in the busy room where he belongs.",
+  "attempts": [
+   {
+    "attempt": "Minh waits by the coat pegs for somebody to ask him, 'Do you want to play?'",
+    "whyItFails": "Everyone is new and busy running past, and Nico at the next peg is too shy to speak, so nobody asks."
+   },
+   {
+    "attempt": "Minh goes to the block corner and asks two children if he can build too.",
+    "whyItFails": "They say yes, but every block is already in their tower, and even the block box is in it, so there is nothing left for Minh to build with."
+   }
+  ],
+  "turningPoint": "At the quiet windows Minh sees a plant with leaves hanging down like wet socks. He touches the soil, finds it dry as a cracker, and remembers what he does every morning at home.",
+  "resolution": "Minh asks the teacher if he can give the plant a drink, and she says yes. He fills a paper cup at the little sink and pours slowly, a bit at a time. Nico joins him with a second cup, they take turns and tell each other their names, and the plant slowly stands up over the day. By home time Minh has a friend and something to tell Mom.",
+  "kidSummary": [
+   "Minh loves giving the little plant at home a slow drink every morning.",
+   "But on his first day at big school the room is busy and everyone is new, so Minh wants a place to fit.",
+   "Minh waits by the coat pegs for someone to ask him to play, but nobody asks because everyone is busy and Nico is too shy to speak.",
+   "Minh tries the block corner, but every block is already in the tower.",
+   "Then Minh sees a thirsty plant drooping on the windowsill, so he asks the teacher and gives it a slow drink, just like at home.",
+   "Nico comes to help, so they water it together and become friends.",
+   "By home time the plant stands up, and Minh has a lot to tell Mom."
+  ],
+  "lessonShown": "Minh trusts what he already knows how to do. He chooses to ask the teacher if he can water the plant, and that choice leads him to Nico and a place where he fits.",
+  "setups": [
+   {
+    "item": "Minh gives the home plant a slow drink, a bit at a time, until the soil is dark",
+    "setUpOnPage": 1,
+    "paysOffOnPage": 15
+   },
+   {
+    "item": "Leaves hanging down like wet socks, and the plant standing up again after a slow drink",
+    "setUpOnPage": 2,
+    "paysOffOnPage": 12
+   },
+   {
+    "item": "'Back at home time' promise",
+    "setUpOnPage": 4,
+    "paysOffOnPage": 19
+   },
+   {
+    "item": "The teacher greets each family and is warm and busy",
+    "setUpOnPage": 6,
+    "paysOffOnPage": 14
+   },
+   {
+    "item": "Nico waiting shyly at the next peg, with red sneakers",
+    "setUpOnPage": 7,
+    "paysOffOnPage": 15
+   },
+   {
+    "item": "The little sink and paper cups by the big windows",
+    "setUpOnPage": 11,
+    "paysOffOnPage": 14
+   },
+   {
+    "item": "Minh looks for the block box and finds it is in the tower",
+    "setUpOnPage": 10,
+    "paysOffOnPage": 11
+   }
+  ],
+  "continuity": [
+   {
+    "fact": "The home plant is small and sits on the kitchen windowsill, green and healthy except for the drooping on page 2.",
+    "fromPage": 1,
+    "toPage": 4
+   },
+   {
+    "fact": "Minh wears a red hooded sweatshirt, navy trousers and white sneakers, has no glasses, and carries a small gray backpack.",
+    "fromPage": 1,
+    "toPage": 20
+   },
+   {
+    "fact": "The school plant sits in a pot on the sunny windowsill, with leaves drooping until page 17, a few leaves up on page 17, and standing up by page 18.",
+    "fromPage": 12,
+    "toPage": 18
+   },
+   {
+    "fact": "Nico wears a mustard yellow cardigan with a ladybug badge over a blue striped T-shirt, green shorts and red sneakers.",
+    "fromPage": 7,
+    "toPage": 19
+   },
+   {
+    "fact": "Mom wears a peach blouse, gray trousers and white flat shoes, and has a chin-length black bob and no glasses.",
+    "fromPage": 4,
+    "toPage": 19
+   },
+   {
+    "fact": "The classroom has a row of coat pegs with pictures, a block corner, a reading rug, low tables, big sunny windows and a small sink with paper cups. No readable words appear anywhere.",
+    "fromPage": 6,
+    "toPage": 19
+   },
+   {
+    "fact": "The light is bright morning sun on pages 5 to 16, then mid-day, then warm late afternoon gold by pages 18 and 19.",
+    "fromPage": 5,
+    "toPage": 19
+   }
+  ],
+  "characters": [
+   {
+    "name": "Minh",
+    "species": "a five-year-old human boy",
+    "look": "Light tan skin, dark brown eyes, short straight black hair, red hooded sweatshirt, navy trousers, white sneakers, small gray backpack, no glasses."
+   },
+   {
+    "name": "Mom",
+    "species": "a human grown-up woman",
+    "look": "Light tan skin, dark brown eyes, chin-length black bob, peach blouse, gray trousers, white flat shoes, no glasses. Taller than Minh."
+   },
+   {
+    "name": "Nico",
+    "species": "a human boy about Minh's size",
+    "look": "Short wavy black hair, mustard yellow cardigan with a ladybug badge over a blue striped T-shirt, green shorts, red sneakers, no glasses."
+   },
+   {
+    "name": "the teacher",
+    "species": "a human grown-up woman",
+    "look": "Warm round face, light brown skin, short curly brown hair, a soft green cardigan over a white top, no glasses. Taller than Minh."
+   },
+   {
+    "name": "the two block children",
+    "species": "two human children about Minh's size",
+    "look": "One girl with a black ponytail and a purple shirt, one boy with short brown hair and an orange shirt. Both are busy and friendly."
+   }
+  ],
+  "endingEcho": "The last page returns to the opening kitchen windowsill, where Minh gives the little plant at home a slow drink, a bit at a time, until the soil is dark. Then he puts on his shoes, because there is another plant to water at big school and Nico has the other cup.",
+  "pages": [
+   {
+    "pageNumber": 1,
+    "beat": "Minh's morning drink",
+    "summary": "Every morning in the kitchen, Minh gives the little plant on the windowsill a drink. Not all at once. He pours slowly, a bit at a time, until the soil is dark.",
+    "causeFromPrevious": "",
+    "characters": [
+     "Minh"
+    ],
+    "visualState": "A sunny kitchen in the morning. Minh, in his red hooded sweatshirt, stands on a small stool at the windowsill holding a little cup. A small green plant in a pot sits in front of him and the soil is darkening."
+   },
+   {
+    "pageNumber": 2,
+    "beat": "The wet-sock plant",
+    "summary": "Once the little plant missed its drinks, and its leaves hung down like wet socks. Minh gave it a slow drink, and by suppertime it was standing up again.",
+    "causeFromPrevious": "Minh knows how to care for the plant because it once went thirsty and he helped it.",
+    "characters": [
+     "Minh"
+    ],
+    "visualState": "The same kitchen. The home plant with its leaves hanging down, and a smaller second picture of the plant standing up in soft evening light. Minh is looking at it."
+   },
+   {
+    "pageNumber": 3,
+    "beat": "The night before",
+    "summary": "Tomorrow is the first day at big school. Minh puts his two shoes and his bag by the door and goes to bed. Then he gets up again to check, and they are still there.",
+    "causeFromPrevious": "Minh is thinking about tomorrow, so he gets ready and checks.",
+    "characters": [
+     "Minh"
+    ],
+    "visualState": "Evening hallway with a lamp glow. Minh in pajamas peeks out of his bedroom door. White sneakers and a small gray backpack sit side by side by the front door."
+   },
+   {
+    "pageNumber": 4,
+    "beat": "Off to big school",
+    "summary": "In the morning the plant has its drink. 'Back at home time,' Minh tells it, and he walks to big school with Mom.",
+    "causeFromPrevious": "It is now the first day, so Minh keeps his morning drink habit before leaving.",
+    "characters": [
+     "Minh",
+     "Mom"
+    ],
+    "visualState": "Morning. Minh, in his red sweatshirt, gives the home plant a quick drink while Mom waits with her hand out. Then they walk along a sunny street, Minh wearing the gray backpack."
+   },
+   {
+    "pageNumber": 5,
+    "beat": "Goodbye at the door",
+    "summary": "At the classroom door it is time to say goodbye, because that is the school's rule. 'Back at home time,' says Mom. Minh waves until there is only a hand left to wave at.",
+    "causeFromPrevious": "They have arrived at school, where grown-ups must say goodbye at the door.",
+    "characters": [
+     "Minh",
+     "Mom"
+    ],
+    "visualState": "The open classroom door. Mom stands outside and smiles calmly. Minh stands just inside the doorway. Mom's hand waves around the doorframe and the rest of her is out of sight."
+   },
+   {
+    "pageNumber": 6,
+    "beat": "A big bright room",
+    "summary": "Inside, the room is big and bright and loud. The teacher says good morning to one family, and the next, and the next. Minh finds a coat peg with a picture on it and hangs up his bag. He takes a big breath. Somewhere in this room there must be a place for him.",
+    "causeFromPrevious": "Mom has gone, so Minh must go into the room on his own. The teacher is busy, so it is up to him.",
+    "characters": [
+     "Minh",
+     "the teacher"
+    ],
+    "visualState": "Busy, sunny classroom with families at the door, a row of coat pegs with little pictures, a block corner, a reading rug and low tables in the background. The teacher greets a family. Minh hangs the gray backpack on a peg, then stands up straight and breathes in."
+   },
+   {
+    "pageNumber": 7,
+    "beat": "Waiting by the pegs",
+    "summary": "Minh stands by the pegs and waits for somebody to ask, 'Do you want to play?' At the next peg a boy is waiting too. His name is Nico, but he doesn't say so yet.",
+    "causeFromPrevious": "Minh wants a place to fit, and the teacher is still busy with the families, so he waits by his peg to be asked.",
+    "characters": [
+     "Minh",
+     "Nico"
+    ],
+    "visualState": "Minh stands still beside his peg. Nico stands at the next peg in his mustard yellow cardigan with the ladybug badge. Both look out at the busy room."
+   },
+   {
+    "pageNumber": 8,
+    "beat": "Nobody asks",
+    "summary": "Some children run by one way. Some children run by the other way. Nobody asks. Nico looks at his shoes, and Minh looks at Nico's shoes. They are red.",
+    "causeFromPrevious": "Everyone is new and busy, so nobody stops, and Nico is too shy to speak.",
+    "characters": [
+     "Minh",
+     "Nico"
+    ],
+    "visualState": "Blurs of running children pass on both sides. Nico's head is down, looking at his red sneakers. Minh glances down at them too."
+   },
+   {
+    "pageNumber": 9,
+    "beat": "The block corner",
+    "summary": "So Minh goes over to the block corner. Two children are building a tower. 'Can I build too?' 'Yes!' they say. But every block is already in the tower.",
+    "causeFromPrevious": "Waiting did not work, so Minh chooses to try something else and asks to join.",
+    "characters": [
+     "Minh",
+     "the two block children"
+    ],
+    "visualState": "A tall, colorful block tower with a girl with a black ponytail and a boy in an orange shirt, friendly and busy beside it. Minh stands with empty hands and the floor around is bare."
+   },
+   {
+    "pageNumber": 10,
+    "beat": "The block box",
+    "summary": "Minh looks for the block box. There might be one more block in it. But there is no block box. It is in the tower too.",
+    "causeFromPrevious": "Minh still hopes to find a block, so he looks for the box.",
+    "characters": [
+     "Minh",
+     "the two block children"
+    ],
+    "visualState": "Minh looks around the floor and under a shelf. The wooden box is part of the tower, forming its base."
+   },
+   {
+    "pageNumber": 11,
+    "beat": "Across the room",
+    "summary": "The reading rug is full of legs. The tables are full of elbows. Minh walks all the way across the room to the big windows, where it is quiet. Beside them is a small sink with paper cups.",
+    "causeFromPrevious": "There is no room at the blocks, the rug or the tables, so Minh looks for somewhere calmer.",
+    "characters": [
+     "Minh"
+    ],
+    "visualState": "The crowded rug and tables on one side, and Minh walking away, small, across the room. The big sunny windows, a quiet corner, a little sink and a stack of paper cups."
+   },
+   {
+    "pageNumber": 12,
+    "beat": "The wet-sock plant",
+    "summary": "On the sunny windowsill stands a plant in a pot. Its leaves hang down like wet socks.",
+    "causeFromPrevious": "Minh has reached the quiet windows, where he sees something new.",
+    "characters": [
+     "Minh"
+    ],
+    "visualState": "Close view of a potted plant on the sunny sill with drooping leaves. Minh stands beside it, looking."
+   },
+   {
+    "pageNumber": 13,
+    "beat": "Dry as a cracker",
+    "summary": "Minh touches the soil with one finger. It is as dry as a cracker. Minh knows what to do.",
+    "causeFromPrevious": "The plant looks like his home plant once did, so Minh checks its soil.",
+    "characters": [
+     "Minh"
+    ],
+    "visualState": "Minh's finger pressing on pale, dry soil. The plant droops over the pot. A small, quiet smile on Minh's face."
+   },
+   {
+    "pageNumber": 14,
+    "beat": "Asking the teacher",
+    "summary": "'Can I give the plant a drink?' Minh asks the teacher. 'Oh, yes please,' she says. At the little sink, Minh fills a paper cup, not too full.",
+    "causeFromPrevious": "Minh knows the plant needs a drink, so he asks the teacher, who says yes.",
+    "characters": [
+     "Minh",
+     "the teacher"
+    ],
+    "visualState": "The teacher bends down with a warm smile as Minh looks up at her. Then Minh at the little sink holds a paper cup under the tap, filled a little way."
+   },
+   {
+    "pageNumber": 15,
+    "beat": "A second cup",
+    "summary": "Minh pours slowly, a bit at a time. The soil goes dark. Then somebody is standing there with another paper cup. It is Nico. 'Is it still thirsty?' he asks.",
+    "causeFromPrevious": "Minh is watering the plant the way he does at home, and Nico has noticed and come over.",
+    "characters": [
+     "Minh",
+     "Nico"
+    ],
+    "visualState": "Minh pours carefully from a paper cup into the dark, wet soil. Nico stands at his elbow holding a second paper cup, looking hopeful."
+   },
+   {
+    "pageNumber": 16,
+    "beat": "Names",
+    "summary": "'A bit,' says Minh. They take turns, a bit from one cup and a bit from the other. 'I'm Nico,' says Nico. Minh says his name too.",
+    "causeFromPrevious": "Nico asked a question about the plant, so the two boys share the job and begin to talk.",
+    "characters": [
+     "Minh",
+     "Nico"
+    ],
+    "visualState": "Two boys side by side at the windowsill, each holding a paper cup, taking turns pouring into the pot. Sun on their faces."
+   },
+   {
+    "pageNumber": 17,
+    "beat": "Leaf by leaf",
+    "summary": "After story time they run to look. One leaf is up. After lunch they look again. Three leaves are up. They go and tell the teacher, both at once.",
+    "causeFromPrevious": "The plant has had its drink, so over the day the boys check and see it lifting.",
+    "characters": [
+     "Minh",
+     "Nico",
+     "the teacher"
+    ],
+    "visualState": "The windowsill in brighter mid-day light, with the plant having a few leaves lifted. Two boys point excitedly, then both talk to the teacher at once while she listens, smiling."
+   },
+   {
+    "pageNumber": 18,
+    "beat": "Standing tall",
+    "summary": "By home time the plant is standing up. Nico and Minh stand up very straight beside it, to see who is tallest. The plant wins. It is on a windowsill.",
+    "causeFromPrevious": "The plant has kept lifting all day, and the boys have spent the day together beside it.",
+    "characters": [
+     "Minh",
+     "Nico"
+    ],
+    "visualState": "Warm late afternoon gold light. The plant upright in its pot on the high windowsill. Minh and Nico stand tall side by side, heads below the plant's top."
+   },
+   {
+    "pageNumber": 19,
+    "beat": "Home time",
+    "summary": "'See you tomorrow,' says Nico. At the classroom door, Mom's hand is waving, just as promised. Minh has a lot to tell, and starts with the leaves.",
+    "causeFromPrevious": "It is home time, and Mom said she would come back then.",
+    "characters": [
+     "Minh",
+     "Nico",
+     "Mom"
+    ],
+    "visualState": "The classroom door in golden light. Nico waves goodbye with one hand. Mom crouches at the doorway with her hand raised in a wave, and Minh runs toward her, backpack on, talking."
+   },
+   {
+    "pageNumber": 20,
+    "beat": "Another plant to water",
+    "summary": "The next morning, Minh gives the little plant at home its drink, slowly, a bit at a time, until the soil is dark. Then on go his shoes. There is another plant to water at big school, and Nico has the other cup.",
+    "causeFromPrevious": "Minh's first day went well, so the next morning he follows his same habit and looks forward to school.",
+    "characters": [
+     "Minh"
+    ],
+    "visualState": "The sunny kitchen like page 1. Minh on the stool pours a slow drink into the home plant and the soil is dark. His white sneakers and gray backpack wait by the door."
+   }
+  ],
+  "setup": {
+   "homeWorld": "A sunny kitchen at home where Minh, who is five, starts each morning by giving the little plant on the windowsill a slow drink. Mom is nearby and walks him out the door when it is time to go.",
+   "heroWant": "Minh loves looking after the little plant, and on this first day at big school he wants a place in the busy room where he belongs.",
+   "innerNeed": "Self-belief: to trust that what he already knows how to do, like giving a thirsty plant a slow drink, is enough to help him find his place.",
+   "incitingIncident": "One day it is the first morning at big school. Mom must say goodbye at the classroom door because that is the school's rule, so Minh walks into a big, loud room where everyone is new and the teacher is busy greeting families.",
+   "whyItMatters": "Minh is on his own in a room full of strangers with nobody to ask for a place to fit. The home he knows, with his plant and his morning habit, is far away until Mom comes back at home time.",
+   "whyTheHero": "Minh is the one who has to find his place. Mom has to wait outside the door, and the teacher is busy saying good morning to every family, so he can't ask either of them. Nobody else is going to do it for him.",
+   "decision": "Minh hangs up his bag, takes a big breath, and decides that somewhere in this room there must be a place for him.",
+   "journeyStartsOnPage": 7,
+   "plants": [
+    "Minh gives the home plant a slow drink, a bit at a time, until the soil is dark (page 1, pays off on page 15 when he waters the school plant the same way).",
+    "The home plant once drooped with leaves like wet socks and stood up again after a slow drink (page 2, pays off on pages 12 to 18 when Minh sees the school plant and knows what to do).",
+    "Minh tells the home plant 'Back at home time' and Mom says the same at the door (pages 4 and 5, pays off on page 19 when her waving hand is there just as promised)."
+   ],
+   "openingPages": [
+    {
+     "pageNumber": 1,
+     "beat": "Minh's morning drink",
+     "summary": "Every morning in the kitchen, Minh gives the little plant on the windowsill a drink. Not all at once. He pours slowly, a bit at a time, until the soil is dark.",
+     "causeFromPrevious": "",
+     "characters": [
+      "Minh"
+     ],
+     "visualState": "A sunny kitchen in the morning. Minh, in his red hooded sweatshirt, stands on a small stool at the windowsill holding a little cup. A small green plant in a pot sits in front of him and the soil is darkening."
+    },
+    {
+     "pageNumber": 2,
+     "beat": "The wet-sock plant",
+     "summary": "Once the little plant missed its drinks, and its leaves hung down like wet socks. Minh gave it a slow drink, and by suppertime it was standing up again.",
+     "causeFromPrevious": "Minh knows how to care for the plant because it once went thirsty and he helped it.",
+     "characters": [
+      "Minh"
+     ],
+     "visualState": "The same kitchen. The home plant with its leaves hanging down, and a smaller second picture of the plant standing up in soft evening light. Minh is looking at it."
+    },
+    {
+     "pageNumber": 3,
+     "beat": "The night before",
+     "summary": "Tomorrow is the first day at big school. Minh puts his two shoes and his bag by the door and goes to bed. Then he gets up again to check, and they are still there.",
+     "causeFromPrevious": "Minh is thinking about tomorrow, so he gets ready and checks.",
+     "characters": [
+      "Minh"
+     ],
+     "visualState": "Evening hallway with a lamp glow. Minh in pajamas peeks out of his bedroom door. White sneakers and a small gray backpack sit side by side by the front door."
+    },
+    {
+     "pageNumber": 4,
+     "beat": "Off to big school",
+     "summary": "In the morning the plant has its drink. 'Back at home time,' Minh tells it, and he walks to big school with Mom.",
+     "causeFromPrevious": "It is now the first day, so Minh keeps his morning drink habit before leaving.",
+     "characters": [
+      "Minh",
+      "Mom"
+     ],
+     "visualState": "Morning. Minh, in his red sweatshirt, gives the home plant a quick drink while Mom waits with her hand out. Then they walk along a sunny street, Minh wearing the gray backpack."
+    },
+    {
+     "pageNumber": 5,
+     "beat": "Goodbye at the door",
+     "summary": "At the classroom door it is time to say goodbye, because that is the school's rule. 'Back at home time,' says Mom. Minh waves until there is only a hand left to wave at.",
+     "causeFromPrevious": "They have arrived at school, where grown-ups must say goodbye at the door.",
+     "characters": [
+      "Minh",
+      "Mom"
+     ],
+     "visualState": "The open classroom door. Mom stands outside and smiles calmly. Minh stands just inside the doorway. Mom's hand waves around the doorframe and the rest of her is out of sight."
+    },
+    {
+     "pageNumber": 6,
+     "beat": "A big bright room",
+     "summary": "Inside, the room is big and bright and loud. The teacher says good morning to one family, and the next, and the next. Minh finds a coat peg with a picture on it and hangs up his bag. He takes a big breath. Somewhere in this room there must be a place for him.",
+     "causeFromPrevious": "Mom has gone, so Minh must go into the room on his own. The teacher is busy, so it is up to him.",
+     "characters": [
+      "Minh",
+      "the teacher"
+     ],
+     "visualState": "Busy, sunny classroom with families at the door, a row of coat pegs with little pictures, a block corner, a reading rug and low tables in the background. The teacher greets a family. Minh hangs the gray backpack on a peg, then stands up straight and breathes in."
+    }
+   ],
+   "pages": [
+    {
+     "pageNumber": 1,
+     "beat": "Minh's morning drink",
+     "summary": "Every morning in the kitchen, Minh gives the little plant on the windowsill a drink. Not all at once. He pours slowly, a bit at a time, until the soil is dark.",
+     "causeFromPrevious": "",
+     "characters": [
+      "Minh"
+     ],
+     "visualState": "A sunny kitchen in the morning. Minh, in his red hooded sweatshirt, stands on a small stool at the windowsill holding a little cup. A small green plant in a pot sits in front of him and the soil is darkening."
+    },
+    {
+     "pageNumber": 2,
+     "beat": "The wet-sock plant",
+     "summary": "Once the little plant missed its drinks, and its leaves hung down like wet socks. Minh gave it a slow drink, and by suppertime it was standing up again.",
+     "causeFromPrevious": "Minh knows how to care for the plant because it once went thirsty and he helped it.",
+     "characters": [
+      "Minh"
+     ],
+     "visualState": "The same kitchen. The home plant with its leaves hanging down, and a smaller second picture of the plant standing up in soft evening light. Minh is looking at it."
+    },
+    {
+     "pageNumber": 3,
+     "beat": "The night before",
+     "summary": "Tomorrow is the first day at big school. Minh puts his two shoes and his bag by the door and goes to bed. Then he gets up again to check, and they are still there.",
+     "causeFromPrevious": "Minh is thinking about tomorrow, so he gets ready and checks.",
+     "characters": [
+      "Minh"
+     ],
+     "visualState": "Evening hallway with a lamp glow. Minh in pajamas peeks out of his bedroom door. White sneakers and a small gray backpack sit side by side by the front door."
+    },
+    {
+     "pageNumber": 4,
+     "beat": "Off to big school",
+     "summary": "In the morning the plant has its drink. 'Back at home time,' Minh tells it, and he walks to big school with Mom.",
+     "causeFromPrevious": "It is now the first day, so Minh keeps his morning drink habit before leaving.",
+     "characters": [
+      "Minh",
+      "Mom"
+     ],
+     "visualState": "Morning. Minh, in his red sweatshirt, gives the home plant a quick drink while Mom waits with her hand out. Then they walk along a sunny street, Minh wearing the gray backpack."
+    },
+    {
+     "pageNumber": 5,
+     "beat": "Goodbye at the door",
+     "summary": "At the classroom door it is time to say goodbye, because that is the school's rule. 'Back at home time,' says Mom. Minh waves until there is only a hand left to wave at.",
+     "causeFromPrevious": "They have arrived at school, where grown-ups must say goodbye at the door.",
+     "characters": [
+      "Minh",
+      "Mom"
+     ],
+     "visualState": "The open classroom door. Mom stands outside and smiles calmly. Minh stands just inside the doorway. Mom's hand waves around the doorframe and the rest of her is out of sight."
+    },
+    {
+     "pageNumber": 6,
+     "beat": "A big bright room",
+     "summary": "Inside, the room is big and bright and loud. The teacher says good morning to one family, and the next, and the next. Minh finds a coat peg with a picture on it and hangs up his bag. He takes a big breath. Somewhere in this room there must be a place for him.",
+     "causeFromPrevious": "Mom has gone, so Minh must go into the room on his own. The teacher is busy, so it is up to him.",
+     "characters": [
+      "Minh",
+      "the teacher"
+     ],
+     "visualState": "Busy, sunny classroom with families at the door, a row of coat pegs with little pictures, a block corner, a reading rug and low tables in the background. The teacher greets a family. Minh hangs the gray backpack on a peg, then stands up straight and breathes in."
+    },
+    {
+     "pageNumber": 7,
+     "beat": "Waiting by the pegs",
+     "summary": "Minh stands by the pegs and waits for somebody to ask, 'Do you want to play?' At the next peg a boy is waiting too. His name is Nico, but he doesn't say so yet.",
+     "causeFromPrevious": "Minh wants a place to fit, and the teacher is still busy with the families, so he waits by his peg to be asked.",
+     "characters": [
+      "Minh",
+      "Nico"
+     ],
+     "visualState": "Minh stands still beside his peg. Nico stands at the next peg in his mustard yellow cardigan with the ladybug badge. Both look out at the busy room."
+    },
+    {
+     "pageNumber": 8,
+     "beat": "Nobody asks",
+     "summary": "Some children run by one way. Some children run by the other way. Nobody asks. Nico looks at his shoes, and Minh looks at Nico's shoes. They are red.",
+     "causeFromPrevious": "Everyone is new and busy, so nobody stops, and Nico is too shy to speak.",
+     "characters": [
+      "Minh",
+      "Nico"
+     ],
+     "visualState": "Blurs of running children pass on both sides. Nico's head is down, looking at his red sneakers. Minh glances down at them too."
+    },
+    {
+     "pageNumber": 9,
+     "beat": "The block corner",
+     "summary": "So Minh goes over to the block corner. Two children are building a tower. 'Can I build too?' 'Yes!' they say. But every block is already in the tower.",
+     "causeFromPrevious": "Waiting did not work, so Minh chooses to try something else and asks to join.",
+     "characters": [
+      "Minh",
+      "the two block children"
+     ],
+     "visualState": "A tall, colorful block tower with a girl with a black ponytail and a boy in an orange shirt, friendly and busy beside it. Minh stands with empty hands and the floor around is bare."
+    },
+    {
+     "pageNumber": 10,
+     "beat": "The block box",
+     "summary": "Minh looks for the block box. There might be one more block in it. But there is no block box. It is in the tower too.",
+     "causeFromPrevious": "Minh still hopes to find a block, so he looks for the box.",
+     "characters": [
+      "Minh",
+      "the two block children"
+     ],
+     "visualState": "Minh looks around the floor and under a shelf. The wooden box is part of the tower, forming its base."
+    },
+    {
+     "pageNumber": 11,
+     "beat": "Across the room",
+     "summary": "The reading rug is full of legs. The tables are full of elbows. Minh walks all the way across the room to the big windows, where it is quiet. Beside them is a small sink with paper cups.",
+     "causeFromPrevious": "There is no room at the blocks, the rug or the tables, so Minh looks for somewhere calmer.",
+     "characters": [
+      "Minh"
+     ],
+     "visualState": "The crowded rug and tables on one side, and Minh walking away, small, across the room. The big sunny windows, a quiet corner, a little sink and a stack of paper cups."
+    },
+    {
+     "pageNumber": 12,
+     "beat": "The wet-sock plant",
+     "summary": "On the sunny windowsill stands a plant in a pot. Its leaves hang down like wet socks.",
+     "causeFromPrevious": "Minh has reached the quiet windows, where he sees something new.",
+     "characters": [
+      "Minh"
+     ],
+     "visualState": "Close view of a potted plant on the sunny sill with drooping leaves. Minh stands beside it, looking."
+    },
+    {
+     "pageNumber": 13,
+     "beat": "Dry as a cracker",
+     "summary": "Minh touches the soil with one finger. It is as dry as a cracker. Minh knows what to do.",
+     "causeFromPrevious": "The plant looks like his home plant once did, so Minh checks its soil.",
+     "characters": [
+      "Minh"
+     ],
+     "visualState": "Minh's finger pressing on pale, dry soil. The plant droops over the pot. A small, quiet smile on Minh's face."
+    },
+    {
+     "pageNumber": 14,
+     "beat": "Asking the teacher",
+     "summary": "'Can I give the plant a drink?' Minh asks the teacher. 'Oh, yes please,' she says. At the little sink, Minh fills a paper cup, not too full.",
+     "causeFromPrevious": "Minh knows the plant needs a drink, so he asks the teacher, who says yes.",
+     "characters": [
+      "Minh",
+      "the teacher"
+     ],
+     "visualState": "The teacher bends down with a warm smile as Minh looks up at her. Then Minh at the little sink holds a paper cup under the tap, filled a little way."
+    },
+    {
+     "pageNumber": 15,
+     "beat": "A second cup",
+     "summary": "Minh pours slowly, a bit at a time. The soil goes dark. Then somebody is standing there with another paper cup. It is Nico. 'Is it still thirsty?' he asks.",
+     "causeFromPrevious": "Minh is watering the plant the way he does at home, and Nico has noticed and come over.",
+     "characters": [
+      "Minh",
+      "Nico"
+     ],
+     "visualState": "Minh pours carefully from a paper cup into the dark, wet soil. Nico stands at his elbow holding a second paper cup, looking hopeful."
+    },
+    {
+     "pageNumber": 16,
+     "beat": "Names",
+     "summary": "'A bit,' says Minh. They take turns, a bit from one cup and a bit from the other. 'I'm Nico,' says Nico. Minh says his name too.",
+     "causeFromPrevious": "Nico asked a question about the plant, so the two boys share the job and begin to talk.",
+     "characters": [
+      "Minh",
+      "Nico"
+     ],
+     "visualState": "Two boys side by side at the windowsill, each holding a paper cup, taking turns pouring into the pot. Sun on their faces."
+    },
+    {
+     "pageNumber": 17,
+     "beat": "Leaf by leaf",
+     "summary": "After story time they run to look. One leaf is up. After lunch they look again. Three leaves are up. They go and tell the teacher, both at once.",
+     "causeFromPrevious": "The plant has had its drink, so over the day the boys check and see it lifting.",
+     "characters": [
+      "Minh",
+      "Nico",
+      "the teacher"
+     ],
+     "visualState": "The windowsill in brighter mid-day light, with the plant having a few leaves lifted. Two boys point excitedly, then both talk to the teacher at once while she listens, smiling."
+    },
+    {
+     "pageNumber": 18,
+     "beat": "Standing tall",
+     "summary": "By home time the plant is standing up. Nico and Minh stand up very straight beside it, to see who is tallest. The plant wins. It is on a windowsill.",
+     "causeFromPrevious": "The plant has kept lifting all day, and the boys have spent the day together beside it.",
+     "characters": [
+      "Minh",
+      "Nico"
+     ],
+     "visualState": "Warm late afternoon gold light. The plant upright in its pot on the high windowsill. Minh and Nico stand tall side by side, heads below the plant's top."
+    },
+    {
+     "pageNumber": 19,
+     "beat": "Home time",
+     "summary": "'See you tomorrow,' says Nico. At the classroom door, Mom's hand is waving, just as promised. Minh has a lot to tell, and starts with the leaves.",
+     "causeFromPrevious": "It is home time, and Mom said she would come back then.",
+     "characters": [
+      "Minh",
+      "Nico",
+      "Mom"
+     ],
+     "visualState": "The classroom door in golden light. Nico waves goodbye with one hand. Mom crouches at the doorway with her hand raised in a wave, and Minh runs toward her, backpack on, talking."
+    },
+    {
+     "pageNumber": 20,
+     "beat": "Another plant to water",
+     "summary": "The next morning, Minh gives the little plant at home its drink, slowly, a bit at a time, until the soil is dark. Then on go his shoes. There is another plant to water at big school, and Nico has the other cup.",
+     "causeFromPrevious": "Minh's first day went well, so the next morning he follows his same habit and looks forward to school.",
+     "characters": [
+      "Minh"
+     ],
+     "visualState": "The sunny kitchen like page 1. Minh on the stool pours a slow drink into the home plant and the soil is dark. His white sneakers and gray backpack wait by the door."
+    }
+   ]
+  },
+  "wordsNote": null
+ },
+ "pages": [
+  {
+   "n": 1,
+   "text": "Every morning, Minh gave the little plant on the kitchen windowsill a drink. Not all at once. Minh poured slowly, a bit at a time, until the soil was dark.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 2,
+   "text": "Once, the little plant missed its drinks, and its leaves hung down like wet socks. So Minh gave it a slow drink. By suppertime it was standing up again.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 3,
+   "text": "Tomorrow was the first day at big school. Minh put his two shoes and his bag by the door, and went to bed. Then he got up again to check. They were still there.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 4,
+   "text": "In the morning, the little plant had its drink. \"Back at home time,\" Minh told it. Then he walked to big school with Mom.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 5,
+   "text": "At the classroom door, it was time to say goodbye. \"Back at home time,\" said Mom. Minh waved until there was only a hand left to wave at.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 6,
+   "text": "Inside, the room was big and bright and loud. By the door, the teacher said good morning to one family, and the next, and the next. Minh found a peg with a picture on it and hung up his bag.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 7,
+   "text": "Minh stood by the pegs and waited for somebody to ask, \"Do you want to play?\" At the next peg, a boy was waiting too. His name was Nico, but he didn't say so yet.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 8,
+   "text": "Some children ran by one way, and some ran by the other. Nobody asked. Nico looked at his shoes. Minh looked at Nico's shoes. They were red.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 9,
+   "text": "So Minh went over to the block corner. Two children were building a tower. \"Can I build too?\" \"Yes!\" they said. But every block was already in the tower.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 10,
+   "text": "Minh looked for the block box. There might be one more block in it. But there was no block box. It was in the tower too.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 11,
+   "text": "The reading rug was full of legs. The tables were full of elbows. Minh walked all the way across the room to the big windows, where it was quiet. There was a small sink by the windows, with paper cups beside it.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 12,
+   "text": "On the sunny windowsill stood a plant in a pot. Its leaves hung down like wet socks.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 13,
+   "text": "Minh touched the soil with one finger. It was as dry as a cracker. Minh knew what to do.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 14,
+   "text": "\"Can I give the plant a drink?\" Minh asked the teacher. \"Oh, yes please,\" she said. At the little sink, Minh filled a paper cup, not too full.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 15,
+   "text": "Minh poured slowly, a bit at a time. The soil went dark. Then somebody was standing there with another paper cup. It was Nico. \"Is it still thirsty?\" he asked.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 16,
+   "text": "\"A bit,\" said Minh. They took turns, a bit from one cup and a bit from the other. \"I'm Nico,\" said Nico. \"I'm Minh,\" said Minh.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 17,
+   "text": "After story time, they ran to look. One leaf was up. After lunch, they looked again. Three leaves were up. They went to tell the teacher, both at once.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 18,
+   "text": "By home time, the plant was standing up. Nico and Minh stood up very straight beside it, to see who was tallest. The plant won. It was on a windowsill.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 19,
+   "text": "\"See you tomorrow,\" said Nico. At the classroom door, a hand was waving, just as promised. It was Mom. Minh had a lot to tell, and he started with the leaves.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 20,
+   "text": "The next morning, Minh gave the little plant at home its drink, slowly, a bit at a time. Then on went the shoes. There was another plant to water at big school, and Nico had the other cup.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  }
+ ]
+}

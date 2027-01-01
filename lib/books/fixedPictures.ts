@@ -43,7 +43,7 @@ export function fixedPlaces(ctx: Ctx, pages?: number[]): FixedPicture[] {
 /** The place a story fixes for this page (null is the cover), if it does. */
 export const fixedPlaceOn = (ctx: Ctx, page: number | null): FixedPicture | undefined => fixedPlaces(ctx, [page ?? 0])[0];
 
-const asPlace = (f: FixedPicture): SetPlace => ({ id: f.id, name: f.name, indoor: !!f.indoor, layout: f.look, spots: [] });
+const asPlace = (f: FixedPicture): SetPlace => ({ id: f.id, name: f.name, indoor: !!f.indoor, layout: f.look, spots: f.spots ?? [] });
 
 /**
  * Holds a picture plan to the story's fixed places, whatever the planner answered: each is in the set with its

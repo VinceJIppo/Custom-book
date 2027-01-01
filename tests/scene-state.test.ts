@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyPlans, carriedOn, coverPlan, firstOption, freshScene, normalizeStates, offersChoice, planPages, stateProblems, stepAt, type PlanNames } from "@/lib/books/state";
+import { applyPlans, carriedOn, coverPlan, firstOption, freshScene, normalizeStates, offersChoice, planPages, refersTo, stateProblems, stepAt, type PlanNames } from "@/lib/books/state";
 import { MAX_STATE_TRACKS, RawSetSheetSchema, SetSheetSchema, StateTrackSchema, type Scene, type SetSheet, type StateStep, type StateTrack } from "@/lib/schemas/story";
 import { log } from "@/lib/log";
 import { db } from "@/lib/db";
@@ -556,5 +556,17 @@ describe("what one page's line still says on the next", () => {
     const pages = [1, 2].map((n) => ({ pageNumber: n, scene: scene(n, { place: "yard" }) }));
     const r = applyPlans({ pages, coverScene: scene(1), set }, [1, 2].map((n) => ({ pageNumber: n, text: "Theo stood in the yard." })), names);
     expect(r.pages.map((p) => p.scene.plan!.lines)).toEqual([["Theo: wet, yawning."], ["Theo: wet."]]);
+  });
+});
+
+describe("which thing the words name", () => {
+  const all = ["the windowsill row", "the treasure row on the wall", "the snails on the wall", "the red lunchbox"];
+  it("does not take one thing for another that shares a word", () => {
+    const text = "Three treasures lie in a row on the flat wall top";
+    expect(refersTo(text, "the windowsill row", all)).toBe(false);
+    expect(refersTo(text, "the snails on the wall", all)).toBe(false);
+    expect(refersTo(text, "the treasure row on the wall", all)).toBe(true);
+    expect(refersTo("The snails creep along", "the snails on the wall", all)).toBe(true);
+    expect(refersTo("She holds the lunchbox", "the red lunchbox", all)).toBe(true);
   });
 });

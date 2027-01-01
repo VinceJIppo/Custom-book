@@ -1,9 +1,9 @@
 {
   "story": "paddock-by-the-brook",
   "kind": "live",
-  "hash": "1958c26ee4b42e2b827975d2bbf3639371bfda8acbbf84bd7389c5ac0b750189",
+  "hash": "cee47d47ff3e45569cc2c38238a1a3ec1862ae45fd193befebfcde48861370b0",
   "result": "parked",
-  "commit": "0a3316e2ed98",
+  "commit": "f1d4a0f54244",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {

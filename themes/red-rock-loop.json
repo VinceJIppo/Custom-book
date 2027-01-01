@@ -186,6 +186,42 @@
       ]
     }
   ],
+  "fixedPictures": [
+    {
+      "id": "rock-bend",
+      "kind": "place",
+      "name": "the narrow bend with the round rock",
+      "file": "red-rock-loop-rock.jpg",
+      "look": "A red dirt trail in red rock country, seen from the side and a little above, running from left to right. Behind it, all along its far side, is a steep red dirt bank. In the middle one big smooth round red rock sits on the trail, close against the bank, so nobody could pass behind it. In front of the rock only one narrow strip of smooth bare dirt is left, between the rock and the row of yellow and orange flowers in soft soil along the near side. To the left of the rock the trail is wide and open. Past the rock, at the right, the old twisty tree stands at the near side of the trail, in line with the strip, so the strip leads straight to its foot. Red cliffs and towers are far behind, under a blue sky.",
+      "pages": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "spots": [
+        {
+          "id": "left-of-rock",
+          "at": "on the wide open trail left of the rock"
+        },
+        {
+          "id": "rock-strip",
+          "at": "on the narrow strip in front of the rock, between the rock and the flowers"
+        },
+        {
+          "id": "by-the-tree",
+          "at": "on the open trail right of the rock, beside the twisty tree"
+        }
+      ]
+    }
+  ],
   "houseOrder": 4,
   "licensed": false
 }

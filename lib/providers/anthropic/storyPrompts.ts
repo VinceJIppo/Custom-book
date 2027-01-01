@@ -585,8 +585,8 @@ function fixedPlacesRule(ctx: StoryContext, pages?: number[]): string {
   const on = (f: (typeof fixed)[number]) => f.pages!.filter((n) => !pages || pages.includes(n)).map((n) => (n === 0 ? "the cover" : `page ${n}`)).join(", ");
   return [
     "PLACES THAT ARE PAINTED ALREADY. These pictures come with the story, and the illustrator gets them to copy. The app adds them to the places itself, so never list them in places, never describe them in other words and never invent another place for the same spot. Every picture named with one happens in it: its scene's place is that id, its framing keeps the viewpoint the description gives, and its action puts everyone where that view has room for them. No other picture happens in it.",
-    ...fixed.map((f) => `- id ${JSON.stringify(f.id)}, ${f.name} (${f.indoor ? "indoors" : "outdoors"}), on ${on(f)}: ${f.look}`),
-    ...(pages ? [] : ["In the set's states, whoever is in one of them has a where step on its first page with that id as spot and their seat or side in value, and a new where step on the page they are somewhere else."]),
+    ...fixed.map((f) => `- id ${JSON.stringify(f.id)}, ${f.name} (${f.indoor ? "indoors" : "outdoors"}), on ${on(f)}: ${f.look}${f.spots?.length ? ` Its spots, left to right: ${f.spots.map((s) => `${JSON.stringify(s.id)} (${s.at})`).join(", ")}.` : ""}`),
+    ...(pages ? [] : ["In the set's states, whoever is in one of them has a where step on its first page with that id as spot (or, where spots are listed, the id of the spot they are at) and their seat or side in value, and a new where step on the page they are somewhere else."]),
   ].join("\n");
 }
 
@@ -1167,6 +1167,28 @@ For each one:
 - Use only facts from the words, the people and the plan below. Bring in nothing new that a later page would need to know. Give no secret away before its page. Explain no joke and name no lesson. Never use a long dash.
 - Set cut to true only for a sentence that singles out someone or something no other page needs, or only explains, when the page reads whole and every "she", "he" and "it" is still clear without it.
 - Leave better empty and cut false when the sentence can't be put right this way, or is right as it is because the plan needs it: then it stays as it was.`;
+
+/**
+ * The pages the last read changed, heard once more: a mend looks at its own sentence, and what it changed can leave
+ * the next one saying the same thing twice ("Mom was waving. It was Mom."), or pointing at a line that is gone.
+ */
+export function seamSystemPrompt(level: ReadingLevel): string {
+  return `You read a picture book aloud to ${audienceFor(level).listener}. A few of its pages were just touched up, one sentence at a time, by somebody who did not read the page again. You are the one who does. You see each of those pages as it was and as it is now, after the whole book.
+
+For every page you are given, go through its sentences as they are now, in order, and put down each one:
+- page, and sentence: copied exactly, as it is now.
+- says: what "she", "it", "then", "so", "both" or any such word in it points at, or what it tells that the sentence before did not, in a few words.
+- fits: false when it says again what the sentence before or after says or repeats its words ("Baking needed four red cups. Four red cups lived in the drawer."), answers a question nobody asks any more ("Mom was waving. It was Mom."), points at something that is no longer said ("before then", when no time is left on the page), opens with a "So", "But" or "Then" that nothing leads to, or is stiff to say where the old one was not. Compare with the page as it was: what the old words gave a listener and the new ones don't is missing.
+- better: only when fits is false, the sentence put right in as few words as you can, which may be the old sentence again, or give back in a few words what was lost. Bring in nothing that neither page has. Never use a long dash.
+- cut: true only when fits is false and the page is whole and clear without it.
+
+Be exact. Most sentences fit.`;
+}
+
+export function seamPrompt(before: Array<{ pageNumber: number; text: string }>, now: Array<{ pageNumber: number; text: string }>, changed: number[]): string {
+  const at = (pages: typeof now, n: number) => pages.find((p) => p.pageNumber === n)?.text ?? "";
+  return ["The whole book as it is now:", "", manuscriptText(now), "", "The pages that were touched up:", ...changed.flatMap((n) => ["", `Page ${n} as it was: ${at(before, n)}`, `Page ${n} now: ${at(now, n)}`])].join("\n");
+}
 
 export function lastMendPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>, stops: Array<{ page: number; sentence: string; question: string }>): string {
   const cast = ctx.cast ?? [];

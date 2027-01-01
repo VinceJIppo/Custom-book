@@ -21,7 +21,7 @@ const FIELDS = {
   sample: ["page", "text"],
   mustSay: ["page", "any", "when"],
   hardPage: ["page", "ask"],
-  fixedPicture: ["id", "kind", "name", "file", "look", "indoor", "pages"],
+  fixedPicture: ["id", "kind", "name", "file", "look", "indoor", "pages", "spots"],
 } as const;
 
 /** The same object with its fields in this order. One the order doesn't name is kept, after the rest. */
