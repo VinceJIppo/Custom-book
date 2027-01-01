@@ -1,9 +1,9 @@
 {
   "story": "red-rock-loop",
   "kind": "live",
-  "hash": "158e8a3f67f087cfec89b49623d1115dcf599528b687642a59270d55d0ceb578",
+  "hash": "2207ab1609b3a1c5d455a7b9a7a61d26c0431a1a3334c423e7f57a1dc942db83",
   "result": "parked",
-  "commit": "6ef3711ad6d7",
+  "commit": "1b4bf41ae2d4",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {

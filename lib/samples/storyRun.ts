@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
 import { z } from "zod";
-import type { Book, Page } from "@prisma/client";
+import type { Book, Page, Prisma } from "@prisma/client";
 import { drawnFrom, readOpening } from "../books/opening";
 import { approveStory } from "../books/pictures";
 import { PREVIEW_PICTURES, pageOf, previewOf, queuePreviewPictures, whatFits } from "../books/preview";
@@ -42,6 +42,8 @@ export interface StoryRun {
   people?: unknown;
   /** A saved result: its words and picture plans are kept and only `pages` are painted, each `times`. */
   paint?: SavedRun;
+  /** A saved result: its words are kept as they are and its picture plans are made anew. */
+  words?: SavedRun;
   /** 0 is the cover. */
   pages?: number[];
   times?: number;
@@ -101,6 +103,11 @@ export function storyIdFrom(name: string): string {
 export async function runStory(o: StoryRun) {
   const story = storyIdFrom(o.story);
   const from = o.paint ?? null;
+  const kept = o.words ?? null;
+  if (kept && (from || kept.story !== story || !kept.pages?.length)) throw new Error("--words needs a result of the same story, and can't go with --paint.");
+  if (kept && o.until === "words") throw new Error("--words keeps the words, so there is nothing to do until the words are done.");
+  if (kept && !!o.firstPages !== !!readOpening(kept.opening)) throw new Error("The saved words were made with first pages and --first-pages is missing, or the other way round.");
+  if (kept?.people && o.people) throw new Error("The saved words were written for their own family, so --people can't change it.");
   const chosen = o.pages ?? [];
   const times = o.times ?? 2;
   if (from && (from.story !== story || !chosen.length)) throw new Error("--paint needs --pages and a result of the same story.");
@@ -110,7 +117,7 @@ export async function runStory(o: StoryRun) {
   if (from?.people && o.people) throw new Error("The saved words were written for their own family, so --people can't change it.");
   const until = (from ? "pictures" : o.until) as "words" | "plans" | "pictures";
   if (!["words", "plans", "pictures"].includes(until)) throw new Error("--until is words, plans or pictures.");
-  const family = from?.people ?? o.people;
+  const family = (from ?? kept)?.people ?? o.people;
   const people = family ? familyFrom(family) : SAMPLE_PEOPLE[story];
   if (!people) throw new Error(`${story} has no made-up people yet. Add them to lib/samples/people.ts, or pass --people <json file>.`);
   if (o.keep && until !== "pictures") throw new Error("--keep is for runs that paint: --until pictures, or --paint.");
@@ -180,7 +187,7 @@ async function run(o: StoryRun, { story, from, chosen, times, until, people }: {
   const startOpening = (book: Book) =>
     db.$transaction(async (tx) => {
       const ids = { userId: book.userId, bookId: book.id };
-      const saved = from && readOpening(from.opening);
+      const saved = (from ?? o.words) && readOpening((from ?? o.words)!.opening);
       await tx.generationJob.updateMany({ where: { bookId: book.id, type: "book.outline", status: "queued" }, data: { runAfter: new Date(t0 + 7 * 86_400_000) } });
       await tx.bookPreview.create({ data: { bookId: book.id, drawnFrom: drawnFrom(book), ...(saved ? { title: saved.title, opening: saved } : {}) } });
       if (saved) await queuePreviewPictures(tx, ids);
@@ -193,6 +200,15 @@ async function run(o: StoryRun, { story, from, chosen, times, until, people }: {
     if (fits?.cover) await db.book.update({ where: { id: book.id }, data: { coverImageKey: fits.cover } });
     for (const [n, picture] of fits?.pages ?? []) await db.page.updateMany({ where: { bookId: book.id, storyNumber: n }, data: { ...picture, imageStatus: "ready" } });
     return new Set([...(fits?.cover ? [0] : []), ...(fits?.pages.keys() ?? [])]);
+  };
+  /**
+   * The saved words as a finished draft, before the book has any: the steps that plan and write find their work done
+   * and ask for nothing, so the picture plans are the first thing paid for.
+   */
+  const putWords = async (book: Book) => {
+    const { set: _, setPlate: _p, references: _r, coverScene: _c, artText: _a, storySummary: _s, editorNotes, wordsNote, ...plan } = o.words!.outline as Record<string, unknown>;
+    const draft = { stage: "done", pages: o.words!.pages.map((p) => ({ pageNumber: p.n, text: p.text })), dedication: people.dedication, backCoverBlurb: "", editorNotes: editorNotes ?? [], ...(wordsNote ? { wordsNote } : {}) };
+    await db.book.update({ where: { id: book.id }, data: { title: o.words!.title, outline: { ...plan, draft } as Prisma.InputJsonValue } });
   };
   /** The saved words and plans in place of the practice ones, with only the chosen pages to paint. */
   const putPlans = async (book: Book) => {
@@ -232,6 +248,7 @@ async function run(o: StoryRun, { story, from, chosen, times, until, people }: {
   let opening: "none" | "making" | "made" = "none";
   let why = "";
   let approved = false;
+  let put = false;
   for (;;) {
     const s = await sampleState(story);
     if (from && approved && !s.live.length) {
@@ -262,6 +279,10 @@ async function run(o: StoryRun, { story, from, chosen, times, until, people }: {
       } else if (state !== "making") why = "stopped: the first pages could not be made";
     }
     if (why) break;
+    if (o.words && s.book && !put) {
+      await putWords(s.book);
+      put = true;
+    }
     if (s.at === "reading" && !approved && opening !== "making") {
       if (from) await putPlans(s.book!);
       const ok = await approveStory(s.book!.userId, s.book!.id, "now");
@@ -275,12 +296,15 @@ async function run(o: StoryRun, { story, from, chosen, times, until, people }: {
   }
 
   const { book } = await sampleState(story);
-  const pages = [];
+  const pages: Array<{ n: number | null; text: string | null } & Record<string, unknown>> = [];
   for (const p of (book?.pages ?? []).filter((x) => x.kind === "story").sort((a, b) => a.index - b.index))
     pages.push({ n: p.storyNumber, text: p.text, scene: p.scene, layout: p.layout, textZone: p.textZone, status: p.imageStatus, qaScore: p.qaScore, qaIssues: p.qaIssues, file: await save(p.workingImageKey ?? p.imageKey, `${fileOf(p.storyNumber!)}.jpg`) });
   const row = book && (await db.bookPreview.findUnique({ where: { bookId: book.id } }));
   const seen = readOpening(row?.opening);
   const jobs = await db.generationJob.findMany({ orderBy: { createdAt: "asc" } });
+  // Kept words that came out different would be judged as the wrong story.
+  const changed = o.words && why === `${until} done` ? o.words.pages.filter((p) => pages.find((x) => x.n === p.n)?.text !== p.text).map((p) => p.n) : [];
+  if (changed.length) why = `stopped: the kept words changed on page ${changed.join(", ")}`;
   // A second painting that failed would leave the first one saved twice, and one picture would pass as two.
   const ok = (why === "finished" || why === `${until} done`) && !(from && jobs.some((j) => ["page.illustrate", "book.cover", "preview.picture"].includes(j.type) && j.status === "failed"));
   const result = {

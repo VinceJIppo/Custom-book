@@ -52,7 +52,7 @@
     "grownUp": "Plays the porch board game at the start. Packs jam sandwiches for the climb, waves from beside the haystack at the foot of the hill, and is still there when the child sleds down.",
     "youngerChild": "Wins the porch game at the start. Says \"Me too\" and holds the child's hand up the hill, rides a giant game piece down like a sled at sunset, and helps tell everyone \"The giant said Good game!\"",
     "olderChild": "Plays the porch board game at the start and climbs the hill too, carrying the sandwiches, but leaves the games against the giant to the child. Rides a giant game piece down the hill at sunset.",
-    "withoutGrownUp": "A grown-up is never named and their face is never shown: their hands move pieces in the porch game and pack the jam sandwiches, and they wave from beside the haystack, seen from far away."
+    "withoutGrownUp": "The words say only \"a grown-up\", never their hands: they pack the jam sandwiches and wave from beside the haystack. In pictures, never a face: only their hands, or a figure far away."
   },
   "starters": [
     {
@@ -71,7 +71,7 @@
           "The child plays on the porch at home. The child's piece is always the same one: a lucky blue acorn, made of wood.",
           "The acorn comes in last. The child says \"Good game!\" and laughs \"Again!\" and sets the acorn back at the start. A younger child, if there is one, is the winner.",
           "One morning the ground goes thump. A round game piece as big as a barrel rolls down the hill into a field, where others already lie. Every shutter in the valley shuts.",
-          "Grumbold the giant lives in the stone house at the top of the hill. He loves board games more than anybody. But when he loses, he flips the board.",
+          "Grumbold the giant lives in the stone house at the top of the hill. He loves board games more than anybody. But when he loses, he flips the board, and the pieces roll all the way down the hill.",
           "Nobody will play with Grumbold anymore, so he plays alone. On the porch the child holds the blue acorn. \"Games are no fun alone. I'll go.\" A younger child, if any, says \"Me too.\"",
           "A grown-up packs jam sandwiches and waits by the haystack at the foot of the hill, to watch and wave. The child pockets the blue acorn and starts up. A younger child, if any, comes too.",
           "The hill is long and steep. Halfway up, the child sits on the grass and eats the jam sandwiches. Down below, the whole valley looks as small as a board game.",
@@ -79,7 +79,7 @@
           "Grumbold bends down in the doorway, and even bent over he is far taller than the child. He has a bushy orange beard. Nobody has knocked in years. \"You came to play?\"",
           "Grumbold sets his board, as big as a barn door, on a low table beside his bowl of cold soup. The child puts down the blue acorn. Grumbold puts down a round piece as big as a barrel.",
           "The game is a race to Cloud Castle, painted at the end of the path. They take turns to roll a die as big as a pumpkin. Grumbold is in front. He hums, and his toe wiggles.",
-          "The blue acorn gets to Cloud Castle first. Grumbold flips the board. His round piece flies out of the open window, and the acorn goes plop in the soup. Nothing lands near the child.",
+          "On the last roll the blue acorn hops past Grumbold's piece to Cloud Castle. Up goes the board, flipped. Grumbold's round piece flies out of the open window, and the acorn goes plop in the soup.",
           "It is very quiet. Grumbold hangs his head. The child fishes the blue acorn out of the soup with the giant's spoon, as long as an oar, and wipes it dry.",
           "\"Again?\" asks the child. Grumbold nods, surprised that anyone has stayed. Together they lay the board flat on the table, and he takes another round piece from his basket.",
           "This time Grumbold's piece gets to Cloud Castle first. The child feels hot and sad, and both hands grip the edge of the board.",
@@ -95,7 +95,7 @@
           },
           {
             "page": 13,
-            "text": "{child}'s acorn got to Cloud Castle first. Grumbold hated losing, and he flipped the board. His piece flew out the window, and {child}'s acorn went plop in the soup."
+            "text": "On the last roll, {child}'s acorn hopped right past his piece to Cloud Castle. Grumbold flipped the board. His piece flew out the window, and {child}'s acorn went plop in the soup."
           },
           {
             "page": 20,
@@ -103,7 +103,7 @@
           }
         ],
         "notes": [
-          "There is one failed try: the first game, which ends in the flip on page 13. The second game is the one that works, though the child loses it.",
+          "One failed try: the first game (page 13). The words never say why he flips the board, or that nobody is hurt. The second game works, though the child loses it.",
           "Nobody says \"Good game\" between page 3 and page 17, so that it is new to Grumbold on page 18.",
           "Keep word for word: \"I nearly flipped it too\" on page 18, and \"Nobody flipped a thing.\" as the last words of the book.",
           "The child is the only one who plays Grumbold. Anyone else who climbs the hill watches from beside the table and rides a game piece of their own on page 19."

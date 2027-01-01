@@ -673,6 +673,11 @@ export class MockStoryProvider implements StoryProvider {
   }
 
   async writeManuscript(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions = {}): Promise<WithUsage<ManuscriptResult>> {
+    // A finished draft is kept, as the real writer does.
+    if (opts.resume?.stage === "done") {
+      const { pages, dedication, backCoverBlurb, editorNotes } = opts.resume;
+      return { value: { pages, dedication, backCoverBlurb, editorNotes }, usage: mockUsage() };
+    }
     await opts.onStage?.("writing");
     const r = (await this.generatePages(outline, ctx)).value;
     const value = { pages: r.pages.map((p) => ({ pageNumber: p.pageNumber, text: p.text })), dedication: r.dedication, backCoverBlurb: r.backCoverBlurb, editorNotes: [] };

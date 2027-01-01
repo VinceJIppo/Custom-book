@@ -1,37 +1,70 @@
 {
- "number": 6,
+ "number": 7,
  "jobs": [
   {
-   "id": "giant-who-flipped-the-board-1",
+   "id": "giant-who-flipped-the-board-2",
    "script": "story-e2e",
-   "max": 1.8,
+   "max": 1.2,
    "args": [
     "--story",
     "giant-who-flipped-the-board",
     "--until",
-    "plans"
+    "words"
    ]
   },
   {
-   "id": "red-rock-loop-1",
+   "id": "red-rock-loop-2",
    "script": "story-e2e",
-   "max": 1.8,
+   "max": 1.2,
    "args": [
     "--story",
     "red-rock-loop",
     "--until",
-    "plans"
+    "words"
    ]
   },
   {
-   "id": "hearthlight-1",
+   "id": "hearthlight-2",
    "script": "story-e2e",
-   "max": 1.8,
+   "max": 1.2,
    "args": [
     "--story",
     "hearthlight",
     "--until",
-    "plans"
+    "words"
+   ]
+  },
+  {
+   "id": "best-seat-in-the-house-1",
+   "script": "story-e2e",
+   "max": 1.2,
+   "args": [
+    "--story",
+    "best-seat-in-the-house",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "kettle-lane-1",
+   "script": "story-e2e",
+   "max": 1.2,
+   "args": [
+    "--story",
+    "kettle-lane",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "telling-the-moon-1",
+   "script": "story-e2e",
+   "max": 1.2,
+   "args": [
+    "--story",
+    "telling-the-moon",
+    "--until",
+    "words"
    ]
   }
  ]

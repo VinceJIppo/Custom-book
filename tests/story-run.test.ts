@@ -318,3 +318,25 @@ describe("painting chosen pages for less", () => {
     expect(image.sheets).toHaveLength(0);
   });
 });
+
+describe("keeping the words of an earlier run", () => {
+  it("plans the pictures again and writes nothing", async () => {
+    const first = await run({ until: "words" });
+    first.pages[3].text = "Only this run has these words.";
+    const { getStoryProvider } = await import("../lib/providers/registry");
+    await resetDb();
+    const writer = getStoryProvider();
+    const outline = vi.spyOn(writer, "generateOutline");
+    const second = await run({ words: first as unknown as StoryRun["words"], out: out("again") });
+    expect(second).toMatchObject({ ok: true, why: "plans done", title: first.title });
+    expect(second.pages.map((p) => p.text)).toEqual(first.pages.map((p) => p.text));
+    expect(second.pages.every((p) => p.scene)).toBe(true);
+    expect(outline).not.toHaveBeenCalled();
+  });
+
+  it("refuses a result of another story, and a run that would write them again", async () => {
+    const first = await run({ until: "words" });
+    await expect(run({ words: { ...first, story: HIDDEN } as unknown as StoryRun["words"] })).rejects.toThrow(/same story/);
+    await expect(run({ words: first as unknown as StoryRun["words"], until: "words" })).rejects.toThrow(/nothing to do/);
+  });
+});
