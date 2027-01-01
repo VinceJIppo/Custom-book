@@ -80,6 +80,12 @@ const EnvSchema = z.object({
       }
     }),
   STORY_FALLBACKS: bool.default(true),
+  /**
+   * Read the finished words once more when they were changed after serious problems, keep the best draft
+   * instead of the latest, mend what is still wrong once, and leave an admin a note. About $0.07 to $0.12
+   * for a book that needs it. Off: the last changes are never read, as before 2027.
+   */
+  FINAL_READ: bool.default(true),
 
   IMAGE_PROVIDER: z.enum(["auto", "mock", "gemini", "openai"]).default("auto"),
   GEMINI_API_KEY: z.string().optional(),

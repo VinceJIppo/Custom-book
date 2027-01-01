@@ -328,7 +328,9 @@ export const StoryPagesResultSchema = z.object({
   /** The whole story in a short paragraph, given to the illustrator for every page. */
   storySummary: note(1200).default(""),
   /** What the editor pass found (kept for Story Lab and debugging). */
-  editorNotes: list(EditorReportSchema, 3).default([]),
+  editorNotes: list(EditorReportSchema, 4).default([]),
+  /** What may still be wrong with the finished words, for an admin (Book.outline.wordsNote). */
+  wordsNote: z.array(z.string()).optional(),
   /** The book's set (world, places, props, set picture place), made with the picture plans. */
   set: SetSheetSchema.optional(),
 });
