@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { ThemeConfigSchema, type StoryPlan, type ThemeConfig } from "@/lib/schemas/theme";
 import { approvedPlan, blindReadPrompt, editorPrompt, fullRewritePrompt, ideaText, manuscriptPrompt, openingPrompt, outlinePrompt, rewritePrompt, setupPrompt } from "@/lib/providers/anthropic/storyPrompts";
+import { planRuleProblems } from "@/lib/schemas/planRules";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import type { StoryContext } from "@/lib/providers/story/types";
 import type { CastMemberSnapshot } from "@/lib/schemas/child";
@@ -10,7 +11,9 @@ import { sampleChild, sampleOptions } from "./helpers";
 
 const HEADER = "APPROVED PAGE PLAN";
 const mama: CastMemberSnapshot = { id: "g", kind: "grownup", name: "Mom", nickname: "Mama", pronouns: "she", relationship: "parent" };
-const moon = loadBuiltInThemeFiles().find((t) => t.id === "telling-the-moon")!;
+// The moon without its own plan: these tests give it one, or look at a story that has none.
+const own = loadBuiltInThemeFiles().find((t) => t.id === "telling-the-moon")!;
+const moon: ThemeConfig = { ...own, starters: own.starters!.map((s) => ({ ...s, plan: undefined })) };
 const plan: StoryPlan = {
   pages: Array.from({ length: 20 }, (_, i) => `The child does planned thing number ${i + 1}.`),
   samples: [
@@ -202,6 +205,26 @@ describe("an approved page plan", () => {
     expect(bad({ pages: plan.pages.slice(0, 11) })).toBe(false);
     expect(bad({ pages: [...plan.pages.slice(0, 19), "x".repeat(201)] })).toBe(false);
     expect(bad({ samples: Array.from({ length: 4 }, () => ({ page: 1, text: "Too many." })) })).toBe(false);
+  });
+});
+
+/**
+ * RED UNTIL THE PLANS ARE IN. Until 2027 no built-in story had a plan, and a test said so. Now every story
+ * parents can pick must have one, or approved words, and its file must agree with itself. Each story's test
+ * turns green when its themes/*.json has starters[0].plan (with mustSay) and hardPages. Never loosen these to
+ * make them pass: finish the story's file, or hide the story.
+ */
+describe("every story parents can pick", () => {
+  const visible = loadBuiltInThemeFiles().filter((t) => !t.hidden);
+  it("is in this list", () => expect(visible.length).toBeGreaterThanOrEqual(20));
+
+  it.each(visible.map((t) => [t.id, t] as const))("%s has a page plan or approved words", (_, t) => {
+    for (const s of t.starters ?? []) expect(!!s.plan || !!s.words, `${t.id}: ${s.id}`).toBe(true);
+    expect(t.starters?.length).toBeGreaterThan(0);
+  });
+
+  it.each(visible.map((t) => [t.id, t] as const))("%s has a file that agrees with itself", (_, t) => {
+    expect(planRuleProblems(t)).toEqual([]);
   });
 });
 
