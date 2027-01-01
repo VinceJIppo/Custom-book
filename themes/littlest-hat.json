@@ -14,14 +14,14 @@
     "a little green hat no bigger than a teacup",
     "buckles checked twice, and a very slow drive",
     "a duck on foot goes past the car",
-    "a yawn, a sneeze and a wave, each with a guess",
+    "a yawn, a sneeze, a sigh and a wave, each with a guess",
     "the whole town from the top of the hill",
     "a big cry, and a song about a bus",
     "one finger to hold on to",
     "the hat comes off by the front door",
     "one little hat on the row of hooks"
   ],
-  "powerIdeas": "The baby does only what a newborn can: yawns with a squeak, sneezes, waves a hand, opens one eye, cries, and holds on tight to one finger.",
+  "powerIdeas": "The baby does only what a newborn can: yawns with a squeak, sneezes, smacks their lips, sighs, waves a hand, opens one eye, cries, and holds on tight to one finger.",
   "artDirection": {
     "defaultStyle": "painted-whimsy",
     "palette": [
@@ -33,23 +33,23 @@
     "mood": "tender, hopeful and a little bit funny: chilly morning light outside, warm lamplight indoors, and big bright daydreams"
   },
   "contentRules": [
-    "the baby never sits up, walks, talks, holds things or smiles on purpose: only yawns, sneezes, waves a hand, looks, cries, sleeps and grips a finger",
+    "the baby never sits up, walks, talks, eats, holds things or smiles on purpose: only yawns, sneezes, sighs, smacks lips, waves a hand, looks, cries and sleeps",
     "in the car the baby is always buckled in a car seat on the back seat, facing backward and leaning back, straps snug, no coat, blanket or toy around them",
-    "on pages 10 to 12 the car is parked at the curb, and the baby stays buckled in while someone comforts them",
-    "a page with a Maybe shows the daydream itself, not the car: a grown-up of the family holds the baby there, head supported and face clear",
+    "on pages 12 to 14 the car is parked at the curb, and the baby stays buckled in, gripping one finger on page 14",
+    "a page with a Maybe shows the daydream itself, not the car: a grown-up of the family stands still, holding the baby, head supported and face clear",
     "in each daydream the little green hat has turned into that dream's own hat, resting on the head: never a helmet, a mask, a feather or loose parts",
+    "daydream hats: a straw hat among strawberries, a plain folded paper hat for a writer, a silver one with a gold star for the moon",
     "the baby stays a tiny newborn in every daydream, never older and never grown up",
-    "everywhere else it is the same small plain green knitted hat, on from page 2 until it comes off on page 14; on page 16 it hangs on a hook",
+    "everywhere else it is the same small plain green knitted hat, on from page 2 until it comes off on page 17; on page 20 it hangs on a hook",
     "by the front door there is one long row of plain wooden hooks: one hat for each grown-up in the car, and all the other hooks empty",
-    "the duck on pages 4 and 13 is the same small brown duck: walking on the sidewalk, then sitting on the front step",
-    "indoors the baby is always in someone's arms: never on a sofa, a bed, a table or the floor, and never left in the car seat",
-    "nothing about a hospital, a birth, illness, or who the baby looks like",
-    "no brand names and no readable words on signs, books or buildings in the pictures"
+    "the duck on pages 4 and 15 is the same small brown duck: walking on the sidewalk, then sitting on the front step",
+    "from page 16 on the baby is always in someone's arms. Page 17 shows the hat being lifted off, and page 19 is the one big clear picture of the baby's face",
+    "nothing about a hospital, birth, illness or who the baby looks like, and no brand names or readable words in the pictures"
   ],
   "familyParts": {
     "grownUp": "Drives home very, very slowly, or sits right beside the baby and holds out one finger. Makes the guesses, and knows who this really is when the hat comes off.",
-    "youngerChild": "Rides along and makes the same guess every single time: a dinosaur.",
-    "olderChild": "Rides along and makes the same guess every single time: a dinosaur. When the hat comes off, it could still be a dinosaur.",
+    "youngerChild": "Rides along and makes the same guess again and again: a dinosaur.",
+    "olderChild": "Rides along and makes the same guess again and again: a dinosaur. When the hat comes off, it could still be a dinosaur.",
     "withoutGrownUp": "A grown-up drives the baby home, seen only as arms, hands and a soft sleeve, never a face, and called only 'a grown-up'."
   },
   "starters": [
@@ -60,8 +60,7 @@
       "trait": "Big dreams",
       "whimsy": 2,
       "voice": "big-hearted",
-      "idea": "The family brings the baby home for the very first time, driving so slowly that a duck on foot goes past. Every small thing the baby does (a yawn, a sneeze, a wave) starts a guess: maybe a singer, a baker, a sea captain, maybe all the way to the moon. In the pictures the baby's little green hat turns into the hat for each guess. Near home the baby cries, and a song does not help. One finger to hold on to does. At home the hat comes off, and under it is only the baby, called by name. The hat goes on the first of a long row of empty hooks.",
-      "length": 16,
+      "idea": "The family brings the baby home for the very first time, driving so slowly that a duck on foot goes past. Every small thing the baby does (a yawn, a sneeze, a wave) starts a guess: maybe a singer, a baker, a writer, a sea captain, maybe all the way to the moon. In the pictures the baby's little green hat turns into the hat for each guess. Near home the baby cries, and a song does not help. One finger to hold on to does. At home the hat comes off, and under it is only the baby, called by name. The hat goes on the first of a long row of empty hooks.",
       "words": {
         "title": "{child} and the Littlest Hat",
         "dedication": "For {child}, who can be anything at all, and is already somebody.",
@@ -75,6 +74,8 @@
             "{driver} drove you home very, very slowly. A bus went past you. A bicycle went past you. Then a duck went past you, and the duck was walking.",
             "At the first red light, you gave a great big yawn with a tiny squeak at the end. \"Did you hear that?\" whispered {beside}. \"Maybe you'll be a singer, in a hat that sparkles.\"",
             "At the second red light, you sneezed. \"Maybe you'll be a baker,\" said {driver}, \"in a big puffy hat, with flour all over the kitchen.\"",
+            "Past the park, you smacked your lips, twice. \"Maybe you'll grow strawberries,\" said {beside}, \"enough for the whole street.\"",
+            "At the stop sign, you let out a long, long sigh. \"Maybe you'll be a writer,\" said {driver}, \"and put that duck in a book.\"",
             "On the bridge, one tiny hand popped out and waved at the river. \"Maybe you'll be a sea captain,\" said {beside}, \"and say good morning to the whales.\"",
             "On the way up the hill, you opened one eye and looked at the sky. \"Maybe you'll go all the way to the moon,\" said {beside}. \"You'll call us when you get there,\" said {driver}.",
             "From the top of the hill, they could see the river and the train tracks and about a hundred things they wanted to show you. You had gone back to sleep.",
@@ -82,8 +83,10 @@
             "{driver} sang the only song {driver.he} could think of, which was about a bus. {beside} helped with the parts {driver.he} forgot. You cried right through it. You were brand new at this, and so were they.",
             "{beside} held out one finger. Your whole hand went around it and held on tight. And then it was quiet.",
             "{beside} left {beside.his} finger right where it was, over the train tracks and down your own street and all the way home. The duck was already there, sitting on the step.",
-            "{driver} carried you through the front door for the very first time, right past the long row of hooks. Inside it was warm, and {beside} lifted off your little green hat.",
-            "There was no singer under it, and no baker, and no captain, and nobody back from the moon. \"So who is this?\" whispered {beside}. {driver} knew that one. \"This is {child},\" {driver.he} said.",
+            "{driver} carried you through the front door for the very first time, right past the long row of hooks.",
+            "Inside it was warm, and {beside} lifted off your little green hat.",
+            "There was no singer under it, and no baker, and no strawberries, and no writer, and no captain, and nobody back from the moon. \"So who is this?\" whispered {beside}.",
+            "{driver} knew that one. \"This is {child},\" {driver.he} said.",
             "{driver} hung your little green hat on the hook next to {driver.theirs}. There was still a whole row of empty hooks, and no hurry at all."
           ],
           "child": [
@@ -100,11 +103,11 @@
               "text": "\"A dinosaur,\" said {kids}."
             },
             {
-              "page": 7,
+              "page": 9,
               "text": "\"A dinosaur,\" said {kids}."
             },
             {
-              "page": 15,
+              "page": 19,
               "text": "\"Could still be a dinosaur,\" said {kids}."
             }
           ]
@@ -117,6 +120,8 @@
             "{grownup} drove you home very, very slowly. A bus went past you. A bicycle went past you. Then a duck went past you, and the duck was walking.",
             "At the first red light, you gave a great big yawn with a tiny squeak at the end. \"I heard that,\" said {grownup}. \"Maybe you'll be a singer, in a hat that sparkles.\"",
             "At the second red light, you sneezed. \"Maybe you'll be a baker,\" said {grownup}, \"in a big puffy hat, with flour all over the kitchen.\"",
+            "Past the park, you smacked your lips, twice. \"Maybe you'll grow strawberries,\" said {grownup}, \"enough for the whole street.\"",
+            "At the stop sign, you let out a long, long sigh. \"Maybe you'll be a writer,\" said {grownup}, \"and put that duck in a book.\"",
             "On the bridge, you got the hiccups. \"Maybe you'll be a sea captain,\" said {grownup}, \"and say good morning to the whales.\"",
             "On the way up the hill, you made one small, faraway sound. \"Maybe you'll go all the way to the moon,\" said {grownup}. \"You'll call me when you get there.\"",
             "From the top of the hill, {grownup} could see the river and the train tracks and about a hundred things {grownup.he} wanted to show you. You had gone back to sleep.",
@@ -124,8 +129,10 @@
             "{grownup} climbed in the back, right beside you. {grownup.he} sang the only song {grownup.he} could think of, which was about a bus. You cried right through it. You were brand new at this, and so {grownup.was} {grownup.he}.",
             "{grownup} held out one finger. Your whole hand went around it and held on tight. And then it was quiet.",
             "You held on to that finger until you were fast asleep. {grownup} drove the rest of the way even slower. The duck was already there, sitting on the step.",
-            "{grownup} carried you through the front door for the very first time, right past the long row of hooks. Inside it was warm, and {grownup.he} lifted off your little green hat.",
-            "There was no singer under it, and no baker, and no captain, and nobody back from the moon. \"So who is this?\" whispered {grownup}. {grownup.he} knew that one. \"This is {child},\" {grownup.he} said.",
+            "{grownup} carried you through the front door for the very first time, right past the long row of hooks.",
+            "Inside it was warm, and {grownup} lifted off your little green hat.",
+            "There was no singer under it, and no baker, and no strawberries, and no writer, and no captain, and nobody back from the moon. \"So who is this?\" whispered {grownup}.",
+            "{grownup} knew that one. \"This is {child},\" {grownup.he} said.",
             "{grownup} hung your little green hat on the hook next to {grownup.theirs}. There was still a whole row of empty hooks, and no hurry at all."
           ],
           "child": [
@@ -142,11 +149,11 @@
               "text": "\"A dinosaur,\" said {kids}."
             },
             {
-              "page": 7,
+              "page": 9,
               "text": "\"A dinosaur,\" said {kids}."
             },
             {
-              "page": 15,
+              "page": 19,
               "text": "\"Could still be a dinosaur,\" said {kids}."
             }
           ]
@@ -154,13 +161,13 @@
         "pet": {
           "sniffs": [
             {
-              "page": 14,
+              "page": 17,
               "text": "{pets} sniffed it twice."
             }
           ],
           "watches": [
             {
-              "page": 14,
+              "page": 17,
               "text": "{pets} saw it first."
             }
           ]
@@ -168,13 +175,13 @@
         "others": {
           "one": [
             {
-              "page": 13,
+              "page": 15,
               "text": "So was {others}."
             }
           ],
           "many": [
             {
-              "page": 13,
+              "page": 15,
               "text": "So were {others}."
             }
           ]
@@ -230,6 +237,45 @@
             {
               "page": 7,
               "same": [
+                "growing strawberries",
+                "strawberries"
+              ],
+              "near": [
+                "gardener",
+                "gardening",
+                "gardens?",
+                "farmer",
+                "farming",
+                "farm",
+                "flowers?",
+                "florist",
+                "plants?",
+                "vegetables?",
+                "nature"
+              ]
+            },
+            {
+              "page": 8,
+              "same": [
+                "writer",
+                "author"
+              ],
+              "near": [
+                "writing",
+                "books?",
+                "poet",
+                "poems?",
+                "poetry",
+                "stories",
+                "storyteller",
+                "journalist",
+                "librarian",
+                "illustrator"
+              ]
+            },
+            {
+              "page": 9,
+              "same": [
                 "sea captain",
                 "ship'?s captain"
               ],
@@ -253,7 +299,7 @@
               ]
             },
             {
-              "page": 8,
+              "page": 10,
               "same": [
                 "astronaut",
                 "the moon"
@@ -270,7 +316,7 @@
               ]
             }
           ],
-          "listPage": 15
+          "listPage": 18
         }
       }
     }
