@@ -114,9 +114,32 @@ test("the bar that draws the pictures stays at the bottom of the screen after an
     await keyboardCounted(page, KEYBOARD);
     await page.waitForTimeout(400);
     expect(await drop(page)).toBe("");
-    // The field is taken off the page with the keyboard up, as it is when a page is left with a button in it, and the iPhone goes on counting it.
-    await field.evaluate((el) => el.remove());
-    await keyboardCounted(page, KEYBOARD);
+    // A tap on the bar leaves the field first. Nothing may move then, or the button would be gone before the finger is lifted.
+    const moved = await page.getByTestId("approve-story").evaluate((button) => {
+      (button as HTMLElement).focus();
+      window.visualViewport!.dispatchEvent(new Event("scroll"));
+      return [document.activeElement === button, document.documentElement.style.getPropertyValue("--pin-drop")];
+    });
+    expect(moved).toEqual([true, ""]);
+    // The iPhone goes on counting the keyboard, so the bar comes down once the keyboard has had time to close.
+    await expect.poll(() => drop(page)).toBe(`${KEYBOARD}px`);
+    // A list to choose from has no keyboard, so the bar stays down while one is open.
+    await page.evaluate(() => {
+      const list = document.body.appendChild(document.createElement("select"));
+      list.style.position = "fixed";
+      list.focus();
+    });
+    expect(await drop(page)).toBe(`${KEYBOARD}px`);
+    await page.waitForTimeout(300);
+    expect(await drop(page)).toBe(`${KEYBOARD}px`);
+
+    // Back in the field the bar is put back. Then the field goes away with the keyboard up, as it does once a note is sent, and an iPhone says nothing.
+    await field.focus();
+    expect(await drop(page)).toBe("");
+    await field.evaluate((el) => {
+      window.addEventListener("focusout", (e) => e.stopImmediatePropagation(), { capture: true, once: true });
+      el.remove();
+    });
     await expect.poll(() => drop(page)).toBe(`${KEYBOARD}px`);
   } finally {
     await db.childProfile.delete({ where: { id: child.id } });
