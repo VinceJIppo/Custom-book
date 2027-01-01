@@ -1,1 +1,1 @@
-{"number": 1, "jobs": [{"id": "giant-before", "script": "story-e2e", "max": 1.5, "args": ["--story", "giant-who-flipped-the-board", "--until", "plans"]}]}
+{"number": 2, "jobs": [{"id": "car-tiles", "script": "check-tiles", "max": 1, "args": []}]}
