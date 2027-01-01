@@ -1,0 +1,89 @@
+{
+ "number": 15,
+ "jobs": [
+  {
+   "id": "kettle-lane-plans-2",
+   "script": "story-e2e",
+   "max": 0.5,
+   "args": [
+    "--story",
+    "kettle-lane",
+    "--words",
+    "workshop/story-reliability/kept/kettle-lane-plan.json",
+    "--plans-again",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "paddock-by-the-brook-plans-2",
+   "script": "story-e2e",
+   "max": 0.5,
+   "args": [
+    "--story",
+    "paddock-by-the-brook",
+    "--words",
+    "workshop/story-reliability/kept/paddock-by-the-brook-plan.json",
+    "--plans-again",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "red-rock-loop-plans-2",
+   "script": "story-e2e",
+   "max": 0.5,
+   "args": [
+    "--story",
+    "red-rock-loop",
+    "--words",
+    "workshop/story-reliability/kept/red-rock-loop-plan.json",
+    "--plans-again",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "littlest-hat-plans-2",
+   "script": "story-e2e",
+   "max": 0.5,
+   "args": [
+    "--story",
+    "littlest-hat",
+    "--words",
+    "workshop/story-reliability/kept/littlest-hat-plan.json",
+    "--plans-again",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "misty-woods-plans-2",
+   "script": "story-e2e",
+   "max": 0.5,
+   "args": [
+    "--story",
+    "misty-woods",
+    "--words",
+    "workshop/story-reliability/kept/misty-woods-plan.json",
+    "--plans-again",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "pinecone-pond-plans-2",
+   "script": "story-e2e",
+   "max": 0.5,
+   "args": [
+    "--story",
+    "pinecone-pond",
+    "--words",
+    "workshop/story-reliability/kept/pinecone-pond-plan.json",
+    "--plans-again",
+    "--until",
+    "plans"
+   ]
+  }
+ ]
+}
