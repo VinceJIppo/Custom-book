@@ -35,7 +35,7 @@ import { VISION_CHECK_USD } from "../../cost/prices";
 import { maybeFinalizeBook } from "./finalize";
 import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
-import { parentAsked } from "../../books/pictureNotes";
+import { parentAsked, TAKES_OUT } from "../../books/pictureNotes";
 import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, babyRides, type ArtStyle } from "../../schemas/theme";
 import type { CastLineup, CastRef, EditCastRef, EditRequest, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
@@ -397,6 +397,18 @@ export async function mendCrowd<C extends { people?: PersonProblem[] }>(o: {
   return { working, result, passes: pass };
 }
 
+/** Who a fix pass leaves as they are: everyone the newest note names, and whoever the last earlier note naming them took out. */
+export function takenOut(before: string[], note: string | undefined, named: (asked: string) => string[]): Set<string> {
+  const out = new Set<string>();
+  for (const asked of before)
+    for (const name of named(asked)) {
+      if (TAKES_OUT.test(asked)) out.add(name);
+      else out.delete(name);
+    }
+  for (const name of note ? named(note) : []) out.add(name);
+  return out;
+}
+
 export function peopleFixText(problems: PersonProblem[], cast: CastRef[], roster: Array<{ name: string; group: string }>, rides = false): string {
   const label = (name: string) => cast.find((c) => c.name === name)?.label;
   const lines = problems.map((p) => {
@@ -451,7 +463,7 @@ export interface ArtArgs {
   /** When editing, the current working image to modify. */
   editFrom?: ImageData;
   /** When editing, what the parent asked for in the changes before this one: no check may undo it. */
-  askedBefore?: string;
+  askedBefore?: string[];
   aspectOverride?: number;
   /** Story summary, this page's words and the neighboring moments. */
   story?: StoryContextForArt;
@@ -601,7 +613,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
   let draws = 0;
   const maxDraws = getConfig().MAX_DRAWS_PER_PICTURE;
   /** All the parent asked for in this picture, one change after another. */
-  const wishes = [args.askedBefore, args.note].filter(Boolean).join(" ") || undefined;
+  const wishes = args.askedBefore?.length ? `(one after another; where two disagree only the last one counts) ${[...args.askedBefore, args.note].filter(Boolean).join(" ")}` : args.note;
   // drawsCounted marks usage whose imageCalls is the exact number of pictures drawn.
   const spent = (): Usage =>
     ({
@@ -808,7 +820,8 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
             a.story.score >= Math.min(b.story.score, STORY_MATCH_THRESHOLD) &&
             (a.plan?.length ?? 0) <= (b.plan?.length ?? 0),
           // What the parent's note asked about someone wins over the head count (it may take them out).
-          leave: new Set(wishes ? castInScene(ctx, args.scene, childName, { asked: wishes }).filter((f) => f.rank >= 3).map((f) => f.m.nickname || f.m.name) : []),
+          // Someone an earlier change took out stays out too, until a later one names them again.
+          leave: takenOut(args.askedBefore ?? [], args.note, (asked) => castInScene(ctx, args.scene, childName, { asked }).filter((f) => f.rank >= 3).map((f) => f.m.nickname || f.m.name)),
           onError: (err) => {
             const paid = costOf(err);
             if (paid) usages.push(paid);
@@ -1106,7 +1119,7 @@ export async function editHandler(job: GenerationJob): Promise<JobOutcome> {
   if (!sourceKey)
     throw new PermanentProviderError("This page has no picture to edit yet");
   const source = await loadImage(sourceKey);
-  const askedBefore = (await parentAsked(page.id)).join(" ") || undefined;
+  const askedBefore = await parentAsked(page);
   const version = await snapshotPage(page.id, `Edit: ${note}`);
   const r = await renderArt({
     book: page.book,

@@ -470,23 +470,39 @@ describe("the drawings every page copies, made once before the pages", () => {
   it("the check of a second change knows what the first one asked for, until the page is drawn anew", async () => {
     await drainQueue();
     const page = await db.page.findFirstOrThrow({ where: { bookId, storyNumber: 6 } });
+    const ALL = "(one after another; where two disagree only the last one counts) ";
     const told = async (handler: typeof editHandler, payload: object) => {
       checks = [];
       await handler({ id: "job", bookId, pageId: page.id, usage: null, payload: { pageId: page.id, ...payload } } as unknown as GenerationJob);
       return checks[0].parentNote;
     };
     expect(await told(editHandler, { note: "Take his raincoat off" })).toBe("Take his raincoat off");
-    expect(await told(editHandler, { note: "make him smile" })).toBe("Take his raincoat off. make him smile");
-    expect(await told(editHandler, { note: "a bigger moon!" })).toBe("Take his raincoat off. make him smile. a bigger moon!");
+    expect(await told(editHandler, { note: "make him smile" })).toBe(`${ALL}Take his raincoat off. make him smile`);
+    expect(await told(editHandler, { note: "a bigger moon!" })).toBe(`${ALL}Take his raincoat off. make him smile. a bigger moon!`);
     // Putting an older picture back brings back what had been asked until then.
     const first = await db.pageVersion.findFirstOrThrow({ where: { pageId: page.id, note: "Edit: make him smile" } });
     const owner = (await book()).userId;
     await restoreVersion(owner, page.id, first.id);
-    expect(await told(editHandler, { note: "add a cat" })).toBe("Take his raincoat off. add a cat");
+    expect(await told(editHandler, { note: "add a cat" })).toBe(`${ALL}Take his raincoat off. add a cat`);
     expect(await told(illustrateHandler, { note: "in the rain", redraw: true })).toBe("in the rain");
-    expect(await told(editHandler, { note: "add a dog" })).toBe("in the rain. add a dog");
+    expect(await told(editHandler, { note: "add a dog" })).toBe(`${ALL}in the rain. add a dog`);
+    // A change that failed left the picture as it was: nobody has to keep to it, and its own next try doesn't count it.
+    images.fail = (what) => (what === "edit" || what === "Page 6" ? new Error("the image service is busy") : null);
+    await expect(told(editHandler, { note: "take Mr. Hale out" })).rejects.toThrow();
+    await expect(told(editHandler, { note: "take Mr. Hale out" })).rejects.toThrow();
+    await expect(told(illustrateHandler, { note: "on the moon", redraw: true })).rejects.toThrow();
+    images.fail = () => null;
+    expect(await told(editHandler, { note: "add a bird" })).toBe(`${ALL}in the rain. add a dog. add a bird`);
     await told(illustrateHandler, { redraw: true });
     expect(await told(editHandler, { note: "add a frog" })).toBe("add a frog");
+    // One that failed just before the picture that is put back doesn't count either.
+    images.fail = (what) => (what === "edit" ? new Error("the image service is busy") : null);
+    await expect(told(editHandler, { note: "add a whale" })).rejects.toThrow();
+    images.fail = () => null;
+    await told(editHandler, { note: "add a kite" });
+    const kite = await db.pageVersion.findFirstOrThrow({ where: { pageId: page.id, note: "Edit: add a kite" } });
+    await restoreVersion(owner, page.id, kite.id);
+    expect(await told(editHandler, { note: "add a boat" })).toBe(`${ALL}add a frog. add a boat`);
   });
 
   it("a hiccup keeps what was drawn: the next try draws only the rest, and the pages wait for it", async () => {
