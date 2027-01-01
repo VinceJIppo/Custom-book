@@ -1,0 +1,14 @@
+[info] Job sample.make smp_e5628fb53e531258_0 done in 91ms
+[info] Job character.bible cmycu7w4f000e2vl8kp4aombu done in 8ms
+[info] Job sample.make smp_e5628fb53e531258_1 done in 29ms
+[info] Job character.bible cmycu7w77000g2vl8br9hp7h2 done in 6ms
+[info] Job sample.make smp_e5628fb53e531258_2 done in 28ms
+[info] Job character.bible cmycu7w91000i2vl8ozqwnisq done in 8ms
+[info] Job sample.make smp_e5628fb53e531258_3 done in 1022ms
+[info] Job book.outline cmycu7x23000p2vl8ral7qdzc done in 20ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmycu7x21000n2vl8bgo9d0dn","left":2}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Monster of Pinecone Pond {"storyId":"monster-of-pinecone-pond"}
+[info] Job book.pages cmycu7x47000s2vl8iejaxqkx done in 46ms
+[info] The picture plan was read against the words {"problems":9,"mended":8}
+[info] Job book.artdirect cmycu7x72001i2vl80hcqfflf done in 39235ms
+monster-of-pinecone-pond: plans done, 20 pages, $0.183, 41s

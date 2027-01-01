@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "misty-woods-plans-3.db" at "file:./.data/misty-woods-plans-3.db"
+
+SQLite database misty-woods-plans-3.db created at file:./.data/misty-woods-plans-3.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 455ms
+
+Seeded user parent@storystar.local and 29 built-in themes.
