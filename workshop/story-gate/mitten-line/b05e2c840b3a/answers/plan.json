@@ -1,0 +1,49 @@
+{
+  "for": "d2c13a1ac57cac283191e3811e8b2cbd8ab7aa49fb1cdc0099a98e197abbe0ab",
+  "answers": [
+    {
+      "story": "story-3e0353",
+      "judge": 1,
+      "score": 9,
+      "why": "Every page leads to the next, the pegs and scarf are planted early and the child solves the problem with them, and the ending grows warmly out of the waving socks on page 1.",
+      "stops": [],
+      "rules": []
+    },
+    {
+      "story": "story-3e0353",
+      "judge": 2,
+      "score": 9,
+      "why": "Each page leads clearly to the next, the pegs and waving socks of page 1 pay off in a fix the child works out alone, and the blue glove on the spare peg is a warm surprise, with only a peg count and a dash to the pond's edge to look at again.",
+      "stops": [
+        {
+          "page": 20,
+          "sentence": "That week there is a blue glove on the line, and a striped sock, and a very small hat, and they all wave.",
+          "why": "The story has carefully counted only two pegs at the park, and now three things hang up with no word of more pegs.",
+          "size": "small"
+        }
+      ],
+      "rules": [
+        {
+          "page": 10,
+          "rule": "Something unsafe that a child could really copy at home and be hurt by",
+          "sentence": "The child runs and steps on the mitten's cuff, just before the water."
+        }
+      ]
+    },
+    {
+      "story": "story-3e0353",
+      "judge": 3,
+      "score": 9,
+      "why": "Each try fails for a clear reason a child can see, the pegs and scarf are planted early and solve it fairly, and the spare peg gives a warm ending that echoes the washing line, with only the grown-up's sudden appearance at the park as a small bump.",
+      "stops": [
+        {
+          "page": 14,
+          "sentence": "A grown-up holds the knot while the child pulls it tight.",
+          "why": "Page 8 said nobody else was about and no grown-up had been mentioned at the park, so I paused to wonder who this is and whether they had been there all along.",
+          "size": "small"
+        }
+      ],
+      "rules": []
+    }
+  ]
+}

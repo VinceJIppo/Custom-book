@@ -1,23 +1,28 @@
 {
   "story": "mitten-line",
   "kind": "new",
-  "hash": "b05e2c840b3a99529c5be463b2bc8e0ce19db4eeadf2c94c38d0f5d752172e36",
+  "hash": "3912e1c24e2eabe138924aa202e641bda462bf1e4858a0d3361d87a6aa6890a9",
   "result": "partial",
-  "commit": "710cdc1bb023",
+  "commit": "3e14a5a82f73",
   "date": "2027-01-01",
-  "reason": "Nothing failed so far, and not everything was run. Still to pass: the plan read by the word judges: not run; real words read by the word judges: not run; the picture plan read against the words: not run; the hard pages painted and judged: not run; the card pictures judged: not run; one whole book: not run.",
+  "reason": "Nothing failed so far, and not everything was run. Still to pass: real words read by the word judges: not run; the picture plan read against the words: not run; the hard pages painted and judged: not run; the card pictures judged: not run; one whole book: not run.",
   "parts": {
     "freeChecks": {
       "status": "passed",
       "note": "The file agrees with itself and with the house rules, its people are chosen, and its pictures are there."
     },
     "planRead": {
-      "status": "not run",
-      "note": "Not finished yet."
+      "status": "passed",
+      "note": "Three readers gave it 9 on average.",
+      "scores": [
+        9,
+        9,
+        9
+      ]
     },
     "words": {
       "status": "not run",
-      "note": "Not reached yet.",
+      "note": "Not finished yet.",
       "families": []
     },
     "picturePlan": {
