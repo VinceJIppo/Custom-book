@@ -1,0 +1,12 @@
+[info] Job sample.make smp_80d29e6bac526730_0 done in 53ms
+[info] Job character.bible cmycpp3mp000a5azvv9yaoyl8 done in 8ms
+[info] Job sample.make smp_80d29e6bac526730_1 done in 29ms
+[info] Job character.bible cmycpp3oh000c5azvqbl7v13n done in 6ms
+[info] Job sample.make smp_80d29e6bac526730_2 done in 925ms
+[info] Job book.outline cmycpp4f7000j5azvpy1w5pin done in 12ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmycpp4f6000h5azv186crwx3","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: One Treasure at Every Turn {"storyId":"one-treasure"}
+[info] Job book.pages cmycpp4g4000m5azv8kfczeg2 done in 39ms
+[info] The picture plan was read against the words {"problems":2,"mended":2}
+[info] Job book.artdirect cmycpp4i4001c5azvd6i3ydif done in 41967ms
+one-treasure: plans done, 20 pages, $0.140, 43s

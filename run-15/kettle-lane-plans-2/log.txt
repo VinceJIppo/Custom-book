@@ -1,0 +1,16 @@
+[info] Job sample.make smp_3faa410101bec0c0_0 done in 78ms
+[info] Job character.bible cmycpo450000i5aeddiq0c4ls done in 15ms
+[info] Job sample.make smp_3faa410101bec0c0_1 done in 50ms
+[info] Job character.bible cmycpo485000k5aedsnyz30oo done in 9ms
+[info] Job sample.make smp_3faa410101bec0c0_2 done in 48ms
+[info] Job character.bible cmycpo4bg000m5aedyhv5i6oy done in 15ms
+[info] Job sample.make smp_3faa410101bec0c0_3 done in 49ms
+[info] Job character.bible cmycpo4ed000o5aedsmhiveun done in 7ms
+[info] Job sample.make smp_3faa410101bec0c0_4 done in 1081ms
+[info] Job book.outline cmycpo5a7000v5aedtv747d2f done in 15ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmycpo5a6000t5aedvmfgcyhu","left":2}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: A Superpower Called Helping {"storyId":"superpower-called-helping"}
+[info] Job book.pages cmycpo5bk000y5aedp9f9iaj2 done in 51ms
+[info] The picture plan was read against the words {"problems":2,"mended":2}
+[info] Job book.artdirect cmycpo5eg001s5aed1bs57590 done in 38162ms
+superpower-called-helping: plans done, 24 pages, $0.149, 40s

@@ -1,0 +1,11 @@
+[info] Job sample.make smp_d648aa53465969fd_0 done in 84ms
+[info] Job character.bible cmycpo4bq000a5af93ci945ly done in 11ms
+[info] Job sample.make smp_d648aa53465969fd_1 done in 39ms
+[info] Job character.bible cmycpo4ec000c5af98lqq7nin done in 12ms
+[info] Job sample.make smp_d648aa53465969fd_2 done in 1089ms
+[info] Job book.outline cmycpo59y000j5af9q4a6b1t9 done in 14ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: A Puddle Full of Sky {"storyId":"puddle-full-of-sky"}
+[info] Job book.pages cmycpo5b5000m5af9td31fnx8 done in 39ms
+[info] The picture plan was read against the words {"problems":2,"mended":2}
+[info] Job book.artdirect cmycpo5dg001c5af9302lzv5f done in 38718ms
+puddle-full-of-sky: plans done, 20 pages, $0.156, 40s

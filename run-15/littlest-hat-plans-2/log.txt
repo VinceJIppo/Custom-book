@@ -1,0 +1,13 @@
+[info] Job sample.make smp_8ba906d74fd01448_0 done in 53ms
+[info] Job character.bible cmycpp0k2000e5as8y49pafxm done in 9ms
+[info] Job sample.make smp_8ba906d74fd01448_1 done in 38ms
+[info] Job character.bible cmycpp0mh000g5as8nzoq8c5t done in 13ms
+[info] Job sample.make smp_8ba906d74fd01448_2 done in 57ms
+[info] Job character.bible cmycpp0pm000i5as8hyw1wm92 done in 9ms
+[info] Job sample.make smp_8ba906d74fd01448_3 done in 1161ms
+[info] Job book.outline cmycpp1nl000p5as8btnzb324 done in 30ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Littlest Hat {"storyId":"littlest-hat"}
+[info] Job book.pages cmycpp1pi000s5as8rkyf5fqf done in 79ms
+[info] The picture plan was read against the words {"problems":1,"mended":1}
+[info] Job book.artdirect cmycpp1u1001i5as8azatzwnm done in 30753ms
+littlest-hat: plans done, 20 pages, $0.139, 33s
