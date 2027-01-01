@@ -32,7 +32,7 @@ import { LOCK_BUSY, SITE_BUSY } from "../spending/lock";
 import { getStorage, keys } from "../storage";
 import { listThemesForUser } from "../themes";
 import { samplesUser } from "./account";
-import { allStories, storiesIn, storyOf } from "./index";
+import { allStories, storiesIn, storyOf, type WithHidden } from "./index";
 import { drawNext } from "./editor";
 import { tellAdminsSampleStopped } from "./notify";
 import { peopleIn, SAMPLE_PEOPLE, type SamplePerson } from "./people";
@@ -56,22 +56,22 @@ export function sampleEstimateUsd(storyId: string, speed: PictureSpeed = "now"):
   return estimateFor({ length: (storyOf(storyId)?.starter.length ?? DEFAULT_STORY_LENGTH) as BookOptions["length"] }, { overnight: speed === "overnight" }).totalUsd + peopleIn(people).length * each;
 }
 
-/** `straight`: its pictures start at this speed as soon as the words are written, without anyone reading them first. */
-type Step = { storyId: string; round: string; step: number; straight?: PictureSpeed };
+/** `straight`: its pictures start at this speed as soon as the words are written, without anyone reading them first. `hidden`: a hidden story may be made. */
+type Step = { storyId: string; round: string; step: number; straight?: PictureSpeed; hidden?: boolean };
 
 async function queueStep(userId: string, step: Step, tx: Prisma.TransactionClient = db, delayMs = 0) {
   await enqueue("sample.make", step, { userId, id: `${stepIds(step.round)}${step.step}`, runAfter: new Date(Date.now() + delayMs) }, tx);
 }
 
-/** The button: makes the story's sample. A second press while it is being made changes nothing. */
-export async function makeSample(storyId: string, straight?: PictureSpeed): Promise<SampleResult> {
-  if (!SAMPLE_PEOPLE[storyId] || !storyOf(storyId)) return { ok: false, message: NOT_CHOSEN };
+/** The button: makes the story's sample. A second press while it is being made changes nothing. Only the test scripts pass `hidden`. */
+export async function makeSample(storyId: string, straight?: PictureSpeed, { hidden }: WithHidden = {}): Promise<SampleResult> {
+  if (!SAMPLE_PEOPLE[storyId] || !storyOf(storyId, { hidden })) return { ok: false, message: NOT_CHOSEN };
   const user = await samplesUser();
   const round = newRound();
   try {
     await db.$transaction(async (tx) => {
       await tx.sampleDraft.create({ data: { storyId, round } });
-      await queueStep(user.id, { storyId, round, step: 0, straight }, tx);
+      await queueStep(user.id, { storyId, round, step: 0, straight, hidden }, tx);
     });
   } catch (err) {
     if ((err as { code?: string }).code !== "P2002") throw err;
@@ -256,7 +256,7 @@ export async function sampleMakeHandler(job: GenerationJob): Promise<JobOutcome>
 
   let book = await db.book.findFirst({ where: { userId, childId: ids[0] }, select: { id: true } });
   if (!book) {
-    const story = storiesIn(await listThemesForUser(userId)).find((s) => s.starter.id === at.storyId);
+    const story = storiesIn(await listThemesForUser(userId), at).find((s) => s.starter.id === at.storyId);
     if (!story) throw new PermanentProviderError("This story isn't offered any more.");
     const r = await createAndStartBook(userId, {
       childId: ids[0],

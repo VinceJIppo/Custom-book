@@ -339,18 +339,19 @@ export interface HouseStory<T = ThemeConfig> {
  * (a listing with isBuiltIn false: an admin's draft or copy) is never one of them, whatever its
  * config says, so a copy saved before copies dropped houseOrder stays out too. A newborn
  * hero gets only the stories made for newborns; everyone else never sees those. A pet star gets
- * only the stories made for pets, and a child never sees those.
+ * only the stories made for pets, and a child never sees those. `hidden` adds the hidden stories: only
+ * for the scripts that test a story before parents may see it, never for a page.
  */
 export function houseStories<T extends ThemeConfig | { config: ThemeConfig; isBuiltIn?: boolean }>(
   themes: T[],
-  { newborn = false, pet = false, grandparent = false }: { newborn?: boolean; pet?: boolean; grandparent?: boolean } = {},
+  { newborn = false, pet = false, grandparent = false, hidden = false }: { newborn?: boolean; pet?: boolean; grandparent?: boolean; hidden?: boolean } = {},
 ): Array<HouseStory<T>> {
   const cfg = (t: T): ThemeConfig => ("config" in t ? t.config : t) as ThemeConfig;
   const custom = (t: T) => "config" in t && t.isBuiltIn === false;
   const forHero = (c: ThemeConfig) =>
     grandparent ? !!c.forGrandparents : pet ? !!c.forPets : !c.forPets && !c.forGrandparents && (newborn ? !!c.forNewborns || !!c.newbornGrows : !c.forNewborns);
   return themes
-    .filter((t) => !custom(t) && cfg(t).houseOrder !== undefined && !cfg(t).hidden && forHero(cfg(t)))
+    .filter((t) => !custom(t) && (cfg(t).hidden ? hidden : cfg(t).houseOrder !== undefined) && forHero(cfg(t)))
     .sort((a, b) => (cfg(a).houseOrder ?? 0) - (cfg(b).houseOrder ?? 0))
     .flatMap((t) => (cfg(t).starters ?? []).map((starter) => ({ theme: t, starter })));
 }
