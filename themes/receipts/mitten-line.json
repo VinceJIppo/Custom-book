@@ -1,9 +1,9 @@
 {
   "story": "mitten-line",
   "kind": "new",
-  "hash": "2c091f74ca3c66fab5480fd86d02aee8630dc528beeab5557627eac9d467878d",
+  "hash": "b05e2c840b3a99529c5be463b2bc8e0ce19db4eeadf2c94c38d0f5d752172e36",
   "result": "partial",
-  "commit": "e8b4450c1220",
+  "commit": "710cdc1bb023",
   "date": "2027-01-01",
   "reason": "Nothing failed so far, and not everything was run. Still to pass: the plan read by the word judges: not run; real words read by the word judges: not run; the picture plan read against the words: not run; the hard pages painted and judged: not run; the card pictures judged: not run; one whole book: not run.",
   "parts": {

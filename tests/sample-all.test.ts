@@ -99,7 +99,7 @@ describe("making every sample at once", () => {
       expect(options).toMatchObject({ pictureSpeed: "now", readFirst: false, starterId: id });
     }
     // Everyone was drawn once, from words alone, and a newborn as one.
-    const everyone = Object.values(SAMPLE_PEOPLE).flatMap(peopleIn);
+    const everyone = IDS.flatMap((id) => peopleIn(SAMPLE_PEOPLE[id]));
     const asked = sheets.mock.calls.map(([r]) => [r.subject, r.description, r.photos.length, r.count]);
     expect(asked).toHaveLength(everyone.length);
     expect(asked).toEqual(expect.arrayContaining(everyone.map((p) => [p.baby ? "newborn" : p.kind, p.look, 0, 1])));
