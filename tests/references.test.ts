@@ -505,6 +505,9 @@ describe("the drawings every page copies, made once before the pages", () => {
     images.pages = [];
     images.sheets = [];
     expect(await retryBook(b.userId, bookId)).toMatchObject({ ok: true });
+    // Until the drawings are there only the cover they wrote a note for is waiting to be made.
+    const waiting = await db.generationJob.findMany({ where: { bookId, type: { in: ["page.illustrate", "book.cover"] }, status: "queued" }, select: { type: true, payload: true } });
+    expect(waiting).toEqual([{ type: "book.cover", payload: { note: "make the hat red", redraw: true } }]);
     await drainQueue();
     b = await book();
     expect(b.status).toBe("ready");
