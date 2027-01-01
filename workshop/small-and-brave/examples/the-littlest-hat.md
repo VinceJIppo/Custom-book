@@ -54,6 +54,9 @@ Page 18 always names what the family chose. A guess is always a "maybe", never a
 - The baby stays a baby. We never guess what the child will look like grown up.
 - In every daydream a grown-up holds the baby, head supported and face clear. The baby never sits up or holds anything, and no hat covers the face.
 - In the car, the seat is in the back and faces backward, with snug straps and no coat, blanket or toy around the baby. When the car pulls over, the baby stays buckled.
+- The car is always whole. The first sample showed it cut open from the side, with the baby facing forward and Mama in a row of her own, so each picture of the car now takes one of three views (`lib/books/car.ts`): the whole car from outside (pages 4, 11 and 15), from the rear window looking forward, or through the open back door while it is parked.
+- In the back there is one seat: the baby's car seat, with Mama right next to it.
+- The green hat is plain, with no pom-pom.
 - Indoors the hat comes off. From page 16 on the baby is in someone's arms, and page 19 is the one big clear picture of the baby's face.
 
 ## Family Parts
@@ -100,5 +103,5 @@ Built and put on the live site on 2026-12-31.
 - **20 pages,** like the other books: 26 printed pages, with one patterned page near the end. It was 16 at first, a mistake in the draft, and ended with three extra pages.
 - **A guess that was changed:** page 7 was first "Maybe you'll be a runner". A reader pointed out how that would feel to a family whose baby may not walk, so it became strawberries.
 - **Tried with the real writer** on 2026-12-31, for two families: `../littlest-hat-real-run.md`. Its card pictures are painted too ($0.10).
-- **Its sample book** is ready to make: Rosie with Mama and Daddy, in the approved words. The button is on the Sample books page once the story is live, for about $4.33 by the app's own estimate.
-- **Still to do:** the owner makes, reads and publishes the sample on the Sample books page.
+- **Its sample book:** the owner made the first one on 2027-01-01. It has the old 16 pages, and its car pictures were wrong (see The Pictures), so it needs Start over on the Sample books page, for about $4.33 by the app's own estimate.
+- **Still to do:** paint a few test pictures of the car, then the owner starts the sample over, reads it and publishes it.

@@ -6,6 +6,7 @@ import { VIGNETTE_STYLES, type ArtStyle } from "../../schemas/theme";
 import { petBibleText, type CharacterBible, type TextZone } from "../../schemas/story";
 import type { CharacterSheetRequest, IllustrationRequest, SceneSet } from "./types";
 import { HAIR_LENGTHS, type HairLength } from "../../schemas/child";
+import { carPaintRule, mentionsCar, showsTheCar } from "../../books/car";
 
 export const STYLE_DESCRIPTIONS: Record<ArtStyle, string> = {
   "watercolor-storybook":
@@ -108,6 +109,9 @@ const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows
       : req.heroGrownUp
         ? heroGrownUpRule(req.childName)
         : "";
+
+/** The babies in a picture: the hero, and any baby in the cast. */
+const babiesIn = (req: { childName: string; cast?: Array<{ name: string; newborn?: boolean }> }) => [req.childName, ...(req.cast ?? []).filter((c) => c.newborn).map((c) => c.name)];
 
 /** True when this page has plan lines (lib/books/state.ts). Pages without them keep today's prompt word for word. */
 const hasPlan = (req: IllustrationRequest) => !!req.scene.plan?.lines.length;
@@ -286,6 +290,8 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     `Characters present: ${req.scene.characters.join(", ") || req.childName}.`,
     `Setting: ${req.scene.setting}.`,
     `Mood: ${req.scene.mood}. Camera: ${req.scene.framing}.`,
+    // After the scene, so it wins over a plan that still sees the car from the side.
+    req.heroRides && showsTheCar(req.scene) ? carPaintRule(babiesIn(req)) : "",
     req.palette.length ? `Color palette leaning on ${req.palette.join(", ")}.` : "",
     spaceLine(req),
     // A whole-book check's correction (lib/jobs/handlers/bookCheck.ts), kept apart from the parent's note.
@@ -505,6 +511,7 @@ export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; ch
     opts.keep ? `Keep the place and the land exactly as they are in the first image unless the requested change is about them: ${noEndDot(opts.keep)}.` : "",
     // Whatever the change asks for, a newborn hero stays a newborn.
     heroBabyRule(opts),
+    opts.heroRides && mentionsCar(opts.instruction) ? carPaintRule(babiesIn(opts)) : "",
     `Art style: ${techniqueOf(opts.style)}.`,
     // Same choice as the first drawing: vignette pages print the words above the picture, never on it.
     VIGNETTE_STYLES.has(opts.style)

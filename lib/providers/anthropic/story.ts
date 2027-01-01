@@ -48,7 +48,7 @@ import {
 } from "../../schemas/story";
 import { note, phrase } from "../../schemas/story";
 import { cleanDashes, cleanStoryText, cleanTitle, proseProblems, tooLongAfterEdit, verseProblems, verseShape } from "../../schemas/storyText";
-import { ART_STYLES, STORY_BEAT_MAX, ThemeConfigSchema, VIGNETTE_STYLES, babyGrows, type ThemeConfig } from "../../schemas/theme";
+import { ART_STYLES, STORY_BEAT_MAX, ThemeConfigSchema, VIGNETTE_STYLES, babyGrows, babyRides, type ThemeConfig } from "../../schemas/theme";
 import type { ProfileSubject } from "../../schemas/child";
 import { addCost, afterPaid, costOf, PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
@@ -81,6 +81,7 @@ import { setupProblems } from "../../books/setup";
 import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
+import { carIsNoPlace, carProblems } from "../../books/car";
 import { placeId, planNames, stateProblems } from "../../books/state";
 import { approvedWords, nothingToWrite, withWritten, writtenProblems, type BookWords } from "../../books/approvedWords";
 import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, heroCallName, parentNotes } from "../../books/familyNames";
@@ -874,11 +875,11 @@ export class AnthropicStoryProvider implements StoryProvider {
       },
       // The plan's problems share this one extra try; code settles everything else (lib/books/state.ts).
       softCheck: (a) =>
-        [...new Set([...earlyPropProblems(a.pages, manuscriptPages, a.props), ...setProblems(a, manuscriptPages), ...stateProblems(a.set, a.pages, manuscriptPages, planNames(ctx, outline.characters, a.set))])].concat(spreadNotes(a.pages)),
+        [...new Set([...(babyRides(ctx) ? carProblems(a) : []), ...earlyPropProblems(a.pages, manuscriptPages, a.props), ...setProblems(a, manuscriptPages), ...stateProblems(a.set, a.pages, manuscriptPages, planNames(ctx, outline.characters, a.set))])].concat(spreadNotes(a.pages)),
       maxTokens: MAX_TOKENS.artDirection,
     });
     // Code tidies whatever the one extra try left (unknown places, the set picture's place, when each prop arrives).
-    const art = normalizeSet(res.value, manuscriptPages);
+    const art = normalizeSet(babyRides(ctx) ? carIsNoPlace(res.value) : res.value, manuscriptPages);
     return { usage: res.usage, value: { pages: settleLayouts(art.pages, ctx.options.style), coverScene: art.coverScene, storySummary: art.storySummary, set: art.set } };
   }
 

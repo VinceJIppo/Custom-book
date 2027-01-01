@@ -10,7 +10,8 @@ import { heroIsGrownUp, heroIsPet, heroSpecies, type CastMemberSnapshot } from "
 import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, babyRides, familyPartFor } from "../../schemas/theme";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
-import { approvedWords, talksToTheStar, type BookWords } from "../../books/approvedWords";
+import { approvedWords, talksToTheStar, whoIsInTheCar, type BookWords } from "../../books/approvedWords";
+import { carPlanRule } from "../../books/car";
 import { callThemFor, coStarCall, coStarNames, coStarsOf, grownUpCall, heroCallName, namesReminder, namingRule, realPeopleForEditor, realPeopleInGuide, starsOf } from "../../books/familyNames";
 
 /**
@@ -372,7 +373,22 @@ function grandparentSceneRule(ctx: StoryContext): string {
 /** Where newborns are in a car, in a story with a drive (babyRides): each buckled in a seat of their own. */
 function inTheCar(names: string[]): string {
   const one = names.length === 1;
-  return `. In the car (and only there), ${one ? names[0] : "each baby"} is buckled in a baby car seat${one ? "" : " of their own"} on the back seat, leaning back, facing the back of the car, with flat snug straps and no coat, blanket or toy around ${one ? names[0] : "them"}: write that in ${one ? `${names[0]}'s` : "each baby's"} where on those pages`;
+  return `. In the car (and only there), ${one ? names[0] : "each baby"} is buckled in a baby car seat${one ? "" : " of their own"} on the back seat, leaning back, facing the rear window (never the way the car drives), with flat snug straps and no coat, blanket or toy around ${one ? names[0] : "them"}: write that in ${one ? `${names[0]}'s` : "each baby's"} where on those pages`;
+}
+
+/** Every newborn baby in the book: the hero, unless the hero grows over it, and any baby in the cast. */
+function newbornNames(ctx: StoryContext): string[] {
+  const cast = (ctx.cast ?? []).filter((m) => m.kind === "child" && m.newborn).map((m) => m.nickname || m.name);
+  return [ctx.child.newborn && !babyGrows(ctx) ? heroCallName(ctx.child) : "", ...cast].filter(Boolean);
+}
+
+/** How the car is planned, in a story with a drive (lib/books/car.ts), or "". */
+function carSceneRule(ctx: StoryContext): string {
+  if (!babyRides(ctx)) return "";
+  const cast = ctx.cast ?? [];
+  // Behind the driver: the hero, every other child, and the grown-up beside them when someone else drives.
+  const riders = 1 + cast.filter((m) => m.kind === "child").length + (whoIsInTheCar(cast).driver ? 1 : 0);
+  return carPlanRule(newbornNames(ctx), riders);
 }
 
 /** The picture-plan rule for every newborn baby in the book (the hero and any baby in the cast), or "". */
@@ -381,7 +397,7 @@ function newbornSceneRule(ctx: StoryContext): string {
   const growing = babyGrows(ctx)
     ? `${hero} is a baby who grows over this book: plan ${hero} at the age each page's words give, a tiny newborn held close or lying down at first, and sitting up (propped or in a high chair) or crawling only once the words have ${hero} do so; on the cover ${hero} is held close or lying on a soft blanket. Never plan ${hero} standing or walking.`
     : "";
-  const names = [ctx.child.newborn && !growing ? hero : "", ...(ctx.cast ?? []).filter((m) => m.kind === "child" && m.newborn).map((m) => m.nickname || m.name)].filter(Boolean);
+  const names = newbornNames(ctx);
   if (!names.length) return growing;
   const who = names.length === 1 ? `${names[0]} is a newborn baby` : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} are newborn babies`;
   return [growing, `${who}: in every scene, and on the cover, ${names.length === 1 ? names[0] : "each baby"} is held in someone's arms, carried in a sling, or lying in a pram, a crib or on a blanket${babyRides(ctx) ? inTheCar(names) : ""}. Never plan ${names.length === 1 ? names[0] : "them"} standing, walking, crawling, sitting up alone or holding things.`].filter(Boolean).join(" ");
@@ -1119,6 +1135,7 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
         ? `The hero: ${heroCallName(ctx.child)}, a newborn baby.`
         : `The hero: ${heroCallName(ctx.child)}, age ${ctx.child.age}.`,
     newbornSceneRule(ctx),
+    carSceneRule(ctx),
     petSceneRule(ctx),
     grandparentSceneRule(ctx),
     "Characters as they must look (name real people in each scene's characters exactly as written here, so the illustrator can match their reference sheets):",
