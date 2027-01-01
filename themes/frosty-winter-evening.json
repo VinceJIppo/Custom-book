@@ -20,12 +20,11 @@
     "the same words on sunny days and muddy days",
     "a tiny kitten comes to live with the child",
     "he has always slept curled against a big warm cat",
-    "a busy first day of pouncing and tumbling",
+    "a first day of pouncing and tumbling",
     "bedtime and a small cry from the basket",
-    "he is the child's to look after",
     "a jingly ball he will not chase",
     "a basket by the warm radiator and still a small cry",
-    "a hand on the child's own heart",
+    "the basket back beside the bed and a hand on the child's own heart",
     "patting him softly in time: thump, thump",
     "purring and sleep while the frost sparkles on the window"
   ],
@@ -42,19 +41,16 @@
   },
   "contentRules": [
     "real world only: Saffron acts like a real kitten (he mews, pounces, kneads and purrs) and never talks; no magic",
-    "the refrain is exactly \"Every beat says I love you\", said at most three times: at the start, when the child passes it on, and on the last page",
-    "the words never change with the child's mood or muddles: that steady love is the heart of the story, shown and never preached",
     "Saffron is healthy and safe the whole time: he is only lonely, never sick, hurt, lost or a stray",
-    "the child holds Saffron gently with two hands under his middle and never squeezes; at night he stays in his basket and the child pats him there",
+    "the child lifts Saffron gently with two hands under his middle and never squeezes; at night he stays in his basket and the child pats him there",
     "the winter night is calm and cozy: frost on the glass and no snowstorm, wind, power cuts or scary sounds",
-    "the child chooses to settle Saffron and finds the answer; any grown-up says goodnight but never settles him",
     "show the child only at their current age: no baby pictures, growing-up scenes or glimpses of the future",
     "any grown-up the family has not added is simply 'a grown-up', unnamed, with their face out of view",
     "if the family's own pet is in the book, it is gentle with Saffron by day but sleeps in its own bed in another room, so it never settles him",
     "no brand names and no readable words on signs, books or labels in the pictures"
   ],
   "familyParts": {
-    "grownUp": "Taught the child the bedtime words: at the start the child rests an ear on their chest, hears thump, thump, and they say the words together. At the end they look in and tuck the child back into bed.",
+    "grownUp": "At the start the child rests an ear on their chest and hears thump, thump there too, and they say the words together. Says goodnight from the doorway and never settles the kitten. At the end, looks in from the doorway.",
     "youngerChild": "The younger child helps unpack the kitten's basket and roll his jingly ball. At bedtime they watch from their own bed and are the first to whisper that Saffron is purring.",
     "olderChild": "The older child shows the hero how to hold Saffron with two gentle hands by day. At bedtime they listen from the doorway, and when the purring starts they give the hero a quiet thumbs up.",
     "withoutGrownUp": "The bedtime words are the child's own, said with a hand on their heart. A grown-up says goodnight from the doorway, face out of view, and never comes in to settle the kitten: the child does that."
@@ -67,7 +63,101 @@
       "trait": "Empathy",
       "whimsy": 1,
       "voice": "quiet-wisdom",
-      "idea": "Every night the child lays a hand on their chest, feels thump, thump, and whispers the same words on sunny days and muddy days: \"Every beat says I love you\" (shown at the start). A tiny kitten named Saffron moves in. He has always slept against a big warm cat, so at bedtime he cries in his basket. He is the child's to look after, so the child gets up. A jingly ball fails: he isn't bored. A basket by the radiator fails: he is warm but still cries. The child feels their own thump, thump, guesses he misses a heartbeat and pats him softly in time, whispering the words. He purrs and sleeps."
+      "idea": "Every night the child lays a hand on their chest, feels thump, thump, and whispers the same words on sunny days and muddy days: \"Every beat says I love you\" (shown at the start). A tiny kitten named Saffron moves in. He has always slept against a big warm cat, so at bedtime he cries in his basket. He is the child's to look after, so the child gets up. A jingly ball fails: he isn't bored. The warm radiator fails: he is warm but still cries. The child feels their own thump, thump, guesses he misses a heartbeat and pats him softly in time, whispering the words. He purrs and sleeps.",
+      "openingPages": 8,
+      "plan": {
+        "pages": [
+          "Every night at bedtime, the child lies in bed with one hand on their own chest and feels it: thump, thump.",
+          "Then come the bedtime words: \"Every beat says I love you.\" A grown-up, if there is one, has a thump, thump in their chest too, and says the words along.",
+          "The words are the same on sunny days and on muddy days. They were the same on the day the child wore the mud indoors.",
+          "One frosty winter morning a grown-up's hands carry in a small box, and out climbs a kitten. He is tiny and ginger, with four white paws. His name is Saffron.",
+          "Until today he lived in another house. Every night there he slept curled up against a big warm cat.",
+          "Now he lives here, and he is the child's to look after. The child sets his round basket beside the bed and puts a soft blanket in it.",
+          "All day Saffron plays in the bedroom. He pounces on a jingly ball. He pounces on the child's sock. The child's foot is still in it.",
+          "He tumbles off the edge of the rug. He sits up and looks hard at the rug, as if the rug did it.",
+          "Early blue dusk comes, and frost on the window. The child lifts Saffron into his basket with two gentle hands, gets into bed and turns the lamp low.",
+          "From beside the bed comes a small sound. Mew. Two green eyes look over the edge of the basket. Mew.",
+          "The child gets up, sits on the rug and rolls the jingly ball past the basket. It jingles all the way to the wall. Saffron does not even look. Mew.",
+          "The child thinks he may be cold. The child carries the basket, with Saffron in it, across the rug to the warm radiator under the window.",
+          "The child waits beside him. Soon the basket is warm. The blanket is warm. Saffron's paws are warm, all four. Mew, says Saffron.",
+          "The child carries the basket back to its place beside the bed, and sits down on the rug next to it. The house is very quiet.",
+          "The child lays a hand on their own chest, the way it goes every night. Thump, thump. Thump, thump.",
+          "The child thinks of the big warm cat, and of Saffron curled up against her every night. A big warm cat has a thump, thump too.",
+          "The child keeps one hand on their own chest and lays the other on Saffron's side. Thump, thump, goes the chest. Pat, pat, goes the hand, soft and slow, just in time.",
+          "\"Every beat says I love you,\" the child whispers. Nobody says mew. One green eye closes. Then the other one.",
+          "Now there is a new sound in the basket, small and rumbly. Saffron is purring. His white paws push at the blanket, slower and slower, and then they stop.",
+          "Frost sparkles on the window. The child lies in bed, one hand on their own chest and one hanging down into the basket. Thump, thump. \"Every beat says I love you.\""
+        ],
+        "samples": [
+          {
+            "page": 1,
+            "text": "Every night at bedtime, {child} lay in bed and put one hand over the place that goes thump. And there it was. Thump, thump. Thump, thump."
+          },
+          {
+            "page": 7,
+            "text": "All day long, Saffron played. He pounced on the jingly ball. He pounced on {child}'s sock. {child}'s foot was still in it."
+          },
+          {
+            "page": 20,
+            "text": "Frost sparkled on the window. {child} lay in bed, one hand over the place that goes thump, and one hanging down into the basket. Thump, thump. \"Every beat says I love you.\""
+          }
+        ],
+        "notes": [
+          "Secret until page 16: nobody says or guesses earlier what Saffron misses. Page 5 only says where he used to sleep.",
+          "Keep word for word: \"Every beat says I love you.\" It is said three times only: pages 2, 18 and 20. It is the last line of the book.",
+          "The failed tries are the ball (page 11) and the radiator (pages 12 and 13). For little ones, the ball can be very short.",
+          "The basket stands beside the bed on every page, except by the radiator on pages 12 and 13. Saffron stays in it all night."
+        ],
+        "mustSay": [
+          {
+            "page": 1,
+            "any": [
+              "thump"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 5,
+            "any": [
+              "warm cat",
+              "big cat"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 18,
+            "any": [
+              "every beat says I love you"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 20,
+            "any": [
+              "every beat says I love you"
+            ],
+            "when": "on"
+          }
+        ]
+      },
+      "hardPages": [
+        {
+          "page": 13,
+          "ask": [
+            "Is the kitten's basket on the floor right next to the radiator under the window?",
+            "Is the kitten inside the basket?",
+            "Is the child beside the basket, out of bed?"
+          ]
+        },
+        {
+          "page": 17,
+          "ask": [
+            "Is one of the child's hands on the child's own chest?",
+            "Is the child's other hand resting on the kitten?",
+            "Is the kitten lying in a basket on the floor beside the bed?"
+          ]
+        }
+      ]
     }
   ],
   "houseOrder": 3,
