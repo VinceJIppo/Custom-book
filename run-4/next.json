@@ -1,0 +1,3 @@
+{"number": 4, "jobs": [
+  {"id": "car-tiles", "script": "check-tiles", "max": 0.6, "args": ["--ask", "Do the baby and the driver's seat face opposite ways, so that the baby's feet point to the rear window of the car?"]}
+]}
