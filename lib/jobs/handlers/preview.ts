@@ -10,6 +10,7 @@ import { notifyPreviewReady } from "../../books/notify";
 import { settleLayouts } from "../../books/paginate";
 import { openingBook, openingPage, readOpening } from "../../books/opening";
 import { pageOf, PREVIEW_PICTURES, queuePreviewPictures, tellIfStopped, type PreviewPicture } from "../../books/preview";
+import { log } from "../../log";
 import { getStoryProvider } from "../../providers/registry";
 import { afterPaid, PermanentProviderError } from "../../providers/types";
 import { getStorage, keys } from "../../storage";
@@ -66,6 +67,7 @@ export async function previewPictureHandler(job: GenerationJob): Promise<JobOutc
   const other = opening.pages.find((p) => p.pageNumber !== number)?.scene.action;
   const story = page && args.story ? { ...args.story, ...(number === 1 ? { nextMoment: other } : { previousMoment: other }) } : args.story;
   // Painted once and not checked, so it is ready sooner and costs less: a parent who buys the book looks it over.
+  // Only one with questions of its own (starter.hardPages) is checked, and painted once more when it fails one.
   const r = await renderArt({ ...args, story, check: false, priorDraws: priorDraws(job) });
   return afterPaid(r.usage, async () => {
     const at = `${keys.bookPrefix(book.userId, book.childId, book.id)}preview/${which}-${job.id}`;
@@ -77,6 +79,7 @@ export async function previewPictureHandler(job: GenerationJob): Promise<JobOutc
       working = `${at}-work.${extFor(r.working.mimeType)}`;
       await getStorage().put(working, r.working.data, r.working.mimeType);
     }
+    if (r.failed.length || opening.notes?.[which]) await keepNotes(book.id, which, r.failed);
     const data = which === "cover" ? { coverKey: key } : which === "page1" ? { page1Key: key, page1WorkingKey: working } : { page2Key: key, page2WorkingKey: working };
     if (!(await db.bookPreview.updateMany({ where: { bookId: book.id }, data })).count) {
       // The book was deleted while this was painted: the files go too, and the picture is still charged.
@@ -86,6 +89,19 @@ export async function previewPictureHandler(job: GenerationJob): Promise<JobOutc
     await sayHowItWent(book.id, job.id);
     return { usage: r.usage, result: { key } };
   });
+}
+
+/** What a picture still gets wrong goes with the opening, so the page is flagged once the book is bought (paintedPage). */
+async function keepNotes(bookId: string, which: PreviewPicture, failed: string[]) {
+  // The three pictures are painted at the same time: one that finds the row changed under it reads it again.
+  for (let tries = 0; tries < 10; tries++) {
+    const row = await db.bookPreview.findUnique({ where: { bookId }, select: { opening: true, updatedAt: true } });
+    if (!row) return;
+    const opening = row.opening as Record<string, unknown> & { notes?: Record<string, string[]> };
+    const next = { ...opening, notes: { ...opening.notes, [which]: failed } } as unknown as Prisma.InputJsonValue;
+    if ((await db.bookPreview.updateMany({ where: { bookId, updatedAt: row.updatedAt }, data: { opening: next } })).count) return;
+  }
+  log.warn("A first picture's notes couldn't be kept", { book: bookId, which });
 }
 
 /** The last picture says the pages are ready, once, even when two finish together. One that failed before it is told about too. */

@@ -24,6 +24,8 @@ export interface IllustrationRequest {
   label: string;
   /** Optional parent note, e.g. "make him smile". */
   note?: string;
+  /** The story's own yes or no questions for this page (starter.hardPages): the finished picture must pass each one. */
+  ask?: string[];
   /** The whole story, so each picture fits its place in it. */
   story?: StoryContextForArt;
   /** Other real people in this picture, each drawn from their own character sheet (sent after the hero's) or description. */

@@ -274,7 +274,8 @@ export function keepPainted<P extends { pageNumber: number; scene: { place?: str
 /** What a page with a painted picture is saved with. */
 export const paintedPage = (painted: PaintedOpening | null, pageNumber: number) => {
   const picture = painted?.pages.get(pageNumber);
-  return picture ? { ...picture, imageStatus: "ready" } : {};
+  const notes = painted?.opening.notes?.[`page${pageNumber}`];
+  return picture ? { ...picture, ...(notes?.length ? { imageStatus: "flagged", qaIssues: notes } : { imageStatus: "ready" }) } : {};
 };
 
 /** The story pages whose picture came from the book's preview, so the whole-book check never paints over what the parent chose. */

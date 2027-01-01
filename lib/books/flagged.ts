@@ -1,6 +1,6 @@
 /**
- * What the page editor tells a parent about a flagged picture, from the page's qaIssues. Four
- * groups: the family on a crowded page ("People: " someone missing or drawn like someone else), the
+ * What the page editor tells a parent about a flagged picture, from the page's qaIssues. Five
+ * groups: the story's own questions it fails ("Question: ", starter.hardPages), the family on a crowded page ("People: " someone missing or drawn like someone else), the
  * words ("Story: "), the pages around it ("Plan: " from the picture's own check against the page's
  * plan, "Continuity: " from the look at the whole book) and the hero's likeness (the rest).
  */
@@ -10,6 +10,8 @@ export interface FlaggedNote {
   story: string[];
   fit: string[];
   likeness: string[];
+  /** Only when there are any. */
+  asked?: string[];
 }
 
 const FIT = /^(Plan|Continuity): /;
@@ -31,15 +33,16 @@ export function flaggedNote(issues: string[]): FlaggedNote {
   const people = issues.filter((i) => i.startsWith("People: ")).map((i) => i.slice(8));
   const story = issues.filter((i) => i.startsWith("Story: ")).map((i) => i.slice(7));
   const fit = issues.filter((i) => FIT.test(i)).map(fitLine);
-  const likeness = issues.filter((i) => !i.startsWith("Story: ") && !i.startsWith("People: ") && !FIT.test(i)).map((i) => i.replace(/^Likeness: /, ""));
+  const asked = issues.filter((i) => i.startsWith("Question: ")).map((i) => i.slice(10));
+  const likeness = issues.filter((i) => !i.startsWith("Question: ") && !i.startsWith("Story: ") && !i.startsWith("People: ") && !FIT.test(i)).map((i) => i.replace(/^Likeness: /, ""));
   // What may be wrong, in one sentence: the family, the words and the pages around it, then the hero's likeness.
-  const misses = [people.length ? "show everyone like their own drawing" : "", story.length ? "match the words" : "", fit.length ? "fit the pages around it" : ""].filter(Boolean).join(" or ");
+  const misses = [asked.length ? "get its most important detail right" : "", people.length ? "show everyone like their own drawing" : "", story.length ? "match the words" : "", fit.length ? "fit the pages around it" : ""].filter(Boolean).join(" or ");
   const headline = !misses
     ? "The hero may not look quite like the character sheet here."
     : likeness.length
       ? `This picture may not ${misses}, and the hero may not look quite like the character sheet.`
-      : story.length && !fit.length && !people.length
+      : story.length && !fit.length && !people.length && !asked.length
         ? "This picture may not match the words on the page."
         : `This picture may not ${misses}.`;
-  return { headline, people, story, fit, likeness };
+  return { headline, people, story, fit, likeness, ...(asked.length ? { asked } : {}) };
 }

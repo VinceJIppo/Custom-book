@@ -1,4 +1,4 @@
-import { READING_LEVEL_RULES } from "../../schemas/book";
+import { DEFAULT_STORY_LENGTH, READING_LEVEL_RULES } from "../../schemas/book";
 import { voiceFor } from "../../schemas/voices";
 import { verseShape, wordCap } from "../../schemas/storyText";
 import type { BlindRead, Outline, Scene } from "../../schemas/story";
@@ -548,6 +548,23 @@ export function fillPlanNames(text: string, ctx: StoryContext): string {
 }
 
 /**
+ * The chosen story's hard pages with their yes or no questions, names filled in (page 0 is the cover). None for
+ * a book of another length than the story's own: its pages hold other moments.
+ */
+export function hardPagesOf(ctx: StoryContext): Array<{ page: number; ask: string[] }> {
+  const starter = chosenStarter(ctx);
+  if (!starter?.hardPages?.length || (starter.length ?? DEFAULT_STORY_LENGTH) !== ctx.options.length) return [];
+  return starter.hardPages.map((h) => ({ page: h.page, ask: h.ask.map((q) => fillPlanNames(q, ctx)) }));
+}
+
+/** What the picture planner is told of them, for these pages (all when left out). */
+function hardPagesRule(ctx: StoryContext, pages?: number[]): string {
+  const hard = hardPagesOf(ctx).filter((h) => !pages || pages.includes(h.page));
+  if (!hard.length) return "";
+  return `THE HARD PICTURES. After painting, someone who sees only the picture answers these questions, and every answer must be a clear yes. Choose each scene's action, framing and mustShow so that the answer can be seen without the words, with nothing that decides it hidden or outside the picture, and plan nothing that makes an answer "no":\n${hard.map((h) => `${h.page === 0 ? "The cover" : `Page ${h.page}`}: ${h.ask.join(" ")}`).join("\n")}`;
+}
+
+/**
  * The general rules ask for a reason and a link on every page. On a planned story that put a motive in front
  * of events the plan simply states ("It was too pretty to leave behind, so...") and an explanation behind
  * its jokes, which the owner dislikes.
@@ -820,6 +837,7 @@ export function openingPrompt(ctx: StoryContext, problems?: string[]): string {
       ? '  - Layout: use "fullBleed" and textZone "top" on both pages. The words sit above one small picture that floats on the page, so frame each scene as a small, airy moment with space around it, and never plan open sky or empty ground for words.'
       : '  - Layout: page 1 is "fullBleed" (the picture fills the page and the words sit over it at the textZone, so leave calm, uncluttered space there: "top" or "bottom"). Page 2 is "fullBleed", or "imageTop" with textZone "bottom" (the picture above, the words under it) when it has more words. Never a spread.',
     `- coverScene: ${coverSceneRule(ctx)}`,
+    hardPagesRule(ctx, [0, 1, 2]),
     "",
     `Theme mood for the pictures: ${ctx.theme.artDirection.mood}.`,
     newbornSceneRule(ctx),
@@ -1294,6 +1312,7 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
     "First write the set (world, places with their spots, props, platePlace and states) as your rules describe, starting from the theme's setting above and the manuscript; then the pages. Someone looking only at the pictures must see why the story's problem is a problem (for example, why the hero cannot simply go around something that blocks the way). The app copies each page's states into its picture word for word and checks every picture against them, so a state that is wrong, vague or offers a choice is wrong on every page.",
     "Also write storySummary: the whole story in four to six plain sentences (beginning, problem, attempts, solution, ending) for the illustrator to read before every page.",
     `And a coverScene: ${coverSceneRule(ctx)}`,
+    hardPagesRule(ctx),
     retryNote(problems),
   ]
     .filter(Boolean)

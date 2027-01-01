@@ -310,6 +310,8 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     `Mood: ${req.scene.mood}. Camera: ${req.scene.framing}.`,
     // After the scene, so it wins over a plan that still sees the car from the side.
     req.heroRides && showsTheCar(req.scene) ? carPaintRule(babiesIn(req), req.scene) : "",
+    // What the story's maker says goes wrong on this page (starter.hardPages).
+    req.ask?.length ? `The hard part of this picture. Someone who has only the picture will be asked ${req.ask.length === 1 ? "this, and the answer" : "these, and every answer"} must be a clear yes, with nothing that decides it hidden or outside the picture: ${req.ask.join(" ")}` : "",
     req.palette.length ? `Color palette leaning on ${req.palette.join(", ")}.` : "",
     spaceLine(req),
     // A whole-book check's correction (lib/jobs/handlers/bookCheck.ts), kept apart from the parent's note.
