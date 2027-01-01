@@ -1,0 +1,11 @@
+[info] Job sample.make smp_91a59ed3a55ffeb2_0 done in 119ms
+[info] Job character.bible cmycsm2rz00065a47e1hm4zv4 done in 28ms
+[info] Job sample.make smp_91a59ed3a55ffeb2_1 done in 1107ms
+[info] Job book.outline cmycsm3px000d5a47zy8e428z done in 34ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmycsm3pw000b5a47pnx4uxwv","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Rescue at the Red Door {"storyId":"rescue-at-the-red-door"}
+[info] Job book.pages cmycsm3st000g5a47s6zelyoq done in 41ms
+[warn] art direction: quality problems, trying again {"attempt":1,"problems":["Page 6's picture shows \"narrow gap\", but the words only bring it in on page 7. Remove it from page 6's action, mustShow, continuity and characters.","Page 10 happens in the same place as page 9 but leaves out a grown-up, and no where step sends them away: list them in characters, or give a where \"away\" step on the page whose words make them leave (a thought or feeling is not leaving)."]}
+[info] The picture plan was read against the words {"problems":1,"mended":1}
+[info] Job book.artdirect cmycsm3w400165a47qz6bq9ni done in 368073ms
+rescue-at-the-red-door: plans done, 20 pages, $0.675, 371s

@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "sunny-classroom-plans.db" at "file:./.data/sunny-classroom-plans.db"
+
+SQLite database sunny-classroom-plans.db created at file:./.data/sunny-classroom-plans.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 238ms
+
+Seeded user parent@storystar.local and 29 built-in themes.
