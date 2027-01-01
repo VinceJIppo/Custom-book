@@ -4,7 +4,7 @@ import { withSpecies } from "../../books/appearance";
 import { heroCallName } from "../../books/familyNames";
 import { storyContextFor } from "../../books/context";
 import { queuePictures } from "../../books/pictures";
-import { MAX_DRAWN_PEOPLE, drawsIn, dressedBible, outfitId, referencesOf, wantedReferences, type References, type WantedReferences } from "../../books/references";
+import { MAX_DRAWN_PEOPLE, dressedBible, outfitId, referencesOf, wantedReferences, type References, type WantedReferences } from "../../books/references";
 import { plateOf, setOf } from "../../books/set";
 import { freshScene, skyOn } from "../../books/state";
 import { getConfig } from "../../config";
@@ -24,9 +24,9 @@ import { getStorage, keys } from "../../storage";
 import type { JobOutcome } from "../types";
 import { loadImage } from "./characters";
 import { maybeFinalizeBook } from "./finalize";
-import { bookGuide, castInScene, extFor, priorDraws, renderArt } from "./illustrate";
+import { bookGuide, castInScene, extFor, renderArt } from "./illustrate";
 
-/** Drawn at the same time: none needs another, and every page waits for the last of them. */
+/** Drawn at the same time: none needs another, and every page waits for the last of them. One by one when the worker is set to do one thing at a time (the advice for an image account with a low limit). */
 const AT_ONCE = 4;
 
 type Ctx = ReturnType<typeof storyContextFor>;
@@ -42,7 +42,9 @@ interface Todo {
   /** Its file's name. */
   file: string;
   draw: () => Promise<Drawing>;
-  add: (refs: References, key: string, draws: number) => void;
+  /** The approved drawing it is made from, which may be deleted meanwhile. */
+  from?: string;
+  add: (refs: References, key: string, usd: number) => void;
 }
 
 /**
@@ -68,8 +70,11 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
     return { result: { skipped: true } };
   }
   const have = referencesOf(book);
-  const todo = await stillToDraw(job, book, set, have);
+  const todo = await stillToDraw(book, set, have);
   const usages: Usage[] = [];
+  // A try cut off by a restart kept its drawings but never got to say what they cost: that is charged now.
+  const mine = [...have.places, ...have.outfits, ...have.people].filter((d) => d.key.includes(job.id)).reduce((n, d) => n + d.usd, 0);
+  if (mine - job.costUsd > 0.0001) usages.push({ provider: getImageProvider().name, costUsd: mine - job.costUsd });
   const spent = (): Usage => ({ ...sumUsage(getImageProvider().name, usages), imageCalls: usages.reduce((n, u) => n + (u.imageCalls ?? 0), 0), drawsCounted: true }) as Usage;
   const save = saver(book.id);
   let stopped: unknown;
@@ -77,33 +82,42 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
   const left = [...todo];
   const next = async () => {
     for (let t = left.shift(); t; t = left.shift()) {
-      const { id, file, add, draw } = t;
-      let took = 0;
+      const { id, file, from, add, draw } = t;
+      let paid = false;
       try {
         const r = await draw();
         usages.push(r.usage);
-        took = r.usage.imageCalls ?? 1;
+        paid = true;
         if (!r.image) {
           log.warn("A reference drawing came out wrong twice: its pages go by the words", { book: book.id, what: id.split(":")[0] });
-          await save((refs) => void refs.skipped.push({ id, draws: took }));
+          if ((await save((refs) => void refs.skipped.push({ id }))) === "gone") left.length = 0;
           continue;
         }
         const key = `${keys.bookPrefix(book.userId, book.childId, book.id)}set/${file}-${job.id}.${extFor(r.image.mimeType)}`;
         await getStorage().put(key, r.image.data, r.image.mimeType);
-        // The book was deleted while it was drawn: its file goes too, and it is still charged.
-        if (await save((refs) => add(refs, key, took))) drawn++;
-        else await deleteWithScreenCopy(key);
+        const kept = await save((refs) => add(refs, key, r.usage.costUsd), from);
+        if (kept === "kept") drawn++;
+        else {
+          // The book, or the drawing of them it was made from, was deleted while it was drawn: its file goes too,
+          // it is still charged, and for a deleted book nothing more is drawn.
+          await deleteWithScreenCopy(key);
+          if (kept === "gone") left.length = 0;
+        }
       } catch (err) {
-        const paid = costOf(err);
-        if (paid) usages.push(paid);
+        const cost = costOf(err);
+        if (cost) usages.push(cost);
         if ((err as { permanent?: boolean }).permanent) {
           log.warn("A reference drawing can't be made: its pages go by the words", { book: book.id, what: id.split(":")[0], err: errorMessage(err) });
-          await save((refs) => void refs.skipped.push({ id, draws: paid?.imageCalls ?? 0 })).catch(() => undefined);
-        } else stopped ??= err;
+          await save((refs) => void refs.skipped.push({ id })).catch(() => undefined);
+        } else {
+          stopped ??= err;
+          // Drawn and paid for, but it couldn't be kept: nothing more is bought until saving works again.
+          if (paid) left.length = 0;
+        }
       }
     }
   };
-  await Promise.all(Array.from({ length: AT_ONCE }, next));
+  await Promise.all(Array.from({ length: getConfig().WORKER_CONCURRENCY === 1 ? 1 : AT_ONCE }, next));
   // Another try draws only what is left. What this one drew is kept, and charged now.
   if (stopped) throw Object.assign(stopped as object, { usage: spent() });
   const outcome = await settle(book.id).catch((err) => {
@@ -131,17 +145,22 @@ async function settle(bookId: string): Promise<"settled" | "taken" | "gone"> {
   });
 }
 
-/** Keeps drawings with the book one after the other: each reads what is there and adds to it. False when the book is gone. */
+/**
+ * Keeps drawings with the book one after the other: each reads what is there and adds to it. "gone" when the
+ * book is, "unwanted" when the approved drawing it was made from (`from`) is (lib/books/outfitDrawings.ts).
+ */
 function saver(bookId: string) {
   let last: Promise<unknown> = Promise.resolve();
-  return (change: (refs: References) => void): Promise<boolean> => {
+  return (change: (refs: References) => void, from?: string): Promise<"kept" | "gone" | "unwanted"> => {
     const mine = last.then(() =>
       db.$transaction(async (tx) => {
         const book = await tx.book.findUnique({ where: { id: bookId }, select: { outline: true } });
-        if (!book) return false;
+        if (!book) return "gone" as const;
+        if (from && !(await tx.characterSheet.count({ where: { id: from, status: { not: "deleted" } } }))) return "unwanted" as const;
         const references = referencesOf(book);
         change(references);
-        return (await tx.book.updateMany({ where: { id: bookId }, data: { outline: { ...((book.outline ?? {}) as object), references } as unknown as Prisma.InputJsonValue } })).count > 0;
+        const saved = await tx.book.updateMany({ where: { id: bookId }, data: { outline: { ...((book.outline ?? {}) as object), references } as unknown as Prisma.InputJsonValue } });
+        return saved.count ? ("kept" as const) : ("gone" as const);
       }),
     );
     last = mine.catch(() => undefined);
@@ -150,7 +169,7 @@ function saver(bookId: string) {
 }
 
 /** What the book wants drawn and doesn't have yet, each with how to draw it. */
-async function stillToDraw(job: GenerationJob, book: Book, set: SetSheet, have: References): Promise<Todo[]> {
+async function stillToDraw(book: Book, set: SetSheet, have: References): Promise<Todo[]> {
   const ctx = storyContextFor(book);
   const hero = heroCallName(ctx.child);
   const guide = bookGuide(book);
@@ -173,26 +192,25 @@ async function stillToDraw(job: GenerationJob, book: Book, set: SetSheet, have: 
     room: (p) => MAX_DRAWN_PEOPLE - (people.has("hero") ? 1 : 0) - castInScene(ctx, p.scene, hero, { words: p.text, page: p.page }).filter((f) => people.has(f.m.id)).length,
   });
   const done = new Set([...have.places.map((p) => `place:${p.id}`), ...have.outfits.map(outfitId), ...have.people.map((p) => `person:${p.name}`), ...have.skipped.map((s) => s.id)]);
-  // Pictures paid for by an earlier try of this job and not kept (the limit of draws for one picture counts them).
-  const before = Math.max(0, priorDraws(job) - drawsIn(have));
   return [
     ...wanted.places.map((place, i) => ({
       id: `place:${place.id}`,
       file: `plate-${i + 1}`,
-      draw: () => drawPlace(book, ctx, set, place, pages.find((p) => p.scene.place === place.id)?.page ?? 1, before),
-      add: (refs: References, key: string, draws: number) => void refs.places.push({ id: place.id, key, draws }),
+      draw: () => drawPlace(book, ctx, set, place, pages.find((p) => p.scene.place === place.id)?.page ?? 1),
+      add: (refs: References, key: string, usd: number) => void refs.places.push({ id: place.id, key, usd }),
     })),
     ...wanted.outfits.map((o, i) => ({
       id: outfitId(o),
       file: `outfit-${i + 1}`,
       draw: () => drawOutfit(book, ctx, people.get(o.who)!, o),
-      add: (refs: References, key: string, draws: number) => void refs.outfits.push({ ...o, key, draws }),
+      from: o.from,
+      add: (refs: References, key: string, usd: number) => void refs.outfits.push({ ...o, key, usd }),
     })),
     ...wanted.people.map((c, i) => ({
       id: `person:${c.name}`,
       file: `person-${i + 1}`,
       draw: () => drawMadeUp(book, c),
-      add: (refs: References, key: string, draws: number) => void refs.people.push({ name: c.name, key, draws }),
+      add: (refs: References, key: string, usd: number) => void refs.people.push({ name: c.name, key, usd }),
     })),
   ].filter((t) => !done.has(t.id));
 }
@@ -215,7 +233,7 @@ async function approvedDrawings(book: Book, ctx: Ctx) {
  * One place with nobody in it. It is checked like a page and always redrawn once if the check fails, and
  * kept small, as it is only ever copied from.
  */
-async function drawPlace(book: Book, ctx: Ctx, set: SetSheet, place: SetPlace, firstPage: number, before: number): Promise<Drawing> {
+async function drawPlace(book: Book, ctx: Ctx, set: SetSheet, place: SetPlace, firstPage: number): Promise<Drawing> {
   const props = set.props.filter((p) => p.place === place.id);
   // A place people move through is drawn side-on with its spots open, in the light of its first page.
   const spots = (place.spots ?? []).map((sp) => sp.at);
@@ -246,7 +264,6 @@ async function drawPlace(book: Book, ctx: Ctx, set: SetSheet, place: SetPlace, f
       props: props.map((p) => ({ name: p.name, look: p.look, here: true })),
       ...(sky ? { sky } : {}),
     },
-    priorDraws: before,
   });
   return { image: await shrunk(r.working, 1024), usage: r.usage };
 }

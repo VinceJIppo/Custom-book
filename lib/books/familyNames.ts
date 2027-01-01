@@ -405,7 +405,8 @@ export function familyNameNotes(pages: Array<{ pageNumber: number; text: string 
   return familyNameIssues(pages, ctx, notes).map((i) => `${i.problem} ${i.fix}`);
 }
 
-const tokens = (s: string | null | undefined) => (s ?? "").toLowerCase().split(/[^\p{L}\p{M}']+/u).filter(Boolean);
+/** A name's words, in small letters. */
+export const tokens = (s: string | null | undefined) => (s ?? "").toLowerCase().split(/[^\p{L}\p{M}']+/u).filter(Boolean);
 
 /**
  * The plan's character guide with each real grown-up's entry named by their callThem, keeping its

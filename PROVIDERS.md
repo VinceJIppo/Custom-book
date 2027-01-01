@@ -47,6 +47,9 @@ Adapter: `lib/providers/gemini/image.ts` (raw HTTP, no SDK).
   look-alike cousins, so the page check gets everyone's drawings and names who is missing or drawn
   like someone else, and up to `CROWD_FIXES` (default 2) edit passes add or redraw just those
   people, at most 3 drawings beside the hero's each time (about $0.06 for the edit plus the check).
+  A character the story made up sends the one drawing of them the whole book copies, as a fifth when the
+  family leaves room (`MAX_DRAWN_PEOPLE` in lib/books/references.ts) and never beside a lineup; the
+  picture of the place goes last.
   "Change this picture" also sends the drawings of up to 3 people its note names.
   Also available: `gemini-3-pro-image` (premium, $0.134 to $0.24 per image).
 - **Request:** text prompt plus `{type:"image", mime_type, data}` reference parts, and

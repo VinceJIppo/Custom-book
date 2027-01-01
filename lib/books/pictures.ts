@@ -31,7 +31,8 @@ export async function queuePictures(book: Pick<Book, "id" | "userId" | "options"
   const fresh = pages.length ? await tx.book.findUnique({ where: { id: book.id }, select: { outline: true, coverImageKey: true } }) : null;
   if (fresh && getConfig().SET_PICTURE && setOf(fresh) && !plateOf(fresh)) {
     const waiting = await tx.generationJob.count({ where: { bookId: book.id, type: "book.set", status: { in: ["queued", "running"] } } });
-    if (!waiting) await enqueue("book.set", {}, { userId: book.userId, bookId: book.id }, tx);
+    // More tries than other jobs: each draws only what is left, and without them every page goes by the words.
+    if (!waiting) await enqueue("book.set", {}, { userId: book.userId, bookId: book.id, maxAttempts: 6 }, tx);
     return { pages: pages.length, mode: pictureSpeedOf(book) };
   }
   // An admin's whole-book redraw (lib/books/redraw.ts): every page redrawn into its history and a new cover, always "now".

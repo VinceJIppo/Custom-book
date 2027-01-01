@@ -328,14 +328,15 @@ describe("what each picture is told about the set", () => {
     expect(once.place).toBeUndefined();
   });
 
-  it("indoor pages get no land and no set picture; the cover gets the land and the set picture only", async () => {
+  it("indoor pages get no land and no set picture; the cover gets the land, the set picture and the props its own plan names", async () => {
     const book = bookWith({ key: jpeg, placeId: "bend" });
     const kitchen = await sceneSet(book, ctx, scene({ place: "kitchen" }), 5);
     expect(kitchen).toMatchObject({ world: "", indoor: true, place: { name: "the kitchen" }, props: [] });
     expect(kitchen.plate).toBeUndefined();
     const cover = await sceneSet(book, ctx, scene({ place: "bend", action: "Teddy by the round rock" }), null);
-    expect(cover).toMatchObject({ world: set.world, indoor: false, props: [], plate: { same: false } });
+    expect(cover).toMatchObject({ world: set.world, indoor: false, props: [{ name: "the round rock", here: true }], plate: { same: false } });
     expect(cover.place).toBeUndefined();
+    expect((await sceneSet(book, ctx, scene({ place: "bend", action: "Teddy on the trail" }), null)).props).toEqual([]);
   });
 
   it("never sends a mock's SVG set picture to Gemini, and a missing, failed or switched-off set picture leaves the words", async () => {

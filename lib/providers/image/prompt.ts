@@ -322,11 +322,11 @@ export function buildSetPicturePrompt(req: IllustrationRequest): string {
     set?.place ? `The place: ${set.place.name}. ${set.place.layout}` : "",
     // A place people move through is drawn side-on, so every page can put them left or right of its landmarks.
     set?.place?.spots?.length
-      ? `Draw it from the side, or at a slant from a little above, so the way runs from left to right across the picture. From left to right, these spots must be open and easy to see: ${set.place.spots.map(noEndDot).join("; ")}.`
+      ? `${set.indoor ? "" : "Draw it from the side, or at a slant from a little above, so the way runs from left to right across the picture. "}From left to right, these spots must be open and easy to see: ${set.place.spots.map(noEndDot).join("; ")}.`
       : "",
     props.length ? `Show these exactly as described, in their places: ${props.join("; ")}.` : "",
     sketchLine(set),
-    `Nobody is in the picture: no people, no animals, no bikes, toys or bags. Show the whole place large and clear from the viewpoint its description gives, filling most of the picture, ${set?.sky ? `in this light: ${noEndDot(set.sky)}` : "in the story's usual light"}${edges}.`,
+    `Nobody is in the picture: no people, no animals, ${set?.indoor ? "and nothing lying about that the description does not name" : "no bikes, toys or bags"}. Show the whole place large and clear from the viewpoint its description gives, filling most of the picture, ${set?.sky ? `in this light: ${noEndDot(set.sky)}` : "in the story's usual light"}${edges}.`,
     // The automatic redraw after a failed check ("Important corrections: ..."): without it the redraw is a blind re-roll.
     req.note ?? "",
     NO_TEXT_RULE,
@@ -450,8 +450,8 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     // Someone the story made up: a person, an animal, a creature or a thing with a face. Every page copies this drawing.
     return [
       `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
-      `Draw an original character who is made up, exactly as described: ${noEndDot(opts.description ?? "")}. Follow every detail of that description in all three views: what kind of being it is, its age, size and build, its colors and markings, its face, and every piece of clothing and accessory with its color. A real kind of animal has natural animal anatomy and wears nothing unless the description says otherwise. Where the description leaves something open, choose one simple, clear look.`,
-      "Show the same character three times side by side on a plain light background: a front view of the whole body, a three-quarter view, and a close-up portrait of the face. Friendly expression. If the description is of a pair or a group, draw all of them together in each view. Nobody and nothing else is in the picture.",
+      `Draw an original character who is made up, exactly as described: ${noEndDot(opts.description ?? "")}. Follow every detail of that description in all three views: what kind of being it is, its age, size and build, its colors and markings, its face, and every piece of clothing and accessory with its color. A real kind of animal has natural animal anatomy and wears nothing unless the description says otherwise. Where the description leaves something open, choose one simple, clear look. Leave out any place, scenery or other character the description mentions.`,
+      "Show the same character three times side by side on a plain light background: a front view of the whole body, a three-quarter view, and a close-up of the face (or of the thing itself, if the description gives it no face). A friendly expression if it has a face; never give a face, arms or legs to something described without them. If the description is of a pair or a group, draw all of them together in each view. Nobody and nothing else is in the picture.",
       sheetChanges(opts),
       NO_TEXT_RULE,
       SAFETY_RULE,
