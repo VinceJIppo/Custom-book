@@ -958,9 +958,9 @@
       },
       {
        "page": 11,
-       "spot": "",
+       "spot": "stone-wall",
        "facing": "left",
-       "value": "at the end of the middle path by the bramble patch, just right of Mom, turning back toward the wall",
+       "value": "on the middle path beyond the wall by the bramble patch, just right of Mom, just turned to face the wall",
        "because": "turned around and walked back"
       },
       {
@@ -986,10 +986,17 @@
       },
       {
        "page": 16,
+       "spot": "wood-path",
+       "facing": "left",
+       "value": "on the path between the wall and the tall pine, leading, just left of Mom, following pinecones, the pine just emerging from the fog ahead on the left",
+       "because": "He led Mom by the hand"
+      },
+      {
+       "page": 17,
        "spot": "tall-pine",
        "facing": "left",
        "value": "leading, just left of Mom, by the pinecones toward the pine",
-       "because": "He led Mom by the hand"
+       "because": "the tall pine came out of the fog"
       },
       {
        "page": 18,
@@ -1069,9 +1076,9 @@
       },
       {
        "page": 11,
-       "spot": "",
+       "spot": "stone-wall",
        "facing": "left",
-       "value": "at the end of the middle path by the bramble patch, just left of Hugo, turning back",
+       "value": "on the middle path beyond the wall by the bramble patch, just left of Hugo, just turned to face the wall",
        "because": "Hugo and Mom turned around"
       },
       {
@@ -1097,10 +1104,17 @@
       },
       {
        "page": 16,
+       "spot": "wood-path",
+       "facing": "left",
+       "value": "on the path between the wall and the tall pine, just right of Hugo, following him",
+       "because": "He led Mom by the hand"
+      },
+      {
+       "page": 17,
        "spot": "tall-pine",
        "facing": "left",
        "value": "just right of Hugo, following him",
-       "because": "He led Mom by the hand"
+       "because": "the tall pine came out of the fog"
       },
       {
        "page": 18,
@@ -1515,10 +1529,9 @@
     "place": "stone-wall",
     "plan": {
      "lines": [
-      "Hugo: in the middle of the wall, in front of the middle path, standing just right of Mom, looking up; walks on his own feet, no bike, not carried; Mom's hand; pebble, feather and a brown cone in his pocket; wears their usual outfit from the character sheet.",
+      "Hugo: in the middle of the wall, in front of the middle path, standing just right of Mom, looking up; walks on his own feet, no bike, not carried; Mom's hand, pebble, feather and a brown cone in his pocket; wears their usual outfit from the character sheet.",
       "Mom: at the left end of the wall, in front of the left path, standing just left of Hugo, looking up; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
       "The fog: soft, white and thick, hiding everything except the wall and the nearest trees.",
-      "The snails on the wall: seven small snails on the old stone wall, moving slowly.",
       "The sky and light: soft white fog, pale even light."
      ],
      "away": []
@@ -1549,10 +1562,9 @@
     "place": "stone-wall",
     "plan": {
      "lines": [
-      "Hugo: in the middle of the wall, in front of the middle path, standing just right of Mom, looking up; walks on his own feet, no bike, not carried; Mom's hand; pebble, feather and a brown cone in his pocket; wears their usual outfit from the character sheet.",
-      "Mom: at the left end of the wall, in front of the left path, standing just left of Hugo, looking up; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
+      "Hugo: in the middle of the wall, in front of the middle path, standing just right of Mom; walks on his own feet, no bike, not carried; Mom's hand, pebble, feather and a brown cone in his pocket; wears their usual outfit from the character sheet.",
+      "Mom: at the left end of the wall, in front of the left path, standing just left of Hugo; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
       "The fog: soft, white and thick, hiding everything except the wall and the nearest trees.",
-      "The snails on the wall: seven small snails on the old stone wall, moving slowly.",
       "The sky and light: soft white fog, pale even light."
      ],
      "away": []
@@ -1582,10 +1594,9 @@
     "place": "stone-wall",
     "plan": {
      "lines": [
-      "Hugo: on the middle path just behind the wall, just right of Mom, heading into the fog, facing right; walks on his own feet, no bike, not carried; Mom's hand; pebble, feather and a brown cone in his pocket; wears their usual outfit from the character sheet.",
+      "Hugo: on the middle path just behind the wall, just right of Mom, heading into the fog, facing right; walks on his own feet, no bike, not carried; Mom's hand, pebble, feather and a brown cone in his pocket; wears their usual outfit from the character sheet.",
       "Mom: on the middle path just behind the wall, just left of Hugo, heading into the fog, facing right; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
       "The fog: soft, white and thick, hiding everything except the wall and the nearest trees.",
-      "The snails on the wall: seven small snails on the old stone wall, moving slowly.",
       "The sky and light: soft white fog, pale even light."
      ],
      "away": []
@@ -1598,28 +1609,27 @@
    "n": 11,
    "text": "The middle path ended at a bramble patch. \"We never met you,\" Hugo told the brambles. Then Hugo and Mom turned around and walked back to the stone wall.",
    "scene": {
-    "action": "At the end of the middle path beside the bramble patch, Hugo (just right of Mom), holding Mom's hand, talks to the brambles. Then they turn to walk back toward the wall, which is faintly visible behind them in the fog.",
+    "action": "Hugo (just right of Mom), holding Mom's hand, and Mom have just turned round at the end of the middle path and now face left. The bramble patch is behind them on the right. The old stone wall shows faintly ahead of them on the left in the fog.",
     "characters": [
      "Hugo (a three-year-old human boy)",
      "Mom (a grown-up human woman)"
     ],
-    "setting": "the end of the middle path beside a bramble patch, in the fog, the wall faint behind",
-    "mood": "calm, a little funny",
-    "framing": "side view from a little above, small airy picture",
+    "setting": "the end of the middle path beyond the old stone wall, beside a bramble patch, in thick soft white fog, the wall faint on the left",
+    "mood": "calm and gentle, a little curious",
+    "framing": "side view from a little above, small airy picture, the bramble patch on the...",
     "mustShow": [
-     "a bramble patch ending the path",
-     "Hugo speaking to the brambles",
+     "a bramble patch ending the path, behind them on the right",
+     "Hugo and Mom just turned to face left",
      "Hugo just right of Mom, holding hands",
-     "the stone wall faintly visible behind them in fog"
+     "the stone wall faintly visible ahead of them on the left in the fog"
     ],
     "continuity": "Soft white fog; no danger.",
-    "place": "",
+    "place": "stone-wall",
     "plan": {
      "lines": [
-      "Hugo: at the end of the middle path by the bramble patch, just right of Mom, turning back toward the wall, facing left; walks on his own feet, no bike, not carried; Mom's hand; pebble, feather and a brown cone in his pocket; wears their usual outfit from the character sheet.",
-      "Mom: at the end of the middle path by the bramble patch, just left of Hugo, turning back, facing left; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
+      "Hugo: at the old stone wall, on the middle path beyond the wall by the bramble patch, just right of Mom, just turned to face the wall, facing left; walks on his own feet, no bike, not carried; Mom's hand, pebble, feather and a brown cone in his pocket; wears their usual outfit from the character sheet.",
+      "Mom: at the old stone wall, on the middle path beyond the wall by the bramble patch, just left of Hugo, just turned to face the wall, facing left; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
       "The fog: soft, white and thick, hiding everything except the wall and the nearest trees.",
-      "The snails on the wall: seven small snails on the old stone wall, moving slowly.",
       "The sky and light: soft white fog, pale even light."
      ],
      "away": []
@@ -1651,7 +1661,6 @@
      "lines": [
       "Hugo: in the middle of the wall, in front of the middle path, standing just right of Mom, listening; walks on his own feet, no bike, not carried; Mom's hand in one hand, pointing with the other hand toward the fog; wears their usual outfit from the character sheet.",
       "Mom: at the left end of the wall, in front of the left path, standing just left of Hugo, listening; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
-      "The snails on the wall: seven small snails on the old stone wall, moving slowly.",
       "The sky and light: soft white fog, pale even light."
      ],
      "away": []
@@ -1683,7 +1692,6 @@
      "lines": [
       "Hugo: in the middle of the wall, in front of the middle path, sitting on the low wall, just right of Mom; walks on his own feet, no bike, not carried; Mom's hand; pebble, feather and a prickly pinecone in his pocket; wears their usual outfit from the character sheet.",
       "Mom: at the left end of the wall, in front of the left path, sitting on the low wall, just left of Hugo; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
-      "The snails on the wall: seven small snails on the old stone wall, moving slowly.",
       "The sky and light: soft white fog, pale even light."
      ],
      "away": []
@@ -1716,8 +1724,6 @@
      "lines": [
       "Hugo: in the middle of the wall, in front of the middle path, sitting on the low wall, just right of Mom; walks on his own feet, no bike, not carried; Mom's hand in one hand, laying the treasures on the wall with the other; wears their usual outfit from the character sheet.",
       "Mom: at the left end of the wall, in front of the left path, sitting on the low wall, just left of Hugo; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
-      "The windowsill row: three treasures left to right: an acorn, an empty snail shell, a duck-shaped stick.",
-      "The snails on the wall: seven small snails on the old stone wall, moving slowly.",
       "The treasure row on the wall: three treasures on the flat wall top right of Hugo: round pebble at the left end, gray feather in the middle, pinecone at the right end.",
       "The sky and light: soft white fog, pale even light."
      ],
@@ -1751,8 +1757,6 @@
      "lines": [
       "Hugo: in the middle of the wall, in front of the middle path, standing at the wall just right of Mom, peeking down the paths; walks on his own feet, no bike, not carried; Mom's hand in one hand, touching the pinecone, then pointing down the paths; wears their usual outfit from the character sheet.",
       "Mom: at the left end of the wall, in front of the left path, standing at the wall just left of Hugo, watching; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
-      "The snails on the wall: seven small snails on the old stone wall, moving slowly.",
-      "The treasure row on the wall: three treasures on the flat wall top right of Hugo: round pebble at the left end, gray feather in the middle, pinecone at the right end.",
       "The sky and light: soft white fog, pale even light."
      ],
      "away": []
@@ -1765,26 +1769,26 @@
    "n": 16,
    "text": "The treasures went back in the pocket. \"This way,\" said Hugo. He led Mom by the hand from pinecone to pinecone, until the tall pine came out of the fog.",
    "scene": {
-    "action": "Hugo leads Mom by the hand along the pinecone path, facing left, from pinecone to pinecone, as the tall pine appears out of the fog ahead. Mom follows just right of him.",
+    "action": "Hugo leads Mom by the hand along the path from pinecone to pinecone, both facing left, on the path between the wall and the tall pine. Mom follows just right of him. The tall pine is just emerging from the fog ahead on the left.",
     "characters": [
      "Hugo (a three-year-old human boy)",
      "Mom (a grown-up human woman)"
     ],
-    "setting": "the path to the tall pine in soft fog",
-    "mood": "happy, confident",
-    "framing": "side view from a little above, small airy picture",
+    "setting": "the pinecone-lined path in soft white fog, the tall pine just coming out of the fog ahead on the left",
+    "mood": "calm, hopeful, quietly pleased",
+    "framing": "side view from a little above, small airy picture, the pine faint at the left",
     "mustShow": [
      "Hugo leading Mom by the hand",
-     "pinecones along the path",
-     "the tall pine coming out of the fog",
+     "brown pinecones lying along the path",
+     "the tall pine just coming out of the fog ahead on the left",
      "both facing left"
     ],
     "continuity": "Treasures are back in Hugo's pocket. Fog soft and white.",
     "place": "wood-path",
     "plan": {
      "lines": [
-      "Hugo: on the path under the tall pine, right of the log, leading, just left of Mom, by the pinecones toward the pine, facing left; walks on his own feet, no bike, not carried; Mom's hand; pebble, feather and pinecone in his pocket; wears their usual outfit from the character sheet.",
-      "Mom: on the path under the tall pine, right of the log, just right of Hugo, following him, facing left; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
+      "Hugo: at the little wood, on the path between the wall and the tall pine, leading, just left of Mom, following pinecones, the pine just emerging from the fog ahead on the left, facing left; walks on his own feet, no bike, not carried; Mom's hand; pebble, feather and pinecone in his pocket; wears their usual outfit from the character sheet.",
+      "Mom: at the little wood, on the path between the wall and the tall pine, just right of Hugo, following him, facing left; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
       "The fog: soft, white and thick, hiding everything except the wall and the nearest trees.",
       "The sky and light: soft white fog, pale even light."
      ],
@@ -1815,7 +1819,7 @@
     "place": "wood-path",
     "plan": {
      "lines": [
-      "Hugo: on the path under the tall pine, right of the log, leading, just left of Mom, by the pinecones toward the pine, facing left; walks on his own feet, no bike, not carried; Mom's hand; pebble, feather and pinecone in his pocket; wears their usual outfit from the character sheet.",
+      "Hugo: on the path under the tall pine, right of the log, leading, just left of Mom, by the pinecones toward the pine, facing left; walks on his own feet, no bike, not carried; Mom's hand, pebble, feather and pinecone in his pocket; wears their usual outfit from the character sheet.",
       "Mom: on the path under the tall pine, right of the log, just right of Hugo, following him, facing left; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
       "The fog: soft, white and thick, hiding everything except the wall and the nearest trees.",
       "The sky and light: soft white fog, pale even light."
@@ -1847,7 +1851,7 @@
     "place": "wood-path",
     "plan": {
      "lines": [
-      "Hugo: on the small wooden footbridge over the stream, right of the gate, leading, just left of Mom, crossing the bridge, facing left; walks on his own feet, no bike, not carried; Mom's hand; pebble, feather and pinecone in his pocket; wears their usual outfit from the character sheet.",
+      "Hugo: on the small wooden footbridge over the stream, right of the gate, leading, just left of Mom, crossing the bridge, facing left; walks on his own feet, no bike, not carried; Mom's hand, pebble, feather and pinecone in his pocket; wears their usual outfit from the character sheet.",
       "Mom: on the small wooden footbridge over the stream, right of the gate, just right of Hugo, following him across, facing left; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
       "The fog: soft, white and thick, hiding everything except the wall and the nearest trees.",
       "The sky and light: soft white fog, pale even light."
@@ -1879,7 +1883,7 @@
     "place": "wood-path",
     "plan": {
      "lines": [
-      "Hugo: on the path at the wooden back gate, far left, leading, just left of Mom, at the gate, facing left; walks on his own feet, no bike, not carried; Mom's hand; pebble, feather and pinecone in his pocket; wears their usual outfit from the character sheet.",
+      "Hugo: on the path at the wooden back gate, far left, leading, just left of Mom, at the gate, facing left; walks on his own feet, no bike, not carried; Mom's hand, pebble, feather and pinecone in his pocket; wears their usual outfit from the character sheet.",
       "Mom: on the path at the wooden back gate, far left, just right of Hugo, at the gate, facing left; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
       "The fog: thin, with sun shining through.",
       "The sky and light: fog thinning, gentle sun coming through."
@@ -1915,6 +1919,7 @@
       "Hugo: standing in front of the wide pale windowsill, standing just right of Mom; walks on his own feet, no bike, not carried; Mom's hand in one hand, setting three treasures on the sill with the other; wears their usual outfit from the character sheet.",
       "Mom: standing in front of the wide pale windowsill, standing just left of Hugo; walks on her own feet; Hugo's hand; wears their usual outfit from the character sheet.",
       "The windowsill row: six treasures left to right: acorn, snail shell, duck-shaped stick, pebble, feather, pinecone.",
+      "The treasure row on the wall: none, all three back in Hugo's pocket.",
       "The sky and light: calm bright daylight through the window."
      ],
      "away": []

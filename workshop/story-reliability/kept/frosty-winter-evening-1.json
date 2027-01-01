@@ -1,0 +1,1230 @@
+{
+  "story": "every-beat",
+  "until": "words",
+  "ok": true,
+  "why": "words done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Otis and the Thump Thump",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Otis",
+      "age": 4,
+      "pronouns": "he",
+      "look": "a four-year-old boy with deep brown skin, dark brown eyes and short tight black curls, wearing a mustard yellow knitted sweater, navy blue trousers and red socks"
+    },
+    "family": [
+      {
+        "kind": "grownup",
+        "name": "Denise",
+        "nickname": "Mama",
+        "relationship": "Mom",
+        "pronouns": "she",
+        "look": "a grown-up woman with deep brown skin, dark brown eyes and shoulder-length black twists, wearing a soft teal sweater, dark blue jeans and cream slippers",
+        "about": "Otis's mama. Her voice goes soft and slow at bedtime."
+      }
+    ],
+    "dedication": "For Otis whose heart is big enough for two"
+  },
+  "costUsd": 0.5206,
+  "seconds": 190,
+  "opening": null,
+  "editorNotes": [
+    {
+      "verdict": "revise",
+      "overall": "A gentle, well-built story that follows the plan, and the retelling caught nearly everything. A few lines add things the plan does not have or say the secret too early, and the Mama doorway lines are unclear.",
+      "issues": [
+        {
+          "page": 16,
+          "problem": "\"A cat has a heart too. Maybe Saffron missed something that goes thump, thump.\" explains the turn in full, when the plan only has Otis think of the cat and whisper \"Thump, thump.\"",
+          "fix": "Cut \"A cat has a heart too.\" Keep Otis thinking of the cat and Saffron curled against her, then whispering \"Thump, thump.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "\"Otis did not know what to try next.\" names a feeling and a gap the plan does not have, and it tells the listener the tries are over.",
+          "fix": "Cut the sentence. The quiet house is enough.",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "\"the night was Otis's to look after\" sounds like a stated rule, and Mama leaving is an added motive the plan does not have. A child may not follow it.",
+          "fix": "Cut the rule line. Say plainly: \"Mama said goodnight from the doorway.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 13,
+          "problem": "\"So being cold was not what was wrong.\" spells out the lesson of the failed try.",
+          "fix": "Cut it. Saffron still saying \"Mew\" shows the warmth did not help.",
+          "severity": "minor"
+        },
+        {
+          "page": 20,
+          "problem": "\"Mama looked in from the doorway\" is not in the plan, and it confuses a listener after Mama went away on page 9.",
+          "fix": "Cut Mama from this page. Keep the frost, Otis in bed with one hand on his chest and one down in the basket, and the last line.",
+          "severity": "minor"
+        },
+        {
+          "page": 8,
+          "problem": "The whisper \"I'll look after you\" comes from the author's plan. The draft keeps it. It is fine, but \"Otis smiled\" right after a tumble reads a little oddly.",
+          "fix": "Keep the line. Optionally let Otis smile at the rug joke, before the whisper.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.9,
+      "retelling": "Wanted: Otis wanted to look after Saffron and get the new kitten to stop crying and settle down at night.\nWhat went wrong: Saffron kept saying mew at bedtime and would not settle in his basket. Why: Saffron missed the thump of the big warm cat he used to sleep against, though the words only say Otis guessed this (\"maybe\").\nTries: Otis rolled the jingly ball past the basket. (failed: Saffron did not want to play and did not even look.); Otis moved the basket to the warm radiator. (failed: Saffron got warm but still said mew, so being cold was not the problem.)\nSolved: Otis thumped his own chest and patted Saffron's side in time, softly, and whispered \"Every beat says I love you.\"\nEnding: Saffron purred and fell asleep, and Otis went to bed with one hand on his chest and one hanging down into the basket.\nConfusing: page 6: Why is Saffron Otis's to look after? Who said so, and why does he live here now? | page 4: Why did Mama bring a kitten in a box? Was it a present for Otis? Not said. | page 5: Who is the big warm cat and why did Saffron leave her? Not said. | page 3: Why is the day Otis wore mud indoors mentioned? Did something happen? | page 16: How did Otis know about the big warm cat, since nobody told him? | page 20: Why did Mama look in from the doorway? She had already gone away and it is not said if she knew. | page 9: What does 'the night was Otis's to look after' mean?",
+      "round": "draft"
+    },
+    {
+      "round": "last",
+      "verdict": "revise",
+      "overall": "The last read stopped at 7, and 6 were mended.",
+      "issues": [
+        {
+          "page": 4,
+          "problem": "It is stray: The pinecone is never mentioned again. \"Lacy frost was on the window, and a pinecone sat on the sill.\"",
+          "fix": "Lacy frost was on the window.",
+          "severity": "minor"
+        },
+        {
+          "page": 16,
+          "problem": "It explains: Tells what Otis is thinking, the reason for the next move; also the cat's sex was never given. \"Otis thought of the big warm cat, and of Saffron curled up against her every night.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "\"he\" isn't clear when it is heard. It seems to mean: Saffron, not the big cat. \"Now he sniffed the floor of a new place, and Otis watched him.\"",
+          "fix": "Now Saffron sniffed the floor of a new place, and Otis watched him.",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "\"his\" isn't clear when it is heard. It seems to mean: Saffron's basket, could sound like Otis's. \"Otis lifted Saffron into his basket with two gentle hands.\"",
+          "fix": "Otis lifted Saffron into the round basket with two gentle hands.",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "\"He\" isn't clear when it is heard. It seems to mean: Otis, but Saffron was spoken of last. \"He got into bed and turned the lamp low.\"",
+          "fix": "Otis got into bed and turned the lamp low.",
+          "severity": "minor"
+        },
+        {
+          "page": 17,
+          "problem": "\"his\" isn't clear when it is heard. It seems to mean: Otis's, but Saffron was spoken of last. \"Thump, thump, went his chest.\"",
+          "fix": "Thump, thump, went Otis's chest.",
+          "severity": "minor"
+        },
+        {
+          "page": 18,
+          "problem": "\"One\" isn't clear when it is heard. It seems to mean: one of Saffron's eyes, whose is not said. \"One green eye closed.\"",
+          "fix": "One of Saffron's green eyes closed.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "It no longer fits its page: Now is the present in the new home; him is Saffron \"Now Saffron sniffed the floor of a new place, and Otis watched him.\"",
+          "fix": "Now he sniffed the floor of a new place, and Otis watched him.",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "It no longer fits its page: Otis goes to bed, lamp dimmed \"Otis got into bed and turned the lamp low.\"",
+          "fix": "He got into bed and turned the lamp low.",
+          "severity": "minor"
+        },
+        {
+          "page": 17,
+          "problem": "It no longer fits its page: The heartbeat sound from his chest \"Thump, thump, went Otis's chest.\"",
+          "fix": "Thump, thump, went his chest.",
+          "severity": "minor"
+        }
+      ]
+    }
+  ],
+  "outline": {
+    "title": "Otis and the Thump Thump",
+    "premise": "A boy who knows the bedtime feel of his own heartbeat guesses what a lonely new kitten misses on his first night.",
+    "worldRule": "A kitten who has always slept pressed against a big warm cat feels safest with something steady and close. Toys and warmth are the quick fixes, and both are tried and fail because they are not what Saffron misses. A grown-up cannot settle him because the night is Otis's job to look after.",
+    "problem": "Saffron has come to a new home and cries in his basket at bedtime, because for his whole life he slept curled against a big warm cat and now he is alone.",
+    "goal": "Otis wants Saffron to stop crying and feel safe enough to sleep, because Saffron is his to look after.",
+    "attempts": [
+      {
+        "attempt": "Otis rolls the jingly ball past the basket to cheer Saffron up.",
+        "whyItFails": "Saffron is not bored and does not want to play, so he does not even look at the ball and keeps mewing."
+      },
+      {
+        "attempt": "Otis thinks Saffron is cold, so he carries the basket to the warm radiator under the window and waits.",
+        "whyItFails": "The basket, blanket and paws all get warm, but Saffron still mews, so being cold was not what was wrong."
+      }
+    ],
+    "turningPoint": "Back beside the bed, Otis lays a hand on his own chest and feels thump, thump. He thinks of the big warm cat and guesses that Saffron misses a heartbeat to sleep against.",
+    "resolution": "Otis keeps one hand on his own chest and pats Saffron softly in time with it, whispering the bedtime words. Saffron's eyes close, he purrs, his paws slow down and he falls asleep in his basket.",
+    "kidSummary": [
+      "Otis loves to feel his heart go thump, thump at bedtime.",
+      "One day a tiny kitten called Saffron comes to live with him.",
+      "But Saffron cries at night in his basket, because he is away from the big warm cat he always slept against, so Otis wants him to feel safe.",
+      "Otis tries rolling the jingly ball, but Saffron does not want to play.",
+      "Otis tries the warm radiator, but Saffron is warm and still cries.",
+      "So Otis feels his own thump, thump, guesses Saffron misses a heartbeat, and pats him in time.",
+      "Saffron purrs and falls asleep."
+    ],
+    "lessonShown": "Otis stops trying to fix the crying from the outside and imagines how Saffron feels, using what comforts himself (his own heartbeat) to comfort someone else.",
+    "setups": [
+      {
+        "item": "Otis's hand on his own chest, thump, thump",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 17
+      },
+      {
+        "item": "The bedtime words 'Every beat says I love you'",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "Saffron slept against a big warm cat",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 16
+      },
+      {
+        "item": "Round basket with soft blanket beside the bed",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "Jingly ball",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 11
+      },
+      {
+        "item": "Warm radiator under the window",
+        "setUpOnPage": 9,
+        "paysOffOnPage": 13
+      },
+      {
+        "item": "Mama at the doorway at bedtime",
+        "setUpOnPage": 9,
+        "paysOffOnPage": 20
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "It is a frosty winter day with lacy frost on the window and a pinecone on the sill.",
+        "fromPage": 4,
+        "toPage": 20
+      },
+      {
+        "fact": "Saffron's round basket with a soft blanket stands beside Otis's bed, except by the radiator on pages 12 and 13.",
+        "fromPage": 6,
+        "toPage": 20
+      },
+      {
+        "fact": "The jingly ball sits near the basket and then lies by the wall after page 11.",
+        "fromPage": 6,
+        "toPage": 20
+      },
+      {
+        "fact": "It is early blue dusk outside with a bare tree and the first star from page 9, and the lamp is turned low from page 9 on.",
+        "fromPage": 9,
+        "toPage": 20
+      },
+      {
+        "fact": "Saffron stays in his basket all night once he is put in it on page 9.",
+        "fromPage": 9,
+        "toPage": 20
+      },
+      {
+        "fact": "Otis wears the mustard yellow knitted sweater, navy trousers and red socks, has no glasses, and is the same on every page.",
+        "fromPage": 1,
+        "toPage": 20
+      }
+    ],
+    "characters": [
+      {
+        "name": "Otis",
+        "species": "a four-year-old boy",
+        "look": "deep brown skin, dark brown eyes, short tight black curls, no glasses, mustard yellow knitted sweater, navy blue trousers, red socks"
+      },
+      {
+        "name": "Mama",
+        "species": "a grown-up woman, Otis's mom, taller than Otis",
+        "look": "deep brown skin, dark brown eyes, shoulder-length black twists, no glasses, soft teal sweater, dark blue jeans, cream slippers"
+      },
+      {
+        "name": "Saffron",
+        "species": "a tiny real ginger kitten with a white chest, four white paws, a white tip on his tail and round green eyes",
+        "look": "tiny, ginger, white chest, four white paws, white tail tip, round green eyes, no collar, never talks"
+      }
+    ],
+    "endingEcho": "The story ends as it began: Otis lies in bed with a hand over the place that goes thump, and the bedtime words close the book, now with Saffron asleep in his basket beside him.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Bedtime in Otis's world",
+        "summary": "Every night at bedtime, Otis lies in bed with one hand over the place that goes thump. He feels it: thump, thump. Thump, thump.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Otis"
+        ],
+        "visualState": "Otis's cozy bedroom in warm lamplight, Otis in bed in his mustard yellow sweater with one hand on his chest, a soft rug and a radiator under the window, no basket yet."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "The bedtime words",
+        "summary": "Otis rests his ear on Mama's chest and hears thump, thump there too. Together they say, \"Every beat says I love you.\"",
+        "causeFromPrevious": "After he feels his own heartbeat, he wants to share it with Mama, who has one too.",
+        "characters": [
+          "Otis",
+          "Mama"
+        ],
+        "visualState": "Mama sits on the edge of Otis's bed, her voice soft and slow, Otis's ear against her teal sweater, warm lamplight."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "Same on every kind of day",
+        "summary": "The words are the same on sunny days and on muddy days. They were even the same on the day Otis wore the mud indoors.",
+        "causeFromPrevious": "Because the words come at every bedtime, they have come on every kind of day.",
+        "characters": [
+          "Otis"
+        ],
+        "visualState": "A small picture-book scene of Otis in the hall with muddy boots and muddy footprints on the floor, beside a sunny window."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "One day, a kitten",
+        "summary": "One frosty winter morning, Mama carries in a small box, and out climbs a tiny ginger kitten with four white paws. His name is Saffron.",
+        "causeFromPrevious": "One day the ordinary routine is disrupted when a new kitten arrives.",
+        "characters": [
+          "Otis",
+          "Mama",
+          "Saffron"
+        ],
+        "visualState": "Lacy frost on the window in morning light, a pinecone on the sill, Mama kneeling on the living room floor with an open cardboard box, Saffron climbing out, Otis watching wide-eyed."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "Where he slept before",
+        "summary": "Until today, Saffron lived in another house. Every night there he slept curled up against a big warm cat.",
+        "causeFromPrevious": "Otis wonders where Saffron came from, and the page tells where he used to sleep.",
+        "characters": [
+          "Saffron",
+          "Otis"
+        ],
+        "visualState": "A gentle picture of Saffron curled against a big warm grey cat in a cozy basket in another house, with Otis's new home shown faintly behind."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "Otis will look after him",
+        "summary": "Now Saffron lives here, and he is Otis's to look after. Otis sets the round basket beside his bed and puts a soft blanket in it, with a jingly ball beside it.",
+        "causeFromPrevious": "Because Saffron lives here now, Otis gets a place ready for him.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Otis's bedroom, a round basket with a soft blanket beside the bed, a jingly ball on the rug, a pinecone on the sill, Saffron sniffing nearby."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "A day of pouncing",
+        "summary": "All day long, Saffron plays. He pounces on the jingly ball. He pounces on Otis's sock. Otis's foot is still in it.",
+        "causeFromPrevious": "With his basket ready, Saffron spends the first day exploring the bedroom.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Daytime in the bedroom, Saffron mid-pounce on Otis's red-socked foot, the ball rolling nearby, basket beside the bed."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "The tumble and the promise",
+        "summary": "Saffron tumbles off the edge of the rug. He sits up and looks hard at the rug, as if the rug did it. Otis smiles and whispers, \"Don't worry, Saffron. I'll look after you.\"",
+        "causeFromPrevious": "After all the pouncing, Saffron leaps too near the rug's edge, and Otis sees how small and new he is.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Saffron upright on the floorboards beside the rug, frowning at it, Otis kneeling and smiling softly, basket beside the bed."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "Dusk and bedtime",
+        "summary": "Early blue dusk comes, with frost on the window. Otis lifts Saffron into his basket with two gentle hands, gets into bed and turns the lamp low. Mama says goodnight from the doorway and goes.",
+        "causeFromPrevious": "Because Otis has promised to look after Saffron, when the day ends he tucks him in first, and Mama leaves the night to him.",
+        "characters": [
+          "Otis",
+          "Saffron",
+          "Mama"
+        ],
+        "visualState": "Blue dusk at the window with lacy frost, a bare tree and the first star, a radiator under the window, Saffron in his basket by the bed, lamp low, Mama in the doorway."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "A small cry",
+        "summary": "From beside the bed comes a small sound. Mew. Two green eyes look over the edge of the basket. Mew.",
+        "causeFromPrevious": "Once the lamp is low and the room is quiet, Saffron cannot settle.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Dim room, Saffron's head and green eyes over the basket edge, Otis lying awake looking down."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "First try: the ball",
+        "summary": "Otis gets up, sits on the rug and rolls the jingly ball past the basket. It jingles all the way to the wall. Saffron does not even look. Mew.",
+        "causeFromPrevious": "Because Saffron is Otis's to look after, Otis gets up to help him.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Otis sitting on the rug by the basket, the ball rolling toward the wall, Saffron still looking at Otis with round eyes, basket beside bed."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "Second try: the radiator",
+        "summary": "Otis thinks Saffron may be cold. He carries the basket, with Saffron in it, across the rug to the warm radiator under the window.",
+        "causeFromPrevious": "Since the ball did not help, Otis tries another reason for the crying.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Otis carrying the round basket across the rug, frosted window and radiator ahead, first star outside."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "Warm but still crying",
+        "summary": "Otis waits beside him. Soon the basket is warm. The blanket is warm. Saffron's paws are warm, all four. Mew, says Saffron.",
+        "causeFromPrevious": "Next to the radiator, Otis waits to see if warmth helps.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Basket by the radiator under the frosty window, Otis sitting beside it, pinecone on the sill, Saffron still looking up."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Back beside the bed",
+        "summary": "Otis carries the basket back to its place beside the bed and sits down on the rug next to it. The house is very quiet.",
+        "causeFromPrevious": "Because warmth was not the answer, Otis brings Saffron back close to him and waits.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Basket beside the bed again, Otis cross-legged on the rug beside it, lamp low, frost on the window."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "Otis feels his own heart",
+        "summary": "In the quiet, Otis lays a hand on his own chest, the way it goes every night. Thump, thump. Thump, thump.",
+        "causeFromPrevious": "In the quiet, Otis does what he always does at bedtime.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Otis on the rug with one hand over his chest, Saffron watching from the basket."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "The guess",
+        "summary": "Otis thinks of the big warm cat, and of Saffron curled against her every night. Maybe Saffron misses something that goes thump, thump. \"Thump, thump,\" says Otis, very quietly.",
+        "causeFromPrevious": "Feeling his own heartbeat makes him wonder what Saffron's old bed had that this one does not.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Otis looking thoughtfully at Saffron, a faint pale image of the big warm cat in a thought bubble."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "Patting in time",
+        "summary": "Otis keeps one hand on his own chest and lays the other on Saffron's side. Thump, thump, goes the chest. Pat, pat, goes the hand, soft and slow, just in time.",
+        "causeFromPrevious": "Because he guessed Saffron misses a heartbeat, he shares his own.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Otis's one hand on his chest, the other gently patting Saffron's side in the basket, Saffron's ears relaxing."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "The words",
+        "summary": "\"Every beat says I love you,\" Otis whispers. Nobody says mew. One green eye closes. Then the other one.",
+        "causeFromPrevious": "Otis says the words he knows by heart while he pats.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Close view of Saffron's face, one eye shut and the other closing, Otis's hand on his side."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "Purring",
+        "summary": "Now there is a new sound in the basket, small and rumbly. Saffron is purring. His white paws push at the blanket, slower and slower, and then they stop.",
+        "causeFromPrevious": "Because he feels the steady pats in time, Saffron relaxes into sleep.",
+        "characters": [
+          "Otis",
+          "Saffron"
+        ],
+        "visualState": "Saffron curled in his basket, paws kneading the blanket then still, Otis's hand resting on him."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "Frost and sleep",
+        "summary": "Frost sparkles on the window. Mama looks in from the doorway. Otis lies in bed, one hand over the place that goes thump and one hanging down into the basket. Thump, thump. \"Every beat says I love you.\"",
+        "causeFromPrevious": "With Saffron asleep, Otis settles into bed beside him.",
+        "characters": [
+          "Otis",
+          "Saffron",
+          "Mama"
+        ],
+        "visualState": "Calm night, frost sparkling on the window with the first star above the bare tree, lamp low, Otis in bed with one hand on his chest and one hand hanging into the basket, Saffron asleep, Mama smiling in the doorway."
+      }
+    ],
+    "setup": {
+      "homeWorld": "Otis's cozy bedroom and home on an ordinary day: warm lamplight, a soft rug, a radiator under the window, and Mama close by at bedtime. Every night Otis lies in bed, feels his heart go thump, thump, and shares the bedtime words with Mama.",
+      "heroWant": "Otis loves the steady thump, thump of his heart at bedtime and the words 'Every beat says I love you' that he and Mama say together. He loves feeling safe and loved, and he is glad to have a tiny kitten to look after.",
+      "innerNeed": "Empathy: to stop trying to fix Saffron's crying from the outside and instead imagine how Saffron feels, using what comforts Otis himself to comfort someone else.",
+      "incitingIncident": "One frosty winter morning Mama carries in a small box, and out climbs a tiny ginger kitten called Saffron, who has come to live with Otis. He has always slept curled against a big warm cat in another house.",
+      "whyItMatters": "Saffron is Otis's own kitten to look after, and Otis loves feeling safe and loved at bedtime. He wants Saffron to feel that too.",
+      "whyTheHero": "Saffron is Otis's to look after, and the night is Otis's job. Mama says goodnight from the doorway and goes, so the tucking in and the comforting are left to Otis. Toys and warmth are the easy fixes, and Otis will try them and see they do not work.",
+      "decision": "After Saffron's tumble off the rug, Otis smiles and whispers, \"Don't worry, Saffron. I'll look after you.\"",
+      "journeyStartsOnPage": 9,
+      "plants": [
+        "Otis's hand on his own chest, thump, thump, every night at bedtime (pays off on pages 15 and 17)",
+        "Saffron slept curled against a big warm cat, with only the place told and nothing guessed yet (pays off on page 16)",
+        "The bedtime words 'Every beat says I love you' (pays off on pages 18 and 20)"
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "Bedtime in Otis's world",
+          "summary": "Every night at bedtime, Otis lies in bed with one hand over the place that goes thump. He feels it: thump, thump. Thump, thump.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Otis"
+          ],
+          "visualState": "Otis's cozy bedroom in warm lamplight, Otis in bed in his mustard yellow sweater with one hand on his chest, a soft rug and a radiator under the window, no basket yet."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The bedtime words",
+          "summary": "Otis rests his ear on Mama's chest and hears thump, thump there too. Together they say, \"Every beat says I love you.\"",
+          "causeFromPrevious": "After he feels his own heartbeat, he wants to share it with Mama, who has one too.",
+          "characters": [
+            "Otis",
+            "Mama"
+          ],
+          "visualState": "Mama sits on the edge of Otis's bed, her voice soft and slow, Otis's ear against her teal sweater, warm lamplight."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "Same on every kind of day",
+          "summary": "The words are the same on sunny days and on muddy days. They were even the same on the day Otis wore the mud indoors.",
+          "causeFromPrevious": "Because the words come at every bedtime, they have come on every kind of day.",
+          "characters": [
+            "Otis"
+          ],
+          "visualState": "A small picture-book scene of Otis in the hall with muddy boots and muddy footprints on the floor, beside a sunny window."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "One day, a kitten",
+          "summary": "One frosty winter morning, Mama carries in a small box, and out climbs a tiny ginger kitten with four white paws. His name is Saffron.",
+          "causeFromPrevious": "One day the ordinary routine is disrupted when a new kitten arrives.",
+          "characters": [
+            "Otis",
+            "Mama",
+            "Saffron"
+          ],
+          "visualState": "Lacy frost on the window in morning light, a pinecone on the sill, Mama kneeling on the living room floor with an open cardboard box, Saffron climbing out, Otis watching wide-eyed."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Where he slept before",
+          "summary": "Until today, Saffron lived in another house. Every night there he slept curled up against a big warm cat.",
+          "causeFromPrevious": "Otis wonders where Saffron came from, and the page tells where he used to sleep.",
+          "characters": [
+            "Saffron",
+            "Otis"
+          ],
+          "visualState": "A gentle picture of Saffron curled against a big warm grey cat in a cozy basket in another house, with Otis's new home shown faintly behind."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Otis will look after him",
+          "summary": "Now Saffron lives here, and he is Otis's to look after. Otis sets the round basket beside his bed and puts a soft blanket in it, with a jingly ball beside it.",
+          "causeFromPrevious": "Because Saffron lives here now, Otis gets a place ready for him.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Otis's bedroom, a round basket with a soft blanket beside the bed, a jingly ball on the rug, a pinecone on the sill, Saffron sniffing nearby."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "A day of pouncing",
+          "summary": "All day long, Saffron plays. He pounces on the jingly ball. He pounces on Otis's sock. Otis's foot is still in it.",
+          "causeFromPrevious": "With his basket ready, Saffron spends the first day exploring the bedroom.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Daytime in the bedroom, Saffron mid-pounce on Otis's red-socked foot, the ball rolling nearby, basket beside the bed."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "The tumble and the promise",
+          "summary": "Saffron tumbles off the edge of the rug. He sits up and looks hard at the rug, as if the rug did it. Otis smiles and whispers, \"Don't worry, Saffron. I'll look after you.\"",
+          "causeFromPrevious": "After all the pouncing, Saffron leaps too near the rug's edge, and Otis sees how small and new he is.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Saffron upright on the floorboards beside the rug, frowning at it, Otis kneeling and smiling softly, basket beside the bed."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "Bedtime in Otis's world",
+          "summary": "Every night at bedtime, Otis lies in bed with one hand over the place that goes thump. He feels it: thump, thump. Thump, thump.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Otis"
+          ],
+          "visualState": "Otis's cozy bedroom in warm lamplight, Otis in bed in his mustard yellow sweater with one hand on his chest, a soft rug and a radiator under the window, no basket yet."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The bedtime words",
+          "summary": "Otis rests his ear on Mama's chest and hears thump, thump there too. Together they say, \"Every beat says I love you.\"",
+          "causeFromPrevious": "After he feels his own heartbeat, he wants to share it with Mama, who has one too.",
+          "characters": [
+            "Otis",
+            "Mama"
+          ],
+          "visualState": "Mama sits on the edge of Otis's bed, her voice soft and slow, Otis's ear against her teal sweater, warm lamplight."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "Same on every kind of day",
+          "summary": "The words are the same on sunny days and on muddy days. They were even the same on the day Otis wore the mud indoors.",
+          "causeFromPrevious": "Because the words come at every bedtime, they have come on every kind of day.",
+          "characters": [
+            "Otis"
+          ],
+          "visualState": "A small picture-book scene of Otis in the hall with muddy boots and muddy footprints on the floor, beside a sunny window."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "One day, a kitten",
+          "summary": "One frosty winter morning, Mama carries in a small box, and out climbs a tiny ginger kitten with four white paws. His name is Saffron.",
+          "causeFromPrevious": "One day the ordinary routine is disrupted when a new kitten arrives.",
+          "characters": [
+            "Otis",
+            "Mama",
+            "Saffron"
+          ],
+          "visualState": "Lacy frost on the window in morning light, a pinecone on the sill, Mama kneeling on the living room floor with an open cardboard box, Saffron climbing out, Otis watching wide-eyed."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Where he slept before",
+          "summary": "Until today, Saffron lived in another house. Every night there he slept curled up against a big warm cat.",
+          "causeFromPrevious": "Otis wonders where Saffron came from, and the page tells where he used to sleep.",
+          "characters": [
+            "Saffron",
+            "Otis"
+          ],
+          "visualState": "A gentle picture of Saffron curled against a big warm grey cat in a cozy basket in another house, with Otis's new home shown faintly behind."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Otis will look after him",
+          "summary": "Now Saffron lives here, and he is Otis's to look after. Otis sets the round basket beside his bed and puts a soft blanket in it, with a jingly ball beside it.",
+          "causeFromPrevious": "Because Saffron lives here now, Otis gets a place ready for him.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Otis's bedroom, a round basket with a soft blanket beside the bed, a jingly ball on the rug, a pinecone on the sill, Saffron sniffing nearby."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "A day of pouncing",
+          "summary": "All day long, Saffron plays. He pounces on the jingly ball. He pounces on Otis's sock. Otis's foot is still in it.",
+          "causeFromPrevious": "With his basket ready, Saffron spends the first day exploring the bedroom.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Daytime in the bedroom, Saffron mid-pounce on Otis's red-socked foot, the ball rolling nearby, basket beside the bed."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "The tumble and the promise",
+          "summary": "Saffron tumbles off the edge of the rug. He sits up and looks hard at the rug, as if the rug did it. Otis smiles and whispers, \"Don't worry, Saffron. I'll look after you.\"",
+          "causeFromPrevious": "After all the pouncing, Saffron leaps too near the rug's edge, and Otis sees how small and new he is.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Saffron upright on the floorboards beside the rug, frowning at it, Otis kneeling and smiling softly, basket beside the bed."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "Dusk and bedtime",
+          "summary": "Early blue dusk comes, with frost on the window. Otis lifts Saffron into his basket with two gentle hands, gets into bed and turns the lamp low. Mama says goodnight from the doorway and goes.",
+          "causeFromPrevious": "Because Otis has promised to look after Saffron, when the day ends he tucks him in first, and Mama leaves the night to him.",
+          "characters": [
+            "Otis",
+            "Saffron",
+            "Mama"
+          ],
+          "visualState": "Blue dusk at the window with lacy frost, a bare tree and the first star, a radiator under the window, Saffron in his basket by the bed, lamp low, Mama in the doorway."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "A small cry",
+          "summary": "From beside the bed comes a small sound. Mew. Two green eyes look over the edge of the basket. Mew.",
+          "causeFromPrevious": "Once the lamp is low and the room is quiet, Saffron cannot settle.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Dim room, Saffron's head and green eyes over the basket edge, Otis lying awake looking down."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "First try: the ball",
+          "summary": "Otis gets up, sits on the rug and rolls the jingly ball past the basket. It jingles all the way to the wall. Saffron does not even look. Mew.",
+          "causeFromPrevious": "Because Saffron is Otis's to look after, Otis gets up to help him.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Otis sitting on the rug by the basket, the ball rolling toward the wall, Saffron still looking at Otis with round eyes, basket beside bed."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "Second try: the radiator",
+          "summary": "Otis thinks Saffron may be cold. He carries the basket, with Saffron in it, across the rug to the warm radiator under the window.",
+          "causeFromPrevious": "Since the ball did not help, Otis tries another reason for the crying.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Otis carrying the round basket across the rug, frosted window and radiator ahead, first star outside."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "Warm but still crying",
+          "summary": "Otis waits beside him. Soon the basket is warm. The blanket is warm. Saffron's paws are warm, all four. Mew, says Saffron.",
+          "causeFromPrevious": "Next to the radiator, Otis waits to see if warmth helps.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Basket by the radiator under the frosty window, Otis sitting beside it, pinecone on the sill, Saffron still looking up."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "Back beside the bed",
+          "summary": "Otis carries the basket back to its place beside the bed and sits down on the rug next to it. The house is very quiet.",
+          "causeFromPrevious": "Because warmth was not the answer, Otis brings Saffron back close to him and waits.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Basket beside the bed again, Otis cross-legged on the rug beside it, lamp low, frost on the window."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "Otis feels his own heart",
+          "summary": "In the quiet, Otis lays a hand on his own chest, the way it goes every night. Thump, thump. Thump, thump.",
+          "causeFromPrevious": "In the quiet, Otis does what he always does at bedtime.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Otis on the rug with one hand over his chest, Saffron watching from the basket."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "The guess",
+          "summary": "Otis thinks of the big warm cat, and of Saffron curled against her every night. Maybe Saffron misses something that goes thump, thump. \"Thump, thump,\" says Otis, very quietly.",
+          "causeFromPrevious": "Feeling his own heartbeat makes him wonder what Saffron's old bed had that this one does not.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Otis looking thoughtfully at Saffron, a faint pale image of the big warm cat in a thought bubble."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "Patting in time",
+          "summary": "Otis keeps one hand on his own chest and lays the other on Saffron's side. Thump, thump, goes the chest. Pat, pat, goes the hand, soft and slow, just in time.",
+          "causeFromPrevious": "Because he guessed Saffron misses a heartbeat, he shares his own.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Otis's one hand on his chest, the other gently patting Saffron's side in the basket, Saffron's ears relaxing."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "The words",
+          "summary": "\"Every beat says I love you,\" Otis whispers. Nobody says mew. One green eye closes. Then the other one.",
+          "causeFromPrevious": "Otis says the words he knows by heart while he pats.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Close view of Saffron's face, one eye shut and the other closing, Otis's hand on his side."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "Purring",
+          "summary": "Now there is a new sound in the basket, small and rumbly. Saffron is purring. His white paws push at the blanket, slower and slower, and then they stop.",
+          "causeFromPrevious": "Because he feels the steady pats in time, Saffron relaxes into sleep.",
+          "characters": [
+            "Otis",
+            "Saffron"
+          ],
+          "visualState": "Saffron curled in his basket, paws kneading the blanket then still, Otis's hand resting on him."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "Frost and sleep",
+          "summary": "Frost sparkles on the window. Mama looks in from the doorway. Otis lies in bed, one hand over the place that goes thump and one hanging down into the basket. Thump, thump. \"Every beat says I love you.\"",
+          "causeFromPrevious": "With Saffron asleep, Otis settles into bed beside him.",
+          "characters": [
+            "Otis",
+            "Saffron",
+            "Mama"
+          ],
+          "visualState": "Calm night, frost sparkling on the window with the first star above the bare tree, lamp low, Otis in bed with one hand on his chest and one hand hanging into the basket, Saffron asleep, Mama smiling in the doorway."
+        }
+      ]
+    },
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "revise",
+        "overall": "A gentle, well-built story that follows the plan, and the retelling caught nearly everything. A few lines add things the plan does not have or say the secret too early, and the Mama doorway lines are unclear.",
+        "issues": [
+          {
+            "page": 16,
+            "problem": "\"A cat has a heart too. Maybe Saffron missed something that goes thump, thump.\" explains the turn in full, when the plan only has Otis think of the cat and whisper \"Thump, thump.\"",
+            "fix": "Cut \"A cat has a heart too.\" Keep Otis thinking of the cat and Saffron curled against her, then whispering \"Thump, thump.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "\"Otis did not know what to try next.\" names a feeling and a gap the plan does not have, and it tells the listener the tries are over.",
+            "fix": "Cut the sentence. The quiet house is enough.",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "\"the night was Otis's to look after\" sounds like a stated rule, and Mama leaving is an added motive the plan does not have. A child may not follow it.",
+            "fix": "Cut the rule line. Say plainly: \"Mama said goodnight from the doorway.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 13,
+            "problem": "\"So being cold was not what was wrong.\" spells out the lesson of the failed try.",
+            "fix": "Cut it. Saffron still saying \"Mew\" shows the warmth did not help.",
+            "severity": "minor"
+          },
+          {
+            "page": 20,
+            "problem": "\"Mama looked in from the doorway\" is not in the plan, and it confuses a listener after Mama went away on page 9.",
+            "fix": "Cut Mama from this page. Keep the frost, Otis in bed with one hand on his chest and one down in the basket, and the last line.",
+            "severity": "minor"
+          },
+          {
+            "page": 8,
+            "problem": "The whisper \"I'll look after you\" comes from the author's plan. The draft keeps it. It is fine, but \"Otis smiled\" right after a tumble reads a little oddly.",
+            "fix": "Keep the line. Optionally let Otis smile at the rug joke, before the whisper.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.9,
+        "retelling": "Wanted: Otis wanted to look after Saffron and get the new kitten to stop crying and settle down at night.\nWhat went wrong: Saffron kept saying mew at bedtime and would not settle in his basket. Why: Saffron missed the thump of the big warm cat he used to sleep against, though the words only say Otis guessed this (\"maybe\").\nTries: Otis rolled the jingly ball past the basket. (failed: Saffron did not want to play and did not even look.); Otis moved the basket to the warm radiator. (failed: Saffron got warm but still said mew, so being cold was not the problem.)\nSolved: Otis thumped his own chest and patted Saffron's side in time, softly, and whispered \"Every beat says I love you.\"\nEnding: Saffron purred and fell asleep, and Otis went to bed with one hand on his chest and one hanging down into the basket.\nConfusing: page 6: Why is Saffron Otis's to look after? Who said so, and why does he live here now? | page 4: Why did Mama bring a kitten in a box? Was it a present for Otis? Not said. | page 5: Who is the big warm cat and why did Saffron leave her? Not said. | page 3: Why is the day Otis wore mud indoors mentioned? Did something happen? | page 16: How did Otis know about the big warm cat, since nobody told him? | page 20: Why did Mama look in from the doorway? She had already gone away and it is not said if she knew. | page 9: What does 'the night was Otis's to look after' mean?",
+        "round": "draft"
+      },
+      {
+        "round": "last",
+        "verdict": "revise",
+        "overall": "The last read stopped at 7, and 6 were mended.",
+        "issues": [
+          {
+            "page": 4,
+            "problem": "It is stray: The pinecone is never mentioned again. \"Lacy frost was on the window, and a pinecone sat on the sill.\"",
+            "fix": "Lacy frost was on the window.",
+            "severity": "minor"
+          },
+          {
+            "page": 16,
+            "problem": "It explains: Tells what Otis is thinking, the reason for the next move; also the cat's sex was never given. \"Otis thought of the big warm cat, and of Saffron curled up against her every night.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "\"he\" isn't clear when it is heard. It seems to mean: Saffron, not the big cat. \"Now he sniffed the floor of a new place, and Otis watched him.\"",
+            "fix": "Now Saffron sniffed the floor of a new place, and Otis watched him.",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "\"his\" isn't clear when it is heard. It seems to mean: Saffron's basket, could sound like Otis's. \"Otis lifted Saffron into his basket with two gentle hands.\"",
+            "fix": "Otis lifted Saffron into the round basket with two gentle hands.",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "\"He\" isn't clear when it is heard. It seems to mean: Otis, but Saffron was spoken of last. \"He got into bed and turned the lamp low.\"",
+            "fix": "Otis got into bed and turned the lamp low.",
+            "severity": "minor"
+          },
+          {
+            "page": 17,
+            "problem": "\"his\" isn't clear when it is heard. It seems to mean: Otis's, but Saffron was spoken of last. \"Thump, thump, went his chest.\"",
+            "fix": "Thump, thump, went Otis's chest.",
+            "severity": "minor"
+          },
+          {
+            "page": 18,
+            "problem": "\"One\" isn't clear when it is heard. It seems to mean: one of Saffron's eyes, whose is not said. \"One green eye closed.\"",
+            "fix": "One of Saffron's green eyes closed.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "It no longer fits its page: Now is the present in the new home; him is Saffron \"Now Saffron sniffed the floor of a new place, and Otis watched him.\"",
+            "fix": "Now he sniffed the floor of a new place, and Otis watched him.",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "It no longer fits its page: Otis goes to bed, lamp dimmed \"Otis got into bed and turned the lamp low.\"",
+            "fix": "He got into bed and turned the lamp low.",
+            "severity": "minor"
+          },
+          {
+            "page": 17,
+            "problem": "It no longer fits its page: The heartbeat sound from his chest \"Thump, thump, went Otis's chest.\"",
+            "fix": "Thump, thump, went his chest.",
+            "severity": "minor"
+          }
+        ]
+      }
+    ],
+    "wordsNote": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "Every night at bedtime, Otis lay in bed and put one hand over the place that goes thump. And there it was. Thump, thump. Thump, thump.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "Then Mama sat on the edge of the bed. Otis rested his ear on her chest, and there it was too. Thump, thump. Her voice went soft and slow, and together they said, \"Every beat says I love you.\"",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "The words were the same on sunny days. They were the same on muddy days. They were even the same on the day Otis wore the mud indoors.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "One frosty winter morning, Mama carried in a small box. Lacy frost was on the window. Something wriggled, and out climbed a tiny ginger kitten with four white paws. His name was Saffron.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "Until today, Saffron had lived in another house. Every night there, he had slept curled up against a big warm cat. Now he sniffed the floor of a new place, and Otis watched him.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "Now Saffron lived here, and he was Otis's to look after. Otis set a round basket beside his bed and put a soft blanket inside. He left a jingly ball on the rug close by.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "All day long, Saffron played. He pounced on the jingly ball. He pounced on Otis's sock. Otis's foot was still in it.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "Then Saffron tumbled off the edge of the rug. He sat up and looked hard at the rug, as if the rug had done it. Otis smiled at that. Then he whispered, \"Don't worry, Saffron. I'll look after you.\"",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "Early blue dusk came, with frost on the window, a bare tree and the first star. Otis lifted Saffron into the round basket with two gentle hands. He got into bed and turned the lamp low. Mama said goodnight from the doorway.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "From beside the bed came a small sound. Mew. Two green eyes looked over the edge of the basket. Mew.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "Otis got up and sat on the rug. He rolled the jingly ball past the basket. It jingled all the way to the wall, but Saffron did not want to play. He did not even look. Mew.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "Maybe Saffron was cold. Otis carried the basket, with Saffron in it, across the rug to the warm radiator under the window. Outside, the first star shone above the bare tree.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "Otis waited beside him. Soon the basket was warm. The blanket was warm. Saffron's paws were warm, all four. \"Mew,\" said Saffron.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Otis carried the basket back to its place beside the bed and sat down on the rug next to it. The house was very quiet.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "In the quiet, Otis laid a hand on his own chest, the way he did every night. Thump, thump. Thump, thump.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Otis thought of the big warm cat, and of Saffron curled up against her every night. \"Thump, thump,\" said Otis, very quietly.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "Otis kept one hand on his own chest and laid the other on Saffron's side. Thump, thump, went his chest. Pat, pat, went his hand, soft and slow, just in time.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "\"Every beat says I love you,\" Otis whispered. Nobody said mew. One of Saffron's green eyes closed. Then the other one.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "Now there was a new sound in the basket, small and rumbly. Saffron was purring. His white paws pushed at the blanket, slower and slower, and then they stopped.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Frost sparkled on the window. Otis lay in bed, one hand over the place that goes thump, and one hanging down into the basket. Thump, thump. \"Every beat says I love you.\"",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.002016,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.198544,
+      "seconds": 90,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.32009,
+      "seconds": 99,
+      "error": null
+    }
+  ]
+}

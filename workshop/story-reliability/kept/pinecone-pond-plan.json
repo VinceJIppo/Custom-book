@@ -2142,7 +2142,7 @@
     "place": "camp",
     "plan": {
      "lines": [
-      "Felix: on the pine needles in front of the yellow tent door, at the far left, just right of Grandpa Walt, in front of the yellow tent; walks on his own feet, no bike, not carried; the little green lantern, hanging it on its hook; wears their usual outfit from the character sheet; grinning proudly.",
+      "Felix: on the pine needles in front of the yellow tent door, at the far left, just right of Grandpa Walt, in front of the yellow tent; walks on his own feet, no bike, not carried; the little green lantern, hanging it on its hook; wears their usual outfit from the character sheet.",
       "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Felix, by the yellow tent; walks on his own feet; wears their usual outfit from the character sheet.",
       "Tilly: on the pine needles in front of the yellow tent door, at the far left, just left of Felix, by the open yellow tent; walks on her own feet, not carried; wears their usual outfit from the character sheet; happy, whispering loudly with a hand by her mouth.",
       "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
@@ -2179,9 +2179,9 @@
     "place": "path",
     "plan": {
      "lines": [
-      "Felix: in the middle of the sandy path, just right of Tilly, holding her hand, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; Tilly's hand in his left hand; wears their usual outfit from the character sheet; grinning proudly.",
+      "Felix: in the middle of the sandy path, just right of Tilly, holding her hand, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; Tilly's hand in his left hand; wears their usual outfit from the character sheet.",
       "Grandpa Walt: in the middle of the sandy path, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; wears their usual outfit from the character sheet.",
-      "Tilly: in the middle of the sandy path, just left of Felix, holding his hand, facing right; walks on her own feet, not carried; Felix's hand in her right hand; wears their usual outfit from the character sheet; happy, whispering loudly with a hand by her mouth.",
+      "Tilly: in the middle of the sandy path, just left of Felix, holding his hand, facing right; walks on her own feet, not carried; Felix's hand in her right hand; wears their usual outfit from the character sheet.",
       "The sky and light: warm golden afternoon sun, clear blue sky."
      ],
      "away": []
@@ -2211,9 +2211,9 @@
     "place": "camp",
     "plan": {
      "lines": [
-      "Felix: on the pine needles in front of the yellow tent door, at the far left, just right of Tilly, in front of the yellow tent; walks on his own feet, no bike, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet; grinning proudly.",
+      "Felix: on the pine needles in front of the yellow tent door, at the far left, just right of Tilly, in front of the yellow tent; walks on his own feet, no bike, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet.",
       "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Tilly, by the yellow tent; walks on his own feet; nothing, both arms up like branches; wears their usual outfit from the character sheet; leaning like a wobbly tree, flat tweed cap slid sideways.",
-      "Tilly: on the pine needles in front of the yellow tent door, at the far left, just left of Felix, in front of the yellow tent; walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet; happy, whispering loudly with a hand by her mouth.",
+      "Tilly: on the pine needles in front of the yellow tent door, at the far left, just left of Felix, in front of the yellow tent; walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet.",
       "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
       "The yellow tent: standing up firm and square, door open.",
       "The sky and light: warm golden afternoon sun, clear blue sky."
@@ -2247,10 +2247,10 @@
     "place": "camp",
     "plan": {
      "lines": [
-      "Felix: on the pine needles in front of the yellow tent door, at the far left, just right of Tilly, in front of the yellow tent; walks on his own feet, no bike, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet; grinning proudly.",
+      "Felix: on the pine needles in front of the yellow tent door, at the far left, just right of Tilly, in front of the yellow tent; walks on his own feet, no bike, not carried; nothing; wears their usual outfit from the character sheet.",
       "The chipmunk: on the pine needles in front of the yellow tent door, at the far left, running across Felix's boot, out of the pinecones, facing right.",
-      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Tilly, by the yellow tent; walks on his own feet; nothing, both arms up like branches; wears their usual outfit from the character sheet; leaning like a wobbly tree, flat tweed cap slid sideways.",
-      "Tilly: on the pine needles in front of the yellow tent door, at the far left, just left of Felix, in front of the yellow tent; walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet; happy, whispering loudly with a hand by her mouth.",
+      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Tilly, by the yellow tent; walks on his own feet; nothing; wears their usual outfit from the character sheet.",
+      "Tilly: on the pine needles in front of the yellow tent door, at the far left, just left of Felix, in front of the yellow tent; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet.",
       "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
       "The sky and light: warm golden afternoon sun, clear blue sky."
      ],
@@ -2324,12 +2324,12 @@
     "place": "camp",
     "plan": {
      "lines": [
-      "Felix: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench between Tilly on his left and Grandpa Walt on his right; walks on his own feet, no bike, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet; smiling, calm after being very still.",
-      "Grandpa Walt: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just right of Felix; walks on his own feet; nothing, both arms down; wears their usual outfit from the character sheet; standing straight, flat tweed cap back in place.",
+      "Felix: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench between Tilly on his left and Grandpa Walt on his right; walks on his own feet, no bike, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just right of Felix; walks on his own feet; nothing; wears their usual outfit from the character sheet.",
       "Ranger Fernsby: at the camp, standing by the fire ring, just right of the log bench, near the brass bell; the red bucket of water, setting it down; wears their usual outfit from the character sheet.",
       "The tall camper: at the camp, sitting on a log bench at the right end of the fire ring, close by.",
-      "Tilly: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just left of Felix; walks on her own feet, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet; giggling.",
       "The short camper: at the camp, sitting on the log bench just right of the tall camper.",
+      "Tilly: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just left of Felix; walks on her own feet, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet.",
       "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
       "The fire ring: a small safe campfire burning inside the ring of stones, flames low.",
       "The red bucket: at the camp, on the ground beside the fire ring; full of water.",
@@ -2345,7 +2345,7 @@
    "n": 8,
    "text": "The song ended. Then, from the dark reeds down by the pond, came a deep, deep sound. \"Brr-rumm.\" Nobody around the fire moved. Marshmallows stopped halfway to mouths, and every eye was wide.",
    "scene": {
-    "action": "Everyone around the fire freezes: marshmallows stop halfway to mouths and every eye is wide. Far down at the right, the dark reeds are a dark shape with nothing in them.",
+    "action": "Around the fire ring at dusk, everyone freezes. On the left log bench beside the fire ring, Tilly sits just left of Felix and Grandpa Walt sits just right of him; marshmallows on long sticks stop halfway to mouths and every eye is wide. Ranger Fernsby stands just right of the log bench near the brass bell, holding nothing, with the red bucket of water on the ground beside the fire ring. The...",
     "characters": [
      "Felix (a small boy)",
      "Tilly (a little girl, smaller than Felix)",
@@ -2354,12 +2354,13 @@
      "The tall camper (a tall grown-up camper)",
      "The short camper (a short grown-up camper)"
     ],
-    "setting": "around the fire ring at dusk",
-    "mood": "hushed, silly wide-eyed alarm, never scary",
+    "setting": "around the fire ring at dusk in the camp clearing under the tall pines, pine-needle ground",
+    "mood": "hushed, wide-eyed and still",
     "framing": "small airy vignette, medium shot from the side, faces clear, dark path and...",
     "mustShow": [
      "marshmallows stopped halfway to mouths",
      "every eye wide",
+     "Ranger Fernsby holding nothing, the red bucket of water on the ground beside the fire ring",
      "dark reeds far off to the right, no monster"
     ],
     "continuity": "no monster is ever drawn; only dark reeds",
@@ -2367,12 +2368,13 @@
     "plan": {
      "lines": [
       "Felix: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench between Tilly on his left and Grandpa Walt on his right; walks on his own feet, no bike, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet; wide-eyed and still.",
-      "Grandpa Walt: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just right of Felix; walks on his own feet; nothing, both arms down; wears their usual outfit from the character sheet; standing straight, flat tweed cap back in place.",
-      "Ranger Fernsby: at the camp, standing by the fire ring, just right of the log bench, near the brass bell; the red bucket of water, setting it down; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just right of Felix; walks on his own feet; nothing; wears their usual outfit from the character sheet.",
+      "Ranger Fernsby: at the camp, standing by the fire ring, just right of the log bench, near the brass bell; the red bucket of water; wears their usual outfit from the character sheet.",
       "The tall camper: at the camp, sitting on a log bench at the right end of the fire ring, close by.",
-      "Tilly: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just left of Felix; walks on her own feet, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet; wide-eyed and still.",
       "The short camper: at the camp, sitting on the log bench just right of the tall camper.",
+      "Tilly: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just left of Felix; walks on her own feet, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet; wide-eyed and still.",
       "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
+      "The fire ring: a small safe campfire burning inside the ring of stones, flames low.",
       "The red bucket: at the camp, on the ground beside the fire ring; full of water.",
       "The sky and light: dusk, the sky turning blue-purple."
      ],
@@ -2408,12 +2410,12 @@
     "place": "camp",
     "plan": {
      "lines": [
-      "Felix: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench between Tilly on his left and Grandpa Walt on his right; walks on his own feet, no bike, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet; wide-eyed and still.",
-      "Grandpa Walt: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just right of Felix; walks on his own feet; one hand on Felix's shoulder; wears their usual outfit from the character sheet; standing straight, flat tweed cap back in place.",
+      "Felix: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench between Tilly on his left and Grandpa Walt on his right; walks on his own feet, no bike, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just right of Felix; walks on his own feet; one hand on Felix's shoulder; wears their usual outfit from the character sheet.",
       "Ranger Fernsby: at the camp, standing by the fire ring, just right of the log bench, near the brass bell; one hand holding her hat on; wears their usual outfit from the character sheet.",
       "The tall camper: at the camp, sitting on a log bench at the right end of the fire ring, close by.",
-      "Tilly: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just left of Felix; walks on her own feet, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet; wide-eyed, whispering.",
       "The short camper: at the camp, sitting on the log bench just right of the tall camper.",
+      "Tilly: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just left of Felix; walks on her own feet, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet; wide-eyed, whispering.",
       "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
       "The red bucket: at the camp, on the ground beside the fire ring; full of water.",
       "The sky and light: dusk, the sky turning blue-purple."
@@ -2428,7 +2430,7 @@
    "n": 10,
    "text": "Ranger Fernsby poured the red bucket on the fire. Hiss! The tall camper ran to the orange tent, the short camper to the striped tent, the ranger to her small green tent by the bell. Zip, zip, zip! Tilly dove into the yellow tent. Felix stayed on the log bench, Grandpa Walt beside him, eyes on the dark reeds.",
    "scene": {
-    "action": "After the bucket was poured, the fire ring is dark and wet with a little steam and the red bucket lies empty beside it. The orange, striped, small green and yellow tents are all zipped shut. Felix and Grandpa Walt (just right of Felix) stay on the log bench with eyes on the dark reeds.",
+    "action": "After the bucket was poured, the fire ring is dark and wet with a little steam and the red bucket lies empty on its side beside it. The orange, striped, small green and yellow tents are all zipped shut. Felix sits on the left log bench with only Grandpa Walt just right of him and nobody on his left, both with eyes on the dark reeds.",
     "characters": [
      "Felix (a small boy)",
      "Grandpa Walt (a tall grandfather)",
@@ -2437,22 +2439,22 @@
      "The tall camper",
      "The short camper"
     ],
-    "setting": "the camp clearing at blue dusk",
-    "mood": "still, suspenseful but gentle",
-    "framing": "small airy vignette, wide shot from the side showing the tents, ring and...",
+    "setting": "the camp clearing at blue dusk, pine-needle ground under tall pines",
+    "mood": "quiet, tense and watchful",
+    "framing": "small airy vignette, wide shot from the side showing the tents, ring and bench",
     "mustShow": [
      "the fire ring dark and wet with a little steam",
      "the empty red bucket on its side",
      "all the tents zipped shut",
-     "Felix and Grandpa Walt on the log bench looking toward the dark reeds"
+     "Felix on the log bench with only Grandpa Walt just right of him, looking toward the dark reeds"
     ],
     "continuity": "the tents are zipped shut with nobody visible",
     "place": "camp",
     "plan": {
      "lines": [
-      "Felix: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench between Tilly on his left and Grandpa Walt on his right; walks on his own feet, no bike, not carried; the long stick with one last bite of marshmallow, resting on his knee; wears their usual outfit from the character sheet; wide-eyed and still.",
-      "Grandpa Walt: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just right of Felix; walks on his own feet; nothing, hands resting on his knees; wears their usual outfit from the character sheet; standing straight, flat tweed cap back in place.",
-      "Tilly: at the camp, inside the yellow tent, zipped in; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet; wide-eyed, whispering.",
+      "Felix: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench between Tilly on his left and Grandpa Walt on his right; walks on his own feet, no bike, not carried; the long stick with one last bite of marshmallow, resting on his knee; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just right of Felix; walks on his own feet; nothing, hands resting on his knees; wears their usual outfit from the character sheet.",
+      "Tilly: at the camp, inside the yellow tent, zipped in; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet.",
       "Ranger Fernsby: at the camp, inside her small green tent by the bell, zipped in; nothing, both hands free; wears their usual outfit from the character sheet.",
       "The tall camper: at the camp, inside the big orange tent, zipped in.",
       "The short camper: at the camp, inside the striped tent, zipped in.",
@@ -2494,9 +2496,9 @@
     "plan": {
      "lines": [
       "Felix: on the pine needles in front of the yellow tent door, at the far left, at the yellow tent door, Grandpa Walt just left of him, facing right; walks on his own feet, no bike, not carried; the little green lantern in his right hand; wears their usual outfit from the character sheet; tummy fluttery but brave, taking a slow breath.",
-      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Felix at the yellow tent, facing right; walks on his own feet; nothing, hands resting on his knees; wears their usual outfit from the character sheet; standing straight, flat tweed cap back in place.",
-      "Tilly: at the camp, inside the yellow tent, zipped in; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet; wide-eyed, whispering.",
-      "Ranger Fernsby: at the camp, inside her small green tent by the bell, zipped in; nothing, both hands free; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Felix at the yellow tent, facing right; walks on his own feet; nothing; wears their usual outfit from the character sheet.",
+      "Tilly: at the camp, inside the yellow tent, zipped in; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet.",
+      "Ranger Fernsby: at the camp, inside her small green tent by the bell, zipped in; nothing; wears their usual outfit from the character sheet.",
       "The tall camper: at the camp, inside the big orange tent, zipped in.",
       "The short camper: at the camp, inside the striped tent, zipped in.",
       "The lantern: on the pine needles in front of the yellow tent door, at the far left, in Felix's right hand, lifted off its hook; glowing with a soft warm battery light, no flame.",
@@ -2535,10 +2537,10 @@
     "place": "camp",
     "plan": {
      "lines": [
-      "Felix: on the pine needles in front of the yellow tent door, at the far left, at the yellow tent door, Grandpa Walt just left of him, facing right; walks on his own feet, no bike, not carried; the little green lantern in his right hand; wears their usual outfit from the character sheet; tummy fluttery but brave, taking a slow breath.",
-      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Felix at the yellow tent, facing right; walks on his own feet; nothing, hands resting on his knees; wears their usual outfit from the character sheet; standing straight, flat tweed cap back in place.",
-      "Tilly: at the camp, inside the yellow tent, zipped in; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet; wide-eyed, whispering.",
-      "Ranger Fernsby: at the camp, inside her small green tent by the bell, zipped in; nothing, both hands free; wears their usual outfit from the character sheet.",
+      "Felix: on the pine needles in front of the yellow tent door, at the far left, at the yellow tent door, Grandpa Walt just left of him, facing right; walks on his own feet, no bike, not carried; the little green lantern in his right hand; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Felix at the yellow tent, facing right; walks on his own feet; nothing; wears their usual outfit from the character sheet.",
+      "Tilly: at the camp, inside the yellow tent, zipped in; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet.",
+      "Ranger Fernsby: at the camp, inside her small green tent by the bell, zipped in; nothing; wears their usual outfit from the character sheet.",
       "The tall camper: at the camp, inside the big orange tent, zipped in.",
       "The short camper: at the camp, inside the striped tent, zipped in.",
       "The lantern: on the pine needles in front of the yellow tent door, at the far left, in Felix's right hand, lifted off its hook; glowing with a soft warm battery light, no flame.",
@@ -2574,8 +2576,8 @@
     "place": "path",
     "plan": {
      "lines": [
-      "Felix: in the middle of the sandy path, walking ahead, Grandpa Walt one step behind him on his left, facing right; walks on his own feet, no bike, not carried; the lantern in his right hand and Tilly's hand in his left hand; wears their usual outfit from the character sheet; tummy fluttery but brave, taking a slow breath.",
-      "Grandpa Walt: in the middle of the sandy path, one step behind Felix, just left of him and Tilly, facing right; walks on his own feet; nothing, hands at his sides; wears their usual outfit from the character sheet; standing straight, flat tweed cap back in place.",
+      "Felix: in the middle of the sandy path, walking ahead, Grandpa Walt one step behind him on his left, facing right; walks on his own feet, no bike, not carried; the lantern in his right hand and Tilly's hand in his left hand; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: in the middle of the sandy path, one step behind Felix, just left of him and Tilly, facing right; walks on his own feet; nothing, hands at his sides; wears their usual outfit from the character sheet.",
       "Tilly: in the middle of the sandy path, just left of Felix, holding his hand, facing right; walks on her own feet, not carried; Felix's hand in her right hand; wears their usual outfit from the character sheet; a little scared but curious.",
       "The sky and light: dark blue night with a few stars."
      ],
@@ -2607,9 +2609,9 @@
     "place": "dock",
     "plan": {
      "lines": [
-      "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; the lantern in his right hand and Tilly's hand in his left hand; wears their usual outfit from the character sheet; tummy fluttery but brave, taking a slow breath.",
-      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, hands at his sides; wears their usual outfit from the character sheet; standing straight, flat tweed cap back in place.",
-      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; Felix's hand in her right hand; wears their usual outfit from the character sheet; a little scared but curious.",
+      "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; the lantern in his right hand and Tilly's hand in his left hand; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing; wears their usual outfit from the character sheet.",
+      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; Felix's hand in her right hand; wears their usual outfit from the character sheet.",
       "The sky and light: dark blue night with a few stars."
      ],
      "away": []
@@ -2641,7 +2643,7 @@
     "plan": {
      "lines": [
       "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; nothing, both arms up like branches, the lantern set on the dock; wears their usual outfit from the character sheet; looking down at his boot, standing frozen like a tree.",
-      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, both arms up like branches, steady; wears their usual outfit from the character sheet; standing straight, flat tweed cap back in place.",
+      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, both arms up like branches, steady; wears their usual outfit from the character sheet.",
       "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet; giggling, then frozen like a tree.",
       "The lantern: on the middle of the planks, in the center of the dock, on the dock planks by Felix's feet; glowing with a soft warm battery light, no flame.",
       "The sky and light: dark blue night with a few stars."
@@ -2676,9 +2678,9 @@
     "place": "dock",
     "plan": {
      "lines": [
-      "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; nothing, both arms up like branches, the lantern set on the dock; wears their usual outfit from the character sheet; looking down at his boot, standing frozen like a tree.",
-      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, both arms up like branches, steady; wears their usual outfit from the character sheet; standing steady, hardly wobbling.",
-      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet; still and quiet, not giggling.",
+      "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; nothing, the lantern set on the dock; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, steady; wears their usual outfit from the character sheet; standing steady, hardly wobbling.",
+      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet; still and quiet, not giggling.",
       "The lantern: on the middle of the planks, in the center of the dock, on the dock planks by Felix's feet; glowing with a soft warm battery light, no flame.",
       "The sky and light: blue night with a big round moon shining over the pond."
      ],
@@ -2713,9 +2715,9 @@
     "plan": {
      "lines": [
       "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; the lantern lifted high in his right hand, left arm down; wears their usual outfit from the character sheet; amazed, eyes on the frog.",
-      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, both arms up like branches, steady; wears their usual outfit from the character sheet; standing steady, hardly wobbling.",
+      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, steady; wears their usual outfit from the character sheet.",
       "The bullfrog: at the dock, sitting on the half-sunk log in the water just beyond the end of the dock, facing left; yellow throat puffed out round, golden eyes shining in the lantern light; one bullfrog in sight, no other frog visible.",
-      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet; still and quiet, not giggling.",
+      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet.",
       "The lantern: on the middle of the planks, in the center of the dock, lifted high in Felix's right hand, shining toward the log; glowing with a soft warm battery light, no flame.",
       "The sky and light: blue night with a big round moon shining over the pond."
      ],
@@ -2750,9 +2752,9 @@
     "plan": {
      "lines": [
       "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; the lantern lifted high in his right hand, left arm down; wears their usual outfit from the character sheet; whispering with a smile.",
-      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, both arms up like branches, steady; wears their usual outfit from the character sheet; standing steady, hardly wobbling.",
+      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, steady; wears their usual outfit from the character sheet.",
       "The bullfrog: at the dock, sitting on the half-sunk log in the water just beyond the end of the dock, facing left; singing, yellow throat swelling round; one bullfrog in sight, no other frog visible.",
-      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet; smiling a big smile, whispering.",
+      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet; smiling a big smile, whispering.",
       "The lantern: on the middle of the planks, in the center of the dock, lifted high in Felix's right hand, shining toward the log; glowing with a soft warm battery light, no flame.",
       "The sky and light: blue night with a big round moon shining over the pond."
      ],
@@ -2789,11 +2791,11 @@
     "plan": {
      "lines": [
       "Felix: on the ground right of the small green tent, beside the bell post, beside the bell post, Tilly just left of him, Grandpa Walt one step behind on his right, facing left; walks on his own feet, no bike, not carried; the lantern in his right hand and Tilly's hand in his left hand; wears their usual outfit from the character sheet; smiling, inviting the others softly.",
-      "Grandpa Walt: on the ground right of the small green tent, beside the bell post, one step behind Felix, just right of him, facing left; walks on his own feet; nothing, hands at his sides; wears their usual outfit from the character sheet; standing steady, hardly wobbling.",
-      "Ranger Fernsby: on the ground right of the small green tent, beside the bell post, stepping out of the small green tent, just left of Tilly, facing left; nothing, both hands free; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the ground right of the small green tent, beside the bell post, one step behind Felix, just right of him, facing left; walks on his own feet; nothing, hands at his sides; wears their usual outfit from the character sheet.",
+      "Ranger Fernsby: on the ground right of the small green tent, beside the bell post, stepping out of the small green tent, just left of Tilly, facing left; nothing; wears their usual outfit from the character sheet.",
       "The tall camper: at the camp, stepping out of the big orange tent at the left, facing left.",
-      "Tilly: on the ground right of the small green tent, beside the bell post, just left of Felix, holding his hand, facing left; walks on her own feet, not carried; Felix's hand in her right hand; wears their usual outfit from the character sheet; smiling a big smile, whispering.",
       "The short camper: at the camp, stepping out of the striped tent, right of the fire ring, facing left.",
+      "Tilly: on the ground right of the small green tent, beside the bell post, just left of Felix, holding his hand, facing left; walks on her own feet, not carried; Felix's hand in her right hand; wears their usual outfit from the character sheet.",
       "The lantern: on the ground right of the small green tent, beside the bell post, in Felix's right hand; glowing with a soft warm battery light, no flame.",
       "The yellow tent: door unzipped and open, empty except for the sleeping bags.",
       "The red bucket: at the camp, on the ground beside the fire ring; empty, lying on its side beside the fire ring.",
@@ -2834,12 +2836,12 @@
     "plan": {
      "lines": [
       "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, facing right; walks on his own feet, no bike, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet; calm, standing still as a tree.",
-      "Grandpa Walt: on the middle of the planks, in the center of the dock, just left of Tilly, facing right; walks on his own feet; nothing, both arms up like branches; wears their usual outfit from the character sheet; standing steady, hardly wobbling.",
+      "Grandpa Walt: on the middle of the planks, in the center of the dock, just left of Tilly, facing right; walks on his own feet; nothing, both arms up like branches; wears their usual outfit from the character sheet.",
       "Ranger Fernsby: on the middle of the planks, right part of the dock, well short of the end and the log, just right of Felix on the middle of the dock, facing right; nothing, both arms up like branches; wears their usual outfit from the character sheet.",
       "The tall camper: on the middle of the planks, left part of the dock near the shore, on the left part of the dock, in the middle of the planks, arms up, facing right.",
-      "The bullfrog: at the dock, sitting on the half-sunk log in the water just beyond the end of the dock, facing left; singing, yellow throat swelling round; one bullfrog in sight, no other frog visible.",
-      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet; smiling a big smile, whispering.",
       "The short camper: on the middle of the planks, left part of the dock near the shore, just right of the tall camper on the middle of the planks, arms up, facing right.",
+      "The bullfrog: at the dock, sitting on the half-sunk log in the water just beyond the end of the dock, facing left; singing, yellow throat swelling round; one bullfrog in sight, no other frog visible.",
+      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet.",
       "The lantern: on the middle of the planks, in the center of the dock, on the dock planks by Felix's feet; glowing with a soft warm battery light, no flame.",
       "The sky and light: blue night with a big round moon shining over the pond."
      ],

@@ -181,7 +181,7 @@
       "kind": "place",
       "name": "the lane with the puddle",
       "file": "paddock-by-the-brook-puddle.jpg",
-      "look": "A narrow pale-brown lane on a summer day, seen from the side and a little above, running from left to right between two thick green hedges: a tall one along the whole far side and a low one along the whole near side, across the bottom of the picture. On the left the lane is dry. In the middle one wide, still, shiny, very shallow puddle fills the lane completely, from the foot of the far hedge to the foot of the near hedge, with no dry ground behind it or in front of it, and the sky and one big white cloud are in it. On the right the lane is dry again and opens to a bright meadow with a big old oak tree.",
+      "look": "A narrow pale-brown lane on a summer day, seen from the side and a little above, running from left to right between two thick green hedges: a tall one along the whole far side and a low one along the whole near side, across the bottom of the picture. The whole left half of the lane is dry, smooth and roomy. Just right of the middle one wide, still, shiny, very shallow puddle fills the lane completely, from the foot of the far hedge to the foot of the near hedge, with no dry ground behind it or in front of it, and the sky and one big white cloud are in it. On the right the lane is dry again and opens to a bright meadow with a big old oak tree.",
       "pages": [
         7,
         8,
@@ -199,7 +199,7 @@
       "spots": [
         {
           "id": "dry-left",
-          "at": "on the dry lane left of the puddle"
+          "at": "on the roomy dry lane at the left, a big step back from the water"
         },
         {
           "id": "edge-left",

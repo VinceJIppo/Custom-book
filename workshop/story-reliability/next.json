@@ -1,73 +1,76 @@
 {
- "number": 17,
+ "number": 18,
  "jobs": [
   {
-   "id": "sunny-classroom-2",
+   "id": "kettle-lane-pages-1",
    "script": "story-e2e",
-   "max": 0.35,
+   "max": 1.1,
    "args": [
     "--story",
-    "sunny-classroom",
+    "kettle-lane",
+    "--paint",
+    "workshop/story-reliability/kept/kettle-lane-plan.json",
+    "--pages",
+    "5,20,24",
+    "--times",
+    "2"
+   ]
+  },
+  {
+   "id": "littlest-hat-pages-1",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "littlest-hat",
+    "--paint",
+    "workshop/story-reliability/kept/littlest-hat-plan.json",
+    "--pages",
+    "3,15,20",
+    "--times",
+    "2"
+   ]
+  },
+  {
+   "id": "red-rock-loop-pages-1",
+   "script": "story-e2e",
+   "max": 0.9,
+   "args": [
+    "--story",
+    "red-rock-loop",
+    "--paint",
+    "workshop/story-reliability/kept/red-rock-loop-plan.json",
+    "--pages",
+    "9,16,18",
+    "--times",
+    "2"
+   ]
+  },
+  {
+   "id": "paddock-by-the-brook-pages-1",
+   "script": "story-e2e",
+   "max": 0.8,
+   "args": [
+    "--story",
+    "paddock-by-the-brook",
+    "--paint",
+    "workshop/story-reliability/kept/paddock-by-the-brook-plan.json",
+    "--pages",
+    "7,15",
+    "--times",
+    "2"
+   ]
+  },
+  {
+   "id": "telling-the-moon-plans-2",
+   "script": "story-e2e",
+   "max": 0.4,
+   "args": [
+    "--story",
+    "telling-the-moon",
     "--words",
-    "workshop/story-reliability/kept/sunny-classroom-1.json",
-    "--read-again",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "low-tide-shore-2",
-   "script": "story-e2e",
-   "max": 1.1,
-   "args": [
-    "--story",
-    "low-tide-shore",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "first-big-snow-1",
-   "script": "story-e2e",
-   "max": 1.1,
-   "args": [
-    "--story",
-    "first-big-snow",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "frosty-winter-evening-1",
-   "script": "story-e2e",
-   "max": 1.1,
-   "args": [
-    "--story",
-    "frosty-winter-evening",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "welcome-little-one-1",
-   "script": "story-e2e",
-   "max": 1.1,
-   "args": [
-    "--story",
-    "welcome-little-one",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "wishing-garden-plans",
-   "script": "story-e2e",
-   "max": 1.1,
-   "args": [
-    "--story",
-    "wishing-garden",
-    "--words",
-    "workshop/story-reliability/kept/wishing-garden-1.json",
+    "workshop/story-reliability/kept/telling-the-moon-plan.json",
+    "--plans-again",
     "--until",
     "plans"
    ]

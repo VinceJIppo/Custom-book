@@ -1196,6 +1196,13 @@
        "because": "from a round yellow teacup"
       },
       {
+       "page": 2,
+       "spot": "",
+       "facing": "",
+       "value": "holds nothing, the teacup left on the table",
+       "because": "tied her red cardigan on by its sleeves"
+      },
+      {
        "page": 3,
        "spot": "",
        "facing": "",
@@ -1583,24 +1590,25 @@
    "n": 2,
    "text": "But before the sun was up, when nobody was looking, Nana Dot tied her red cardigan on by its sleeves. It was her cape, and it streamed out behind her. Now she was a secret superhero, and her superpower was helping.",
    "scene": {
-    "action": "Nana Dot stands in the kitchen by the green door at the far right, facing right, her red cardigan tied around her neck by its sleeves and streaming out behind her like a cape, with swoosh lines. The window is dark with a thin pink glow.",
+    "action": "Nana Dot stands in the kitchen by the green door at the far right, right of the table, facing right, hurrying with empty hands. Her red cardigan is tied around her neck by its sleeves and streams out behind her like a cape, with swoosh lines. The window is dark with a thin pink glow.",
     "characters": [
      "Nana Dot (a grandmother, a grown-up woman)",
      "Nana Dot's cardigan pocket"
     ],
     "setting": "The kitchen on Kettle Lane before sunrise, lamplight inside.",
-    "mood": "secret, playful, comic-book bustle",
+    "mood": "secret, excited and determined",
     "framing": "small airy vignette floating on the page, side view of the kitchen, Nana Dot...",
     "mustShow": [
      "the red cardigan tied on by its sleeves, streaming out behind her like a cape",
      "swoosh lines behind her",
-     "Nana Dot's face and big round glasses showing, no mask"
+     "Nana Dot's face and big round glasses showing, no mask",
+     "Nana Dot's hands empty, the round yellow teacup left on the table"
     ],
     "continuity": "The cardigan has no emblem, letter, star or bolt. Nobody flies or glows; she stands on the floor like a real grandma. No readable words.",
     "place": "nana-kitchen",
     "plan": {
      "lines": [
-      "Nana Dot: by the green door at the far right, right of the table, in the kitchen by the green door, hurrying with swoosh lines, facing right; holds the round yellow teacup; wears their usual outfit from the character sheet, but the red cardigan is tied around her neck by its sleeves and hangs down her back like a cape, not worn on her arms.",
+      "Nana Dot: by the green door at the far right, right of the table, in the kitchen by the green door, hurrying with swoosh lines, facing right; holds nothing, the teacup left on the table; wears their usual outfit from the character sheet, but the red cardigan is tied around her neck by its sleeves and hangs down her back like a cape, not worn on her arms.",
       "The sky and light: before sunrise, deep blue sky with a thin pink glow."
      ],
      "away": []
@@ -1691,7 +1699,6 @@
     "plan": {
      "lines": [
       "Nana Dot: at the school gate, standing beside her small red car, facing right; holds the lunchbox in one hand; wears their usual outfit from the character sheet, but the red cardigan is tied around her neck by its sleeves and hangs down her back like a cape, not worn on her arms.",
-      "Nana Dot's cardigan pocket: has a small hole in it, with teacup notes inside.",
       "The small red car: parked at the school gate.",
       "The lunchbox: held in Nana Dot's hand at the school gate, teacup note on the lid.",
       "The sky and light: bright morning sun, clear blue sky."
@@ -1706,24 +1713,22 @@
    "n": 6,
    "text": "On Tuesday, Eli's bike squeaked so loudly that the dogs barked all down the lane. In the evening, Nana Dot knelt beside it with a tiny can of oil. The next time Eli rode, there was no squeak at all, only a teacup note on the seat.",
    "scene": {
-    "action": "Nana Dot kneels on the lane beside Eli's bike, leaning on the white fence, dripping oil from a tiny can onto the bike chain, cardigan tied like a cape. A teacup note sits on the bike seat.",
+    "action": "Nana Dot kneels on the lane by the white fence beside Eli's bike, left of the small red car, dripping oil from a tiny can onto the bike chain, cardigan tied like a cape.",
     "characters": [
      "Nana Dot (a grandmother, a grown-up woman)",
      "Nana Dot's cardigan pocket"
     ],
     "setting": "Kettle Lane in golden early-evening sun.",
-    "mood": "warm, quietly busy",
+    "mood": "quiet, helpful and busy",
     "framing": "small airy vignette floating on the page, side view of the bike and Nana Dot",
     "mustShow": [
-     "Nana Dot kneeling beside Eli's bike with a tiny can of oil",
-     "a teacup note on the bike seat"
+     "Nana Dot kneeling beside Eli's bike with a tiny can of oil"
     ],
-    "continuity": "Only Nana Dot is in the picture; the small red car is parked at the curb behind her.",
+    "continuity": "Only Nana Dot is in the picture; the small red car is parked at the curb behind her. The bike seat is bare.",
     "place": "kettle-lane",
     "plan": {
      "lines": [
       "Nana Dot: on the lane by the white fence, left of the small red car, kneeling on the lane beside Eli's bike; holds a tiny can of oil; wears their usual outfit from the character sheet, but the red cardigan is tied around her neck by its sleeves and hangs down her back like a cape, not worn on her arms.",
-      "Nana Dot's cardigan pocket: has a small hole in it, with teacup notes inside.",
       "The small red car: on the lane beside the small red car, left of the cottage, parked at the curb on Kettle Lane.",
       "The sky and light: golden early-evening sun, clear sky."
      ],
@@ -1757,9 +1762,8 @@
     "place": "kids-front",
     "plan": {
      "lines": [
-      "Nana Dot: behind the tall green hedge at the right, beside the house corner, crouched behind the hedge, only a bit of red cardigan showing; holds nothing; wears their usual outfit from the character sheet, but the red cardigan is tied around her neck by its sleeves and hangs down her back like a cape, not worn on her arms.",
-      "Nana Dot's cardigan pocket: has a small hole in it, with teacup notes inside.",
       "Mom: on the stone step at the white front door, far left, standing in the open door on the step, looking up and down the lane.",
+      "Nana Dot: behind the tall green hedge at the right, beside the house corner, crouched behind the hedge, only a bit of red cardigan showing; holds nothing; wears their usual outfit from the character sheet, but the red cardigan is tied around her neck by its sleeves and hangs down her back like a cape, not worn on her arms.",
       "The sky and light: bright morning sun, clear blue sky."
      ],
      "away": []
@@ -1793,7 +1797,6 @@
     "plan": {
      "lines": [
       "Nana Dot: in the park, standing a little apart from Eli and Ruby; holds nothing; wears their usual outfit from the character sheet.",
-      "Nana Dot's cardigan pocket: has a small hole in it, with teacup notes inside.",
       "Ruby's toy rabbit: sitting on the park bench with a teacup note beside it.",
       "The sky and light: warm sunny afternoon, clear blue sky."
      ],
@@ -2145,8 +2148,8 @@
     "place": "kettle-lane",
     "plan": {
      "lines": [
-      "Nana Dot's cardigan pocket: the hole has grown bigger.",
       "Mom: on the lane beside the small red car, left of the cottage, on the lane by the small red car, a few steps behind Eli and Ruby, facing right; wears their usual outfit from the character sheet plus a long beige coat, open.",
+      "Nana Dot's cardigan pocket: the hole has grown bigger.",
       "The small red car: on the lane beside the small red car, left of the cottage, parked at the curb on Kettle Lane.",
       "The sky and light: bright Saturday morning sun, clear blue sky."
      ],
@@ -2212,7 +2215,7 @@
     "place": "nana-kitchen",
     "plan": {
      "lines": [
-      "Nana Dot: in the mustard armchair in the far-left corner, asleep in the mustard armchair with eyes closed; holds nothing, hands resting in her lap; wears their usual outfit from the character sheet, but the red cardigan is tied around her neck by its sleeves and hangs down her back like a cape, not worn on her arms.",
+      "Nana Dot: in the mustard armchair in the far-left corner; holds nothing; wears their usual outfit from the character sheet, but the red cardigan is tied around her neck by its sleeves and hangs down her back like a cape, not worn on her arms.",
       "Mom: on the floor by the cream stove, just right of the armchair, in the kitchen just right of the armchair; wears their usual outfit from the character sheet plus a long beige coat, open.",
       "The sky and light: bright Saturday morning sun, clear blue sky."
      ],
@@ -2245,7 +2248,7 @@
     "place": "nana-kitchen",
     "plan": {
      "lines": [
-      "Nana Dot: in the mustard armchair in the far-left corner, asleep in the mustard armchair with eyes closed; holds nothing, hands resting in her lap; wears their usual outfit from the character sheet, but the red cardigan is tied around her neck by its sleeves and hangs down her back like a cape, not worn on her arms.",
+      "Nana Dot: in the mustard armchair in the far-left corner; holds nothing; wears their usual outfit from the character sheet, but the red cardigan is tied around her neck by its sleeves and hangs down her back like a cape, not worn on her arms.",
       "Mom: on the floor by the cream stove, just right of the armchair, in the kitchen just right of the armchair; wears their usual outfit from the character sheet plus a long beige coat, open.",
       "The sky and light: bright Saturday morning sun, clear blue sky."
      ],
@@ -2280,9 +2283,9 @@
     "place": "nana-kitchen",
     "plan": {
      "lines": [
-      "Nana Dot: in the mustard armchair in the far-left corner, asleep in the mustard armchair with eyes closed; holds nothing, hands resting in her lap; wears their usual outfit from the character sheet, but the red cardigan is tied around her neck by its sleeves and hangs down her back like a cape, not worn on her arms.",
-      "Nana Dot's cardigan pocket: the hole has grown bigger.",
+      "Nana Dot: in the mustard armchair in the far-left corner; holds nothing; wears their usual outfit from the character sheet, but the red cardigan is tied around her neck by its sleeves and hangs down her back like a cape, not worn on her arms.",
       "Mom: on the floor by the cream stove, just right of the armchair, in the kitchen just right of the armchair; wears their usual outfit from the character sheet plus a long beige coat, open.",
+      "Nana Dot's cardigan pocket: the hole has grown bigger.",
       "The sky and light: bright Saturday morning sun, clear blue sky."
      ],
      "away": []
@@ -2317,8 +2320,8 @@
     "plan": {
      "lines": [
       "Nana Dot: at the right chair of the big round table, sitting at the big round table; holds the round yellow teacup; wears their usual outfit from the character sheet.",
-      "Nana Dot's cardigan pocket: mended with green thread and crooked stitches, no hole.",
       "Mom: at the left chair of the big round table, sitting at the left chair of the big round table; wears their usual outfit from the character sheet plus a long beige coat, open.",
+      "Nana Dot's cardigan pocket: mended with green thread and crooked stitches, no hole.",
       "The sky and light: bright Saturday morning sun, clear blue sky."
      ],
      "away": []

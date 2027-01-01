@@ -39,7 +39,7 @@ function inFileOrder(config: ThemeConfig): ThemeConfig {
       artDirection: ordered(config.artDirection, FIELDS.art),
       familyParts: config.familyParts && ordered(config.familyParts, FIELDS.familyParts),
       starters: config.starters?.map((s) => ordered({ ...s, plan: s.plan && ordered({ ...s.plan, samples: s.plan.samples.map((x) => ordered(x, FIELDS.sample)), mustSay: s.plan.mustSay?.map((x) => ordered(x, FIELDS.mustSay)) }, FIELDS.plan), hardPages: s.hardPages?.map((x) => ordered(x, FIELDS.hardPage)) }, FIELDS.starter)),
-      fixedPictures: config.fixedPictures?.map((x) => ordered(x, FIELDS.fixedPicture)),
+      fixedPictures: config.fixedPictures?.map((x) => ordered({ ...x, spots: x.spots?.map((s) => ordered(s, ["id", "at"])) }, FIELDS.fixedPicture)),
     },
     FIELDS.theme,
   );

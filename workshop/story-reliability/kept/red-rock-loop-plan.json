@@ -779,6 +779,26 @@
    "world": "Smooth damp rust-red dirt with little bumps; glowing red sandstone cliffs and towers far back under a clear blue sky; soft grey-green junipers and sage; small pink-flowered cactus well back from the trail; yellow and orange spring flowers; warm clean spring light after rain; at home a grey stone wall, dark flowerbed soil and a stone gatepost; never green lawn, pale sand, snow or dark stormy sky by day.",
    "places": [
     {
+     "id": "rock-bend",
+     "name": "the narrow bend with the round rock",
+     "indoor": false,
+     "layout": "A red dirt trail in red rock country, seen from the side and a little above, running from left to right. Behind it, all along its far side, is a steep red dirt bank. In the middle one huge smooth round red rock, taller than the bank, sits on the trail close against the bank and fills most of the trail's width, so nobody could pass behind it. In front of the rock only one narrow strip of smooth bare dirt is left, between the rock and the row of yellow and orange flowers in soft soil along the near side. To the left of the rock the trail is wide and open. Past the rock, at the right, the old twisty tree stands at the near side of the trail, in line with the strip, so the strip leads straight to its foot. Red cliffs and towers are far behind, under a blue sky.",
+     "spots": [
+      {
+       "id": "left-of-rock",
+       "at": "on the wide open trail left of the rock"
+      },
+      {
+       "id": "rock-strip",
+       "at": "on the narrow strip in front of the rock, between the rock and the flowers"
+      },
+      {
+       "id": "by-the-tree",
+       "at": "on the open trail right of the rock, beside the twisty tree"
+      }
+     ]
+    },
+    {
      "id": "home",
      "name": "Noor's house wall",
      "indoor": false,
@@ -943,9 +963,9 @@
       },
       {
        "page": 5,
-       "spot": "on-strip",
+       "spot": "trail",
        "facing": "right",
-       "value": "in the narrow bend, wheels on the red dirt",
+       "value": "in the narrow bend on the smooth red dirt, wheels on the red dirt",
        "because": "Noor kept her wheels on the red dirt."
       },
       {
@@ -964,56 +984,56 @@
       },
       {
        "page": 8,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "right",
        "value": "on the trail left of the round rock, stopped",
        "because": "Then Noor stopped."
       },
       {
        "page": 10,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "right",
        "value": "just left of the round rock, one foot down in the red dirt",
        "because": "Noor put a foot down in the red dirt."
       },
       {
        "page": 12,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "right",
        "value": "at the left end of the strip, front wheel just bonked against the rock, one foot down",
        "because": "Bonk. Foot down."
       },
       {
        "page": 14,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "",
        "value": "sitting on the trail beside the bike, left of the round rock",
        "because": "She sat and had a long drink of water."
       },
       {
        "page": 15,
-       "spot": "on-strip",
+       "spot": "rock-strip",
        "facing": "right",
        "value": "walking along the strip, looking up at the bird",
        "because": "walked along the strip to see the bird better"
       },
       {
        "page": 16,
-       "spot": "under-tree",
+       "spot": "by-the-tree",
        "facing": "left",
        "value": "standing under the twisty tree, turned round to look back at the rock",
        "because": "Under the tree, Noor turned around."
       },
       {
        "page": 17,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "left",
        "value": "standing by the bike, left of the round rock",
        "because": "walked back to her bike"
       },
       {
        "page": 18,
-       "spot": "on-strip",
+       "spot": "rock-strip",
        "facing": "right",
        "value": "riding along the strip, eyes on the twisty tree",
        "because": "The bike rolled along the strip of smooth dirt."
@@ -1268,9 +1288,9 @@
       },
       {
        "page": 5,
-       "spot": "before-rock",
+       "spot": "trail",
        "facing": "right",
-       "value": "on foot just left of Noor",
+       "value": "on foot just left of Noor in the narrow bend, on the smooth red dirt",
        "because": "Then the trail went thin, in a narrow bend"
       },
       {
@@ -1289,28 +1309,28 @@
       },
       {
        "page": 8,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "right",
        "value": "on foot just left of Noor",
        "because": "On Saturday the whole trail was washed clean"
       },
       {
        "page": 15,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "right",
        "value": "standing by the bike, left of the round rock",
        "because": "Uncle Sami waited by the bike."
       },
       {
        "page": 17,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "right",
        "value": "standing beside Noor with his pack, just right of her",
        "because": "Uncle Sami stood beside her with his pack"
       },
       {
        "page": 18,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "right",
        "value": "on foot just left of Noor, following",
        "because": "Uncle Sami followed on foot, close behind her."
@@ -1390,9 +1410,9 @@
       },
       {
        "page": 5,
-       "spot": "on-strip",
+       "spot": "trail",
        "facing": "right",
-       "value": "under Noor in the narrow bend",
+       "value": "under Noor in the narrow bend, on the smooth red dirt",
        "because": "Noor kept her wheels on the red dirt."
       },
       {
@@ -1411,21 +1431,21 @@
       },
       {
        "page": 8,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "right",
        "value": "under Noor, stopped left of the round rock",
        "because": "Then Noor stopped."
       },
       {
        "page": 14,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "right",
        "value": "lying on its side on the trail, left of the round rock",
        "because": "Noor laid her bike down on the trail"
       },
       {
        "page": 18,
-       "spot": "on-strip",
+       "spot": "rock-strip",
        "facing": "right",
        "value": "under Noor, rolling along the strip, both wheels on the smooth dirt beside the rock",
        "because": "The bike rolled along the strip of smooth dirt."
@@ -1452,14 +1472,14 @@
      "steps": [
       {
        "page": 14,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "",
        "value": "on the ground beside the bike",
        "because": "put her helmet beside it"
       },
       {
        "page": 17,
-       "spot": "before-rock",
+       "spot": "left-of-rock",
        "facing": "",
        "value": "on Noor's head, buckled",
        "because": "picked up her helmet, and buckled it."
@@ -1526,14 +1546,14 @@
      "steps": [
       {
        "page": 11,
-       "spot": "trail",
+       "spot": "rock-bend",
        "facing": "",
        "value": "on top of the round rock, lying in the sun",
        "because": "A small lizard came out on top of the rock."
       },
       {
        "page": 13,
-       "spot": "trail",
+       "spot": "rock-bend",
        "facing": "",
        "value": "on top of the round rock, moved a little to the right",
        "because": "The lizard moved over a little."
@@ -1553,7 +1573,7 @@
      "steps": [
       {
        "page": 15,
-       "spot": "trail",
+       "spot": "rock-bend",
        "facing": "",
        "value": "on a branch of the twisty tree, singing",
        "because": "a small blue bird landed in the twisty tree and began to sing"
@@ -1625,7 +1645,7 @@
     "place": "home",
     "plan": {
      "lines": [
-      "Noor: halfway along the wall, beside the flowerbed, on the wall, one foot stepped down into the flowerbed beside the snail, facing right; walks on her own feet, no bike; nothing, arms held out for balance; wears their usual outfit from the character sheet.",
+      "Noor: halfway along the wall, beside the flowerbed, on the wall, one foot stepped down into the flowerbed beside the snail, facing right; walks on her own feet, no bike; nothing; wears their usual outfit from the character sheet.",
       "The snail: halfway along the wall, beside the flowerbed, in the flowerbed by the low wall, beside Noor's foot.",
       "Uncle Sami: halfway along the wall, beside the flowerbed, standing on the ground just left of Noor; wears their usual outfit from the character sheet.",
       "The sky and light: warm spring afternoon sun, clear blue sky."
@@ -1706,26 +1726,27 @@
    "n": 5,
    "text": "Then the trail went thin, in a narrow bend, with yellow and orange flowers on both sides. Noor kept her wheels on the red dirt. Just past the bend stood the twisty tree, all wrung out like a wet towel.",
    "scene": {
-    "action": "Noor rides through the thin narrow bend with her wheels on the red dirt, yellow and orange flowers on both sides; the twisty tree stands just right of the bend; Uncle Sami walks just left of her.",
+    "action": "Noor (a girl, the hero) rides her small green bike through the thin narrow bend of the red dirt trail, wheels on the smooth red dirt, yellow and orange flowers on both sides. Uncle Sami walks on foot just left of her, on the same smooth red dirt. The bend is empty of any rock. The twisty tree stands just right of the bend.",
     "characters": [
      "Noor (a girl, the hero)",
      "Uncle Sami (a grown-up man, Noor's uncle)"
     ],
-    "setting": "the narrow bend and the twisty tree on the red rock trail",
-    "mood": "bright, careful",
-    "framing": "side view a little from above, trail curving left to right, the twisty tree...",
+    "setting": "the narrow bend and the twisty tree on the red rock trail, warm spring afternoon, smooth red dirt, cactus in bloom far back",
+    "mood": "calm, bright and curious",
+    "framing": "side view a little from above, trail running left to right through the...",
     "mustShow": [
      "the narrow bend with yellow and orange flowers on both sides",
      "Noor's wheels on the red dirt",
-     "the twisty tree wrung like a wet towel just past the bend"
+     "the twisty tree wrung like a wet towel just past the bend",
+     "the bend empty, smooth red dirt with nothing in it"
     ],
-    "continuity": "no rock in the bend yet; cactus in bloom far back",
+    "continuity": "the bend is empty: no rock anywhere on the trail yet; cactus in bloom far back from the trail",
     "place": "trail",
     "plan": {
      "lines": [
-      "Noor: on the smooth strip of the bend, in front of the rock, between the rock and the flowers, in the narrow bend, wheels on the red dirt, facing right; rides her small green pedal bike; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
-      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
-      "The bike: on the smooth strip of the bend, in front of the rock, between the rock and the flowers, under Noor in the narrow bend, facing right.",
+      "Noor: at the red rock trail, in the narrow bend on the smooth red dirt, wheels on the red dirt, facing right; rides her small green pedal bike; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "Uncle Sami: at the red rock trail, on foot just left of Noor in the narrow bend, on the smooth red dirt, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: at the red rock trail, under Noor in the narrow bend, on the smooth red dirt, facing right.",
       "The sky and light: warm spring afternoon sun, clear blue sky."
      ],
      "away": []
@@ -1818,12 +1839,12 @@
      "damp glowing red dirt"
     ],
     "continuity": "the trail is washed clean and the dirt damp and glowing; flowers on both sides; cactus in bloom far back",
-    "place": "trail",
+    "place": "rock-bend",
     "plan": {
      "lines": [
-      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, on the trail left of the round rock, stopped, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
-      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
-      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, under Noor, stopped left of the round rock, facing right.",
+      "Noor: on the wide open trail left of the rock, on the trail left of the round rock, stopped, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "Uncle Sami: on the wide open trail left of the rock, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the wide open trail left of the rock, under Noor, stopped left of the round rock, facing right.",
       "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
      ],
      "away": []
@@ -1851,12 +1872,12 @@
      "Uncle Sami just left of Noor, not touching the bike"
     ],
     "continuity": "a steep bank behind and soft soil with flowers in front of the strip mean nobody can go around; the rock is not moved",
-    "place": "trail",
+    "place": "rock-bend",
     "plan": {
      "lines": [
-      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, on the trail left of the round rock, stopped, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
-      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
-      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, under Noor, stopped left of the round rock, facing right.",
+      "Noor: on the wide open trail left of the rock, on the trail left of the round rock, stopped, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "Uncle Sami: on the wide open trail left of the rock, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the wide open trail left of the rock, under Noor, stopped left of the round rock, facing right.",
       "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
      ],
      "away": []
@@ -1883,12 +1904,12 @@
      "the round rock filling the bend with only the thin smooth strip beside it"
     ],
     "continuity": "a slow soft stop, nobody hurt, the bike fine",
-    "place": "trail",
+    "place": "rock-bend",
     "plan": {
      "lines": [
-      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, just left of the round rock, one foot down in the red dirt, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
-      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
-      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, under Noor, stopped left of the round rock, facing right.",
+      "Noor: on the wide open trail left of the rock, just left of the round rock, one foot down in the red dirt, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "Uncle Sami: on the wide open trail left of the rock, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the wide open trail left of the rock, under Noor, stopped left of the round rock, facing right.",
       "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
      ],
      "away": []
@@ -1916,13 +1937,13 @@
      "the round rock filling the bend with only a thin strip beside it"
     ],
     "continuity": "the lizard does not talk and the rock is not touched or climbed",
-    "place": "trail",
+    "place": "rock-bend",
     "plan": {
      "lines": [
-      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, just left of the round rock, one foot down in the red dirt, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
-      "The lizard: at the red rock trail, on top of the round rock, lying in the sun.",
-      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
-      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, under Noor, stopped left of the round rock, facing right.",
+      "Noor: on the wide open trail left of the rock, just left of the round rock, one foot down in the red dirt, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "The lizard: at the narrow bend with the round rock, on top of the round rock, lying in the sun.",
+      "Uncle Sami: on the wide open trail left of the rock, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the wide open trail left of the rock, under Noor, stopped left of the round rock, facing right.",
       "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
      ],
      "away": []
@@ -1951,13 +1972,13 @@
      "the lizard on top of the rock"
     ],
     "continuity": "soft slow stop, nobody hurt",
-    "place": "trail",
+    "place": "rock-bend",
     "plan": {
      "lines": [
-      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, at the left end of the strip, front wheel just bonked against the rock, one foot down, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
-      "The lizard: at the red rock trail, on top of the round rock, lying in the sun.",
-      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
-      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, under Noor, stopped left of the round rock, facing right.",
+      "Noor: on the wide open trail left of the rock, at the left end of the strip, front wheel just bonked against the rock, one foot down, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "The lizard: at the narrow bend with the round rock, on top of the round rock, lying in the sun.",
+      "Uncle Sami: on the wide open trail left of the rock, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the wide open trail left of the rock, under Noor, stopped left of the round rock, facing right.",
       "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
      ],
      "away": []
@@ -1985,13 +2006,13 @@
      "the lizard moved a little to the right on the rock top"
     ],
     "continuity": "nobody hurt, bike fine",
-    "place": "trail",
+    "place": "rock-bend",
     "plan": {
      "lines": [
-      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, at the left end of the strip, front wheel just bonked against the rock, one foot down, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
-      "The lizard: at the red rock trail, on top of the round rock, moved a little to the right.",
-      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
-      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, under Noor, stopped left of the round rock, facing right.",
+      "Noor: on the wide open trail left of the rock, at the left end of the strip, front wheel just bonked against the rock, one foot down, facing right; rides her small green pedal bike, stopped; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "The lizard: at the narrow bend with the round rock, on top of the round rock, moved a little to the right.",
+      "Uncle Sami: on the wide open trail left of the rock, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the wide open trail left of the rock, under Noor, stopped left of the round rock, facing right.",
       "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
      ],
      "away": []
@@ -2020,14 +2041,14 @@
      "the rock and the lizard still"
     ],
     "continuity": "the bike and helmet rest on the trail dirt, not on the flowers",
-    "place": "trail",
+    "place": "rock-bend",
     "plan": {
      "lines": [
-      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, sitting on the trail beside the bike, left of the round rock; on foot, no bike; holds a water bottle from Uncle Sami's pack, drinking; wears their usual outfit from the character sheet.",
-      "The lizard: at the red rock trail, on top of the round rock, moved a little to the right.",
-      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
-      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, lying on its side on the trail, left of the round rock, facing right.",
-      "The orange helmet: on the trail at the left end of the narrow bend, left of where the rock sits, on the ground beside the bike.",
+      "Noor: on the wide open trail left of the rock, sitting on the trail beside the bike, left of the round rock; on foot, no bike; holds a water bottle from Uncle Sami's pack, drinking; wears their usual outfit from the character sheet.",
+      "The lizard: at the narrow bend with the round rock, on top of the round rock, moved a little to the right.",
+      "Uncle Sami: on the wide open trail left of the rock, on foot just left of Noor, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the wide open trail left of the rock, lying on its side on the trail, left of the round rock, facing right.",
+      "The orange helmet: on the wide open trail left of the rock, on the ground beside the bike.",
       "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
      ],
      "away": []
@@ -2058,15 +2079,15 @@
      "the lizard on the round rock"
     ],
     "continuity": "Noor's feet stay on the strip, not in the flowers; the round rock fills the bend",
-    "place": "trail",
+    "place": "rock-bend",
     "plan": {
      "lines": [
-      "Noor: on the smooth strip of the bend, in front of the rock, between the rock and the flowers, walking along the strip, looking up at the bird, facing right; on foot, no bike; nothing in her hands; wears their usual outfit from the character sheet.",
-      "The lizard: at the red rock trail, on top of the round rock, moved a little to the right.",
-      "The blue bird: at the red rock trail, on a branch of the twisty tree, singing.",
-      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, standing by the bike, left of the round rock, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
-      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, lying on its side on the trail, left of the round rock, facing right.",
-      "The orange helmet: on the trail at the left end of the narrow bend, left of where the rock sits, on the ground beside the bike.",
+      "Noor: on the narrow strip in front of the rock, between the rock and the flowers, walking along the strip, looking up at the bird, facing right; on foot, no bike; nothing in her hands; wears their usual outfit from the character sheet.",
+      "The lizard: at the narrow bend with the round rock, on top of the round rock, moved a little to the right.",
+      "The blue bird: at the narrow bend with the round rock, on a branch of the twisty tree, singing.",
+      "Uncle Sami: on the wide open trail left of the rock, standing by the bike, left of the round rock, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the wide open trail left of the rock, lying on its side on the trail, left of the round rock, facing right.",
+      "The orange helmet: on the wide open trail left of the rock, on the ground beside the bike.",
       "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
      ],
      "away": []
@@ -2096,15 +2117,15 @@
      "no footprints in the flowers"
     ],
     "continuity": "the round rock still fills the bend; the strip is smooth damp red dirt; the orange helmet lies beside the bike",
-    "place": "trail",
+    "place": "rock-bend",
     "plan": {
      "lines": [
-      "Noor: on the trail just right of the bend, under the twisty tree, standing under the twisty tree, turned round to look back at the rock, facing left; on foot, no bike; nothing in her hands; wears their usual outfit from the character sheet.",
-      "The lizard: at the red rock trail, on top of the round rock, moved a little to the right.",
-      "The blue bird: at the red rock trail, on a branch of the twisty tree, singing.",
-      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, standing by the bike, left of the round rock, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
-      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, lying on its side on the trail, left of the round rock, facing right.",
-      "The orange helmet: on the trail at the left end of the narrow bend, left of where the rock sits, on the ground beside the bike.",
+      "Noor: on the open trail right of the rock, beside the twisty tree, standing under the twisty tree, turned round to look back at the rock, facing left; on foot, no bike; nothing in her hands; wears their usual outfit from the character sheet.",
+      "The lizard: at the narrow bend with the round rock, on top of the round rock, moved a little to the right.",
+      "The blue bird: at the narrow bend with the round rock, on a branch of the twisty tree.",
+      "Uncle Sami: on the wide open trail left of the rock, standing by the bike, left of the round rock, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the wide open trail left of the rock, lying on its side on the trail, left of the round rock, facing right.",
+      "The orange helmet: on the wide open trail left of the rock, on the ground beside the bike.",
       "Footprints: one row of Noor's footprints down the middle of the strip, none in the flowers.",
       "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
      ],
@@ -2135,15 +2156,15 @@
      "the round rock filling the bend"
     ],
     "continuity": "the rock has not moved; the flowers are untouched",
-    "place": "trail",
+    "place": "rock-bend",
     "plan": {
      "lines": [
-      "Noor: on the trail at the left end of the narrow bend, left of where the rock sits, standing by the bike, left of the round rock, facing left; on foot, no bike; nothing in her hands; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
-      "The lizard: at the red rock trail, on top of the round rock, moved a little to the right.",
-      "The blue bird: at the red rock trail, on a branch of the twisty tree, singing.",
-      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, standing beside Noor with his pack, just right of her, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
-      "The bike: on the trail at the left end of the narrow bend, left of where the rock sits, lying on its side on the trail, left of the round rock, facing right.",
-      "The orange helmet: on the trail at the left end of the narrow bend, left of where the rock sits, on Noor's head, buckled.",
+      "Noor: on the wide open trail left of the rock, standing by the bike, left of the round rock, facing left; on foot, no bike; nothing in her hands; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "The lizard: at the narrow bend with the round rock, on top of the round rock, moved a little to the right.",
+      "The blue bird: at the narrow bend with the round rock, on a branch of the twisty tree.",
+      "Uncle Sami: on the wide open trail left of the rock, standing beside Noor with his pack, just right of her, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the wide open trail left of the rock, lying on its side on the trail, left of the round rock, facing right.",
+      "The orange helmet: on the wide open trail left of the rock, on Noor's head, buckled.",
       "Footprints: one row of Noor's footprints down the middle of the strip, none in the flowers.",
       "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
      ],
@@ -2174,15 +2195,15 @@
      "Uncle Sami following close behind"
     ],
     "continuity": "wheels stay on the trail, none in the flowers; the rock is not touched",
-    "place": "trail",
+    "place": "rock-bend",
     "plan": {
      "lines": [
-      "Noor: on the smooth strip of the bend, in front of the rock, between the rock and the flowers, riding along the strip, eyes on the twisty tree, facing right; rides her small green pedal bike; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
-      "The lizard: at the red rock trail, on top of the round rock, moved a little to the right.",
-      "The blue bird: at the red rock trail, on a branch of the twisty tree, singing.",
-      "Uncle Sami: on the trail at the left end of the narrow bend, left of where the rock sits, on foot just left of Noor, following, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
-      "The bike: on the smooth strip of the bend, in front of the rock, between the rock and the flowers, under Noor, rolling along the strip, both wheels on the smooth dirt beside the rock, facing right.",
-      "The orange helmet: on the trail at the left end of the narrow bend, left of where the rock sits, on Noor's head, buckled.",
+      "Noor: on the narrow strip in front of the rock, between the rock and the flowers, riding along the strip, eyes on the twisty tree, facing right; rides her small green pedal bike; holds the handlebars; wears their usual outfit from the character sheet plus an orange helmet buckled under her chin.",
+      "The lizard: at the narrow bend with the round rock, on top of the round rock, moved a little to the right.",
+      "The blue bird: at the narrow bend with the round rock, on a branch of the twisty tree.",
+      "Uncle Sami: on the wide open trail left of the rock, on foot just left of Noor, following, facing right; walks on foot, no bike; carries a small pack with water on his back; wears their usual outfit from the character sheet.",
+      "The bike: on the narrow strip in front of the rock, between the rock and the flowers, under Noor, rolling along the strip, both wheels on the smooth dirt beside the rock, facing right.",
+      "The orange helmet: on the wide open trail left of the rock, on Noor's head, buckled.",
       "The sky and light: warm clean spring afternoon sun after rain, clear blue sky."
      ],
      "away": []

@@ -6,7 +6,6 @@
    "kind": "child",
    "name": "Rosie",
    "age": 0,
-   "pronouns": "she",
    "baby": {
     "hairAmount": "some",
     "hairColor": "black",
@@ -15,6 +14,7 @@
     "skinTone": "brown",
     "details": "round cheeks and a tiny dimple in the chin"
    },
+   "pronouns": "she",
    "look": "a newborn baby with some short soft curly black hair, dark brown eyes and brown skin; round cheeks and a tiny dimple in the chin"
   },
   "family": [
@@ -1074,7 +1074,7 @@
        "page": 16,
        "spot": "hooks-left",
        "facing": "right",
-       "value": "carrying Rosie past the row of hooks, just left of Mama",
+       "value": "carrying Rosie past the row of hooks, just right of Mama",
        "because": "right past the long row of hooks"
       }
      ]
@@ -1322,7 +1322,7 @@
     "place": "car-open-door",
     "plan": {
      "lines": [
-      "Rosie: in the car through its open back door, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, feet toward the rear window; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket; calm and drowsy, eyes half open.",
+      "Rosie: in the car through its open back door, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, feet toward the rear window; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.",
       "Mama: in the car through its open back door, seated on the far half of the back seat beside the baby car seat, leaning over Rosie; wears their usual outfit from the character sheet.",
       "Daddy: in the car through its open back door, standing on the sidewalk by the open back door, only his sleeved arm and hand reaching in to the buckles; wears their usual outfit from the character sheet.",
       "The car: parked at the curb with its back door open.",
@@ -1357,7 +1357,7 @@
     "place": "car-back-seat",
     "plan": {
      "lines": [
-      "Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket; calm and drowsy, eyes half open.",
+      "Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.",
       "Mama: in the back of the car, seen from its rear window, seated on the left half of the back seat right beside the baby car seat; wears their usual outfit from the character sheet.",
       "Daddy: in the back of the car, seen from its rear window, in the driver's seat in front, seen from behind; wears their usual outfit from the character sheet.",
       "The car: driving slowly, all doors shut.",
@@ -1656,7 +1656,7 @@
     "place": "car-back-seat",
     "plan": {
      "lines": [
-      "Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket; awake and crying, mouth open.",
+      "Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.",
       "Daddy: in the back of the car, seen from its rear window, in the driver's seat, turned round toward the back; wears their usual outfit from the character sheet.",
       "Mama: in the back of the car, seen from its rear window, seated on the left half of the back seat right beside the baby car seat; wears their usual outfit from the character sheet.",
       "The car: parked at the curb, all doors shut.",
@@ -1726,7 +1726,7 @@
     "place": "car-back-seat",
     "plan": {
      "lines": [
-      "Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; her whole hand around Mama's one finger; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket; quiet and calm, eyes closing.",
+      "Rosie: in the back of the car, seen from its rear window, buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug, no coat, blanket; her whole hand around Mama's one finger; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket.",
       "Mama: in the back of the car, seen from its rear window, seated on the left half of the back seat right beside the baby car seat; one finger still in Rosie's hand; wears their usual outfit from the character sheet.",
       "Daddy: in the back of the car, seen from its rear window, in the driver's seat in front, facing the road, seen from behind; wears their usual outfit from the character sheet.",
       "The car: driving slowly again, all doors shut.",
@@ -1742,7 +1742,7 @@
    "n": 16,
    "text": "Daddy carried you through the front door for the very first time, right past the long row of hooks.",
    "scene": {
-    "action": "Daddy carries Rosie in his arms in through the red front door and past the long row of hooks; Mama follows just left of him.",
+    "action": "Daddy, facing right, carries Rosie in his arms in through the red front door and past the long row of hooks, standing in front of the left end of the hook row by the first four hooks. Mama follows just left of him, on the floor just right of the red front door, left of the hooks.",
     "characters": [
      "Daddy (a grown-up man)",
      "Rosie (a newborn baby)",
@@ -1751,19 +1751,20 @@
      "Daddy's hat"
     ],
     "setting": "the warm hall just inside the red front door",
-    "mood": "warm, proud",
+    "mood": "warm, tender, a first homecoming",
     "framing": "small airy vignette, straight on, medium wide",
     "mustShow": [
      "Daddy carrying Rosie with head supported",
      "the long row of hooks with two hats",
-     "the red front door"
+     "the red front door",
+     "Mama following just left of Daddy"
     ],
     "continuity": "the hook row holds only Mama's and Daddy's hats",
     "place": "hallway",
     "plan": {
      "lines": [
       "Rosie: in front of the left end of the hook row, by the first four hooks, in Daddy's arms, head supported; nothing, hands loose; wears their usual outfit from the character sheet plus a small green knitted hat, plain and round on top, no coat, no blanket; sleepy, eyes closed.",
-      "Daddy: in front of the left end of the hook row, by the first four hooks, carrying Rosie past the row of hooks, just left of Mama, facing right; Rosie in his arms, head supported; wears their usual outfit from the character sheet.",
+      "Daddy: in front of the left end of the hook row, by the first four hooks, carrying Rosie past the row of hooks, just right of Mama, facing right; Rosie in his arms, head supported; wears their usual outfit from the character sheet.",
       "Mama: on the floor just right of the red front door, left of the hooks, just left of Daddy, following him in; nothing in her hands; wears their usual outfit from the character sheet.",
       "Mama's hat: in the hall by the front door, hanging on the third hook from the left.",
       "Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.",
@@ -1800,9 +1801,9 @@
     "place": "hallway",
     "plan": {
      "lines": [
-      "Rosie: in front of the left end of the hook row, by the first four hooks, in Daddy's arms, head supported; nothing, hands loose; wears their usual outfit from the character sheet; sleepy, eyes closed.",
+      "Rosie: in front of the left end of the hook row, by the first four hooks, in Daddy's arms; nothing; wears their usual outfit from the character sheet.",
       "Mama: in front of the hook row right of the fourth hook, toward the lamp table, standing just right of Daddy; the little green hat in her hand; wears their usual outfit from the character sheet.",
-      "Daddy: in front of the left end of the hook row, by the first four hooks, carrying Rosie past the row of hooks, just left of Mama, facing right; Rosie in his arms, head supported; wears their usual outfit from the character sheet.",
+      "Daddy: in front of the left end of the hook row, by the first four hooks, just right of Mama, facing right; Rosie in his arms; wears their usual outfit from the character sheet.",
       "Mama's hat: in the hall by the front door, hanging on the third hook from the left.",
       "Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.",
       "Little green hat: in the hall by the front door, in Mama's hand.",
@@ -1837,9 +1838,9 @@
     "place": "hallway",
     "plan": {
      "lines": [
-      "Rosie: in front of the left end of the hook row, by the first four hooks, in Daddy's arms, head supported; nothing, hands loose; wears their usual outfit from the character sheet; sleepy, eyes closed.",
+      "Rosie: in front of the left end of the hook row, by the first four hooks, in Daddy's arms; nothing; wears their usual outfit from the character sheet.",
       "Mama: in front of the hook row right of the fourth hook, toward the lamp table, standing just right of Daddy; the little green hat in her hand; wears their usual outfit from the character sheet.",
-      "Daddy: in front of the left end of the hook row, by the first four hooks, carrying Rosie past the row of hooks, just left of Mama, facing right; Rosie in his arms, head supported; wears their usual outfit from the character sheet.",
+      "Daddy: in front of the left end of the hook row, by the first four hooks, just right of Mama, facing right; Rosie in his arms; wears their usual outfit from the character sheet.",
       "Mama's hat: in the hall by the front door, hanging on the third hook from the left.",
       "Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.",
       "Little green hat: in the hall by the front door, in Mama's hand.",
@@ -1874,8 +1875,8 @@
     "place": "hallway",
     "plan": {
      "lines": [
-      "Rosie: in front of the left end of the hook row, by the first four hooks, in Daddy's arms, head supported; nothing, hands loose; wears their usual outfit from the character sheet; awake and calm, eyes open, face clear.",
-      "Daddy: in front of the left end of the hook row, by the first four hooks, carrying Rosie past the row of hooks, just left of Mama, facing right; Rosie in his arms, head supported; wears their usual outfit from the character sheet.",
+      "Rosie: in front of the left end of the hook row, by the first four hooks, in Daddy's arms; nothing; wears their usual outfit from the character sheet; awake and calm, eyes open, face clear.",
+      "Daddy: in front of the left end of the hook row, by the first four hooks, just right of Mama, facing right; Rosie in his arms; wears their usual outfit from the character sheet.",
       "Mama: in front of the hook row right of the fourth hook, toward the lamp table, standing just right of Daddy; the little green hat in her hand; wears their usual outfit from the character sheet.",
       "Mama's hat: in the hall by the front door, hanging on the third hook from the left.",
       "Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.",
@@ -1912,8 +1913,8 @@
     "place": "hallway",
     "plan": {
      "lines": [
-      "Rosie: in front of the hook row right of the fourth hook, toward the lamp table, in Mama's arms, head supported; nothing, hands loose; wears their usual outfit from the character sheet; drowsy and calm.",
-      "Daddy: in front of the left end of the hook row, by the first four hooks, carrying Rosie past the row of hooks, just left of Mama, facing right; the little green hat, hanging it on a hook; wears their usual outfit from the character sheet.",
+      "Rosie: in front of the hook row right of the fourth hook, toward the lamp table, in Mama's arms, head supported; nothing; wears their usual outfit from the character sheet; drowsy and calm.",
+      "Daddy: in front of the left end of the hook row, by the first four hooks, just right of Mama, facing right; the little green hat, hanging it on a hook; wears their usual outfit from the character sheet.",
       "Mama: in front of the hook row right of the fourth hook, toward the lamp table, standing just right of Daddy; Rosie in her arms, head supported; wears their usual outfit from the character sheet.",
       "Mama's hat: in the hall by the front door, hanging on the third hook from the left.",
       "Daddy's hat: in the hall by the front door, hanging on the fourth hook from the left.",

@@ -797,6 +797,30 @@
    "world": "A summer countryside the morning after rain. Grass is rich wet green, and the hedges are tall, thick and dark green with dripping leaves. The lane is a narrow packed pale-brown earth track with damp darker patches. The brook is slow, clear and ankle deep over brown pebbles, with five flat grey stepping stones. Buttercups are bright yellow in the meadow, whose long grass is golden-green around one big old oak with a broad dark crown. The sky is bright blue with puffy white clouds and fresh...",
    "places": [
     {
+     "id": "puddle-lane",
+     "name": "the lane with the puddle",
+     "indoor": false,
+     "layout": "A narrow pale-brown lane on a summer day, seen from the side and a little above, running from left to right between two thick green hedges: a tall one along the whole far side and a low one along the whole near side, across the bottom of the picture. The whole left half of the lane is dry, smooth and roomy. Just right of the middle one wide, still, shiny, very shallow puddle fills the lane completely, from the foot of the far hedge to the foot of the near hedge, with no dry ground behind it or in front of it, and the sky and one big white cloud are in it. On the right the lane is dry again and opens to a bright meadow with a big old oak tree.",
+     "spots": [
+      {
+       "id": "dry-left",
+       "at": "on the roomy dry lane at the left, a big step back from the water"
+      },
+      {
+       "id": "edge-left",
+       "at": "at the left edge of the puddle"
+      },
+      {
+       "id": "in-puddle",
+       "at": "in the middle of the puddle"
+      },
+      {
+       "id": "dry-right",
+       "at": "on the dry lane right of the puddle, by the meadow"
+      }
+     ]
+    },
+    {
      "id": "brook",
      "name": "the brook",
      "indoor": false,
@@ -986,49 +1010,49 @@
       },
       {
        "page": 7,
-       "spot": "lane-before-puddle",
+       "spot": "dry-left",
        "facing": "right",
        "value": "in the saddle on Toffee",
        "because": "Toffee stopped at the edge"
       },
       {
        "page": 10,
-       "spot": "lane-before-puddle",
+       "spot": "dry-left",
        "facing": "right",
        "value": "standing on the dry lane beside Toffee's near side",
        "because": "Elsie stood beside Toffee"
       },
       {
        "page": 12,
-       "spot": "puddle-edge",
+       "spot": "edge-left",
        "facing": "right",
        "value": "crouching on the dry lane at the puddle's edge",
        "because": "crouched down at the edge of the puddle"
       },
       {
        "page": 13,
-       "spot": "puddle-edge",
+       "spot": "edge-left",
        "facing": "right",
        "value": "standing at the edge with the toe of one boot in the water",
        "because": "put the toe of one boot in"
       },
       {
        "page": 14,
-       "spot": "lane-before-puddle",
+       "spot": "dry-left",
        "facing": "left",
        "value": "on the dry lane beside Toffee",
        "because": "stepped back onto the dry lane"
       },
       {
        "page": 15,
-       "spot": "puddle-middle",
+       "spot": "in-puddle",
        "facing": "left",
        "value": "standing in the middle of the puddle, a little to one side",
        "because": "walked in first, to the middle of the puddle"
       },
       {
        "page": 17,
-       "spot": "lane-past-puddle",
+       "spot": "dry-right",
        "facing": "right",
        "value": "beside Toffee's near side",
        "because": "all the way across"
@@ -1042,7 +1066,7 @@
       },
       {
        "page": 19,
-       "spot": "puddle-middle",
+       "spot": "in-puddle",
        "facing": "left",
        "value": "in the saddle on Toffee",
        "because": "went home down the lane"
@@ -1316,21 +1340,21 @@
       },
       {
        "page": 7,
-       "spot": "lane-before-puddle",
+       "spot": "dry-left",
        "facing": "right",
        "value": "at Toffee's shoulder",
        "because": "Toffee stopped at the edge"
       },
       {
        "page": 15,
-       "spot": "lane-before-puddle",
+       "spot": "dry-left",
        "facing": "right",
        "value": "standing on the dry lane, hands free",
        "because": "Grandma June let it go"
       },
       {
        "page": 17,
-       "spot": "lane-past-puddle",
+       "spot": "dry-right",
        "facing": "right",
        "value": "close at Elsie's side",
        "because": "Grandma June close at Elsie's side"
@@ -1344,7 +1368,7 @@
       },
       {
        "page": 19,
-       "spot": "puddle-middle",
+       "spot": "in-puddle",
        "facing": "left",
        "value": "at Toffee's shoulder, walking",
        "because": "Grandma June at the rope"
@@ -1481,21 +1505,21 @@
       },
       {
        "page": 7,
-       "spot": "lane-before-puddle",
+       "spot": "dry-left",
        "facing": "right",
        "value": "stopped on the dry lane, all four feet out of the water",
        "because": "with all four feet on the dry lane"
       },
       {
        "page": 16,
-       "spot": "puddle-edge",
+       "spot": "edge-left",
        "facing": "right",
        "value": "at the puddle's edge, one white-socked front foot in the water",
        "because": "lifted one foot with a white sock"
       },
       {
        "page": 17,
-       "spot": "lane-past-puddle",
+       "spot": "dry-right",
        "facing": "right",
        "value": "stepped out onto the dry lane at the meadow",
        "because": "stepped out at the meadow"
@@ -1503,13 +1527,13 @@
       {
        "page": 18,
        "spot": "under-oak",
-       "facing": "",
-       "value": "grazing beside the oak trunk",
-       "because": "Toffee ate the long sweet grass"
+       "facing": "left",
+       "value": "standing beside the oak trunk, neck stretched left to sniff the picnic blanket",
+       "because": "came to check the picnic"
       },
       {
        "page": 19,
-       "spot": "puddle-middle",
+       "spot": "in-puddle",
        "facing": "left",
        "value": "walking through the puddle",
        "because": "Toffee walked straight through it"
@@ -1797,7 +1821,7 @@
     "place": "brook",
     "plan": {
      "lines": [
-      "Elsie: on the garden bank at the far left, left of the first stone, standing at the water's edge, not going on, facing right; walks on her own feet; nothing, arms out for balance; wears their usual outfit from the character sheet.",
+      "Elsie: on the garden bank at the far left, left of the first stone, standing at the water's edge, not going on, facing right; walks on her own feet; nothing; wears their usual outfit from the character sheet.",
       "Elsie's boots: dry.",
       "Grandma June: on the first stepping stone, just right of the garden bank, on the first stone, just right of the bank, facing Elsie with a hand held out, facing right; one hand held out to Elsie; wears their usual outfit from the character sheet.",
       "Toffee: on the grass at the paddock bank at the far right, right of the fifth stone, waiting on the paddock bank across the brook, facing left; stands still; wears a red halter, no saddle.",
@@ -1831,7 +1855,7 @@
     "place": "brook",
     "plan": {
      "lines": [
-      "Elsie: on the middle (third) stepping stone in the centre of the brook, crossing alone, facing right; walks on her own feet; nothing, arms out for balance; wears their usual outfit from the character sheet.",
+      "Elsie: on the middle (third) stepping stone in the centre of the brook, crossing alone, facing right; walks on her own feet; nothing; wears their usual outfit from the character sheet.",
       "Grandma June: on the garden bank at the far left, left of the first stone, standing close by on the bank, facing right; nothing; wears their usual outfit from the character sheet.",
       "Toffee: on the grass at the paddock bank at the far right, right of the fifth stone, waiting on the paddock bank across the brook, facing left; stands still; wears a red halter, no saddle; both ears up, watching Elsie.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
@@ -1903,7 +1927,7 @@
       "Elsie: on the flat grass in front of the stable, in the saddle on Toffee; rides on Toffee in the saddle; nothing, one hand resting on Toffee's neck; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
       "Elsie's boots: dry.",
       "Grandma June: on the flat grass in front of the stable, at Toffee's shoulder on the near side, rope in hand, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
-      "Toffee: on the flat grass in front of the stable, standing still, Grandma June at her shoulder, Elsie on her back, facing right; stands still; wears a red halter and a small brown saddle; calm, nosing Elsie's pockets.",
+      "Toffee: on the flat grass in front of the stable, standing still, Grandma June at her shoulder, Elsie on her back, facing right; stands still; wears a red halter and a small brown saddle.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
      "away": []
@@ -1935,10 +1959,10 @@
     "place": "lane",
     "plan": {
      "lines": [
-      "Elsie: on the climbing lane at the left, between the hedges, riding Toffee up the lane, facing right; rides on Toffee in the saddle; nothing, one hand resting on Toffee's neck; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
+      "Elsie: on the climbing lane at the left, between the hedges, riding Toffee up the lane, facing right; rides on Toffee in the saddle; nothing; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
       "Elsie's boots: dry.",
       "Grandma June: on the climbing lane at the left, between the hedges, walking at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
-      "Toffee: on the climbing lane at the left, between the hedges, walking up the lane, facing right; walks slowly, no trotting; wears a red halter and a small brown saddle; calm, nosing Elsie's pockets.",
+      "Toffee: on the climbing lane at the left, between the hedges, walking up the lane, facing right; walks slowly, no trotting; wears a red halter and a small brown saddle.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
      "away": []
@@ -1967,12 +1991,12 @@
      "lead rope from Toffee's halter to Grandma June's hand"
     ],
     "continuity": "the puddle mirrors blue sky and one big white cloud",
-    "place": "lane",
+    "place": "puddle-lane",
     "plan": {
      "lines": [
-      "Elsie: on the dry flat lane just left of the puddle, in the saddle on Toffee, facing right; rides on Toffee in the saddle; nothing, one hand resting on Toffee's neck; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
-      "Grandma June: on the dry flat lane just left of the puddle, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
-      "Toffee: on the dry flat lane just left of the puddle, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; stopped, ears pointed forward at the puddle.",
+      "Elsie: on the roomy dry lane at the left, a big step back from the water, in the saddle on Toffee, facing right; rides on Toffee in the saddle; nothing; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
+      "Grandma June: on the roomy dry lane at the left, a big step back from the water, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
+      "Toffee: on the roomy dry lane at the left, a big step back from the water, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; stopped, ears pointed forward at the puddle.",
       "The puddle: still and shiny, toe deep, across the whole lane from hedge to hedge, mirroring blue sky and one big white cloud.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
@@ -2002,13 +2026,13 @@
      "Elsie's hand on Toffee's neck"
     ],
     "continuity": "puddle across the whole lane",
-    "place": "lane",
+    "place": "puddle-lane",
     "plan": {
      "lines": [
-      "Elsie: on the dry flat lane just left of the puddle, in the saddle on Toffee, facing right; rides on Toffee in the saddle; nothing, one hand resting on Toffee's neck; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
+      "Elsie: on the roomy dry lane at the left, a big step back from the water, in the saddle on Toffee, facing right; rides on Toffee in the saddle; nothing; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
       "Elsie's boots: dry.",
-      "Grandma June: on the dry flat lane just left of the puddle, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
-      "Toffee: on the dry flat lane just left of the puddle, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; ears pointed at the puddle, a soft snort.",
+      "Grandma June: on the roomy dry lane at the left, a big step back from the water, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
+      "Toffee: on the roomy dry lane at the left, a big step back from the water, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; ears pointed at the puddle, a soft snort.",
       "The puddle: still and shiny, toe deep, across the whole lane from hedge to hedge, mirroring blue sky and one big white cloud.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
@@ -2038,13 +2062,13 @@
      "Elsie's gentle leg squeeze"
     ],
     "continuity": "puddle across the lane",
-    "place": "lane",
+    "place": "puddle-lane",
     "plan": {
      "lines": [
-      "Elsie: on the dry flat lane just left of the puddle, in the saddle on Toffee, facing right; rides on Toffee in the saddle; nothing, one hand resting on Toffee's neck; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
+      "Elsie: on the roomy dry lane at the left, a big step back from the water, in the saddle on Toffee, facing right; rides on Toffee in the saddle; nothing; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
       "Elsie's boots: dry.",
-      "Grandma June: on the dry flat lane just left of the puddle, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
-      "Toffee: on the dry flat lane just left of the puddle, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; both ears turned back to listen, feet still.",
+      "Grandma June: on the roomy dry lane at the left, a big step back from the water, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
+      "Toffee: on the roomy dry lane at the left, a big step back from the water, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; both ears turned back to listen, feet still.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
      "away": []
@@ -2073,13 +2097,13 @@
      "the shiny still puddle"
     ],
     "continuity": "the puddle fills the lane hedge to hedge",
-    "place": "lane",
+    "place": "puddle-lane",
     "plan": {
      "lines": [
-      "Elsie: on the dry flat lane just left of the puddle, standing on the dry lane beside Toffee's near side, facing right; walks on her own feet, no riding; nothing, one hand resting on Toffee's neck; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
+      "Elsie: on the roomy dry lane at the left, a big step back from the water, standing on the dry lane beside Toffee's near side, facing right; walks on her own feet, no riding; nothing; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
       "Elsie's boots: dry.",
-      "Grandma June: on the dry flat lane just left of the puddle, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
-      "Toffee: on the dry flat lane just left of the puddle, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; both ears turned back to listen, feet still.",
+      "Grandma June: on the roomy dry lane at the left, a big step back from the water, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
+      "Toffee: on the roomy dry lane at the left, a big step back from the water, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle.",
       "The puddle: still and shiny, toe deep, across the whole lane from hedge to hedge, mirroring blue sky and one big white cloud.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
@@ -2108,12 +2132,12 @@
      "Grandma June right beside Elsie"
     ],
     "continuity": "the puddle across the lane",
-    "place": "lane",
+    "place": "puddle-lane",
     "plan": {
      "lines": [
-      "Elsie: on the dry flat lane just left of the puddle, standing on the dry lane beside Toffee's near side, facing right; walks on her own feet, no riding; the lead rope in both hands, standing a little to Toffee's side; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
-      "Grandma June: on the dry flat lane just left of the puddle, at Toffee's shoulder, facing right; nothing, standing right beside Elsie; wears their usual outfit from the character sheet.",
-      "Toffee: on the dry flat lane just left of the puddle, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; leaning back gently, all four feet on dry lane.",
+      "Elsie: on the roomy dry lane at the left, a big step back from the water, standing on the dry lane beside Toffee's near side, facing right; walks on her own feet, no riding; the lead rope in both hands, standing a little to Toffee's side; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
+      "Grandma June: on the roomy dry lane at the left, a big step back from the water, at Toffee's shoulder, facing right; nothing, standing right beside Elsie; wears their usual outfit from the character sheet.",
+      "Toffee: on the roomy dry lane at the left, a big step back from the water, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; leaning back gently, all four feet on dry lane.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
      "away": []
@@ -2141,12 +2165,12 @@
      "Grandma June holding the rope"
     ],
     "continuity": "puddle across the whole lane",
-    "place": "lane",
+    "place": "puddle-lane",
     "plan": {
      "lines": [
-      "Elsie: at the left edge of the puddle, where the dry lane meets the water, crouching on the dry lane at the puddle's edge, facing right; walks on her own feet, no riding; nothing, hands on her knees; wears their usual outfit from the character sheet plus a buckled navy riding helmet; curious, looking down into the puddle.",
-      "Grandma June: on the dry flat lane just left of the puddle, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
-      "Toffee: on the dry flat lane just left of the puddle, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; leaning back gently, all four feet on dry lane.",
+      "Elsie: at the left edge of the puddle, crouching on the dry lane at the puddle's edge, facing right; walks on her own feet, no riding; nothing, hands on her knees; wears their usual outfit from the character sheet plus a buckled navy riding helmet; curious, looking down into the puddle.",
+      "Grandma June: on the roomy dry lane at the left, a big step back from the water, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
+      "Toffee: on the roomy dry lane at the left, a big step back from the water, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; all four feet on dry lane.",
       "The puddle: full of blue sky and a big white cloud.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
@@ -2175,12 +2199,12 @@
      "ripples in the reflected sky"
     ],
     "continuity": "hedges on both sides",
-    "place": "lane",
+    "place": "puddle-lane",
     "plan": {
      "lines": [
-      "Elsie: at the left edge of the puddle, where the dry lane meets the water, standing at the edge with the toe of one boot in the water, facing right; walks on her own feet, no riding; nothing, hands on her knees; wears their usual outfit from the character sheet plus a buckled navy riding helmet; curious, looking down into the puddle.",
-      "Grandma June: on the dry flat lane just left of the puddle, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
-      "Toffee: on the dry flat lane just left of the puddle, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; leaning back gently, all four feet on dry lane.",
+      "Elsie: at the left edge of the puddle, standing at the edge with the toe of one boot in the water, facing right; walks on her own feet, no riding; nothing; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
+      "Grandma June: on the roomy dry lane at the left, a big step back from the water, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
+      "Toffee: on the roomy dry lane at the left, a big step back from the water, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; all four feet on dry lane.",
       "The puddle: rippled where Elsie's boot toe touches, only toe deep.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
@@ -2211,13 +2235,13 @@
      "Grandma June holding the rope"
     ],
     "continuity": "puddle across the whole lane",
-    "place": "lane",
+    "place": "puddle-lane",
     "plan": {
      "lines": [
-      "Elsie: on the dry flat lane just left of the puddle, on the dry lane beside Toffee, facing left; walks on her own feet, no riding; nothing, hands on her knees; wears their usual outfit from the character sheet plus a buckled navy riding helmet; thoughtful, looking at Toffee.",
+      "Elsie: on the roomy dry lane at the left, a big step back from the water, on the dry lane beside Toffee, facing left; walks on her own feet, no riding; nothing; wears their usual outfit from the character sheet plus a buckled navy riding helmet; thoughtful, looking at Toffee.",
       "Elsie's boots: the toe of one boot wet.",
-      "Grandma June: on the dry flat lane just left of the puddle, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
-      "Toffee: on the dry flat lane just left of the puddle, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; looking at the sky in the puddle, calm, all four feet on dry lane.",
+      "Grandma June: on the roomy dry lane at the left, a big step back from the water, at Toffee's shoulder, facing right; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
+      "Toffee: on the roomy dry lane at the left, a big step back from the water, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; looking at the sky in the puddle, calm, all four feet on dry lane.",
       "The puddle: rippled where Elsie's boot toe touches, only toe deep.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
@@ -2231,30 +2255,31 @@
    "n": 15,
    "text": "Elsie took the rope, loose this time, and Grandma June let it go. Elsie walked in first, to the middle of the puddle, a little to one side. She turned and held out a hand. \"Easy. Step where I step.\"",
    "scene": {
-    "action": "Elsie stands in the puddle just in from its left edge, a little to one side, facing left toward Toffee, holding the loose lead rope in one hand so it hangs in a slack curve from Toffee's halter to her hand, and holds her other hand out to Toffee. Toffee stands on the dry lane with all four feet out of the water. Grandma June stands on the dry lane just left of the puddle with hands free.",
+    "action": "Elsie stands in the middle of the puddle, a little to one side, facing left toward Toffee. Her boots are in the shallow water and it covers only the soles. She holds the loose lead rope in one hand, and a long slack curve of rope hangs from Toffee's red halter to her hand without going tight. Her other hand is held out to Toffee. Toffee stands on the dry lane just left of the puddle with all...",
     "characters": [
      "Elsie (a girl)",
      "Grandma June (a grandmother)",
      "Toffee (a small real chestnut red pony)",
      "Elsie's boots"
     ],
-    "setting": "the puddle on the flat lane",
+    "setting": "the puddle on the flat lane, fresh summer morning after rain",
     "mood": "calm, encouraging",
-    "framing": "wide side view showing the whole puddle from hedge to hedge, Elsie's boots...",
+    "framing": "wide side view from a little above, showing the whole puddle from hedge to...",
     "mustShow": [
-     "Elsie standing in the puddle with water only over the soles of her boots",
-     "Toffee's four feet on dry lane",
-     "the lead rope hanging loose from halter to Elsie's hand",
-     "Elsie's hand held out"
+     "Elsie standing in the middle of the puddle with the water only over the soles of her boots",
+     "Toffee's four feet on dry lane, out of the water",
+     "the lead rope hanging loose in a slack curve from Toffee's halter to Elsie's hand",
+     "Elsie's other hand held out",
+     "the puddle filling the lane from hedge to hedge with no dry way around"
     ],
-    "continuity": "hedges close on both sides, puddle filling the lane",
-    "place": "lane",
+    "continuity": "hedges close and thick on both sides, puddle filling the lane, mirroring blue sky and a white cloud",
+    "place": "puddle-lane",
     "plan": {
      "lines": [
       "Elsie: in the middle of the puddle, standing in the middle of the puddle, a little to one side, facing left; walks on her own feet, no riding; the lead rope hanging loose in one hand, the other hand held out to Toffee; wears their usual outfit from the character sheet plus a buckled navy riding helmet; calm, smiling, holding her hand out.",
       "Elsie's boots: both boots wet.",
-      "Grandma June: on the dry flat lane just left of the puddle, standing on the dry lane, hands free, facing right; nothing, hands free; wears their usual outfit from the character sheet.",
-      "Toffee: on the dry flat lane just left of the puddle, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; looking at the sky in the puddle, calm, all four feet on dry lane.",
+      "Grandma June: on the roomy dry lane at the left, a big step back from the water, standing on the dry lane, hands free, facing right; nothing, hands free; wears their usual outfit from the character sheet.",
+      "Toffee: on the roomy dry lane at the left, a big step back from the water, stopped on the dry lane, all four feet out of the water, facing right; stands still; wears a red halter and a small brown saddle; all four feet on dry lane.",
       "The puddle: still and shiny, toe deep.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
@@ -2284,12 +2309,12 @@
      "Elsie in the puddle with the loose rope"
     ],
     "continuity": "puddle across the lane",
-    "place": "lane",
+    "place": "puddle-lane",
     "plan": {
      "lines": [
-      "Elsie: in the middle of the puddle, standing in the middle of the puddle, a little to one side, facing left; walks on her own feet, no riding; the loose lead rope in one hand; wears their usual outfit from the character sheet plus a buckled navy riding helmet; calm, smiling, holding her hand out.",
-      "Grandma June: on the dry flat lane just left of the puddle, standing on the dry lane, hands free, facing right; nothing, hands free; wears their usual outfit from the character sheet.",
-      "Toffee: at the left edge of the puddle, where the dry lane meets the water, at the puddle's edge, one white-socked front foot in the water, facing right; steps slowly, no trotting; wears a red halter and a small brown saddle; nose down blowing at the water, one sock in the puddle.",
+      "Elsie: in the middle of the puddle, standing in the middle of the puddle, a little to one side, facing left; walks on her own feet, no riding; the loose lead rope in one hand; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
+      "Grandma June: on the roomy dry lane at the left, a big step back from the water, standing on the dry lane, facing right; nothing; wears their usual outfit from the character sheet.",
+      "Toffee: at the left edge of the puddle, at the puddle's edge, one white-socked front foot in the water, facing right; steps slowly, no trotting; wears a red halter and a small brown saddle; nose down blowing at the water, one sock in the puddle.",
       "The puddle: still and shiny, toe deep.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
@@ -2320,13 +2345,13 @@
      "the rippled puddle crossed"
     ],
     "continuity": "golden meadow beyond",
-    "place": "lane",
+    "place": "puddle-lane",
     "plan": {
      "lines": [
-      "Elsie: on the dry lane just right of the puddle, at the meadow edge, beside Toffee's near side, facing right; walks on her own feet, no riding; the loose lead rope in one hand; wears their usual outfit from the character sheet plus a buckled navy riding helmet; calm, smiling, holding her hand out.",
+      "Elsie: on the dry lane right of the puddle, by the meadow, beside Toffee's near side, facing right; walks on her own feet, no riding; the loose lead rope in one hand; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
       "Elsie's boots: both boots wet.",
-      "Grandma June: on the dry lane just right of the puddle, at the meadow edge, close at Elsie's side, facing right; nothing, hands free; wears their usual outfit from the character sheet.",
-      "Toffee: on the dry lane just right of the puddle, at the meadow edge, stepped out onto the dry lane at the meadow, facing right; steps slowly, no trotting; wears a red halter and a small brown saddle; white socks and feet wet.",
+      "Grandma June: on the dry lane right of the puddle, by the meadow, close at Elsie's side, facing right; nothing; wears their usual outfit from the character sheet.",
+      "Toffee: on the dry lane right of the puddle, by the meadow, stepped out onto the dry lane at the meadow, facing right; steps slowly, no trotting; wears a red halter and a small brown saddle; white socks and feet wet.",
       "The puddle: still and shiny, toe deep.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
@@ -2340,28 +2365,28 @@
    "n": 18,
    "text": "In the summer meadow, Toffee ate the long sweet grass under the big oak tree. Grandma June took off the saddle, and Elsie took off her helmet and sat down to a picnic on a blanket. Toffee finished checking the grass, and came to check the picnic.",
    "scene": {
-    "action": "Toffee eats long grass beside the big oak trunk, no saddle on her. Elsie, helmet off, sits on a picnic blanket left of the oak. Grandma June stands just right of the blanket holding the small brown saddle, away from Toffee's back end. Toffee comes to sniff the blanket.",
+    "action": "Toffee stands beside the big oak trunk with no saddle, her neck stretched left and her nose down, sniffing the picnic on the blanket. Elsie, helmet off, sits on the blanket left of the oak trunk with her hands in her lap. Grandma June stands just right of the blanket, holding the small brown saddle in her arms, away from Toffee's back end.",
     "characters": [
      "Elsie (a girl)",
      "Grandma June (a grandmother)",
      "Toffee (a small real chestnut red pony)"
     ],
     "setting": "the summer meadow under the big oak tree",
-    "mood": "relaxed, sunny",
-    "framing": "small airy side view",
+    "mood": "happy, relaxed, gently funny",
+    "framing": "small airy side view, all three in view, blanket and oak trunk clear",
     "mustShow": [
-     "Toffee eating long grass",
+     "Toffee sniffing the picnic on the blanket",
      "no saddle on Toffee",
-     "Elsie sitting on the blanket without helmet",
-     "Grandma June with the saddle"
+     "Elsie sitting on the blanket without her helmet",
+     "Grandma June holding the small brown saddle"
     ],
-    "continuity": "buttercups in golden grass, Toffee's socks wet",
+    "continuity": "long golden grass with buttercups, Toffee's white socks still wet",
     "place": "meadow",
     "plan": {
      "lines": [
       "Elsie: on the flat blanket patch, left of the oak trunk, sitting on the blanket; walks on her own feet, no riding; nothing, hands in her lap; wears their usual outfit from the character sheet; happy, relaxed.",
       "Grandma June: on the flat blanket patch, left of the oak trunk, standing just right of Elsie's blanket, away from Toffee's back end; the small brown saddle in her arms; wears their usual outfit from the character sheet.",
-      "Toffee: in the grass right beside the oak trunk, grazing beside the oak trunk; steps slowly, no trotting; wears a red halter, no saddle; calm, coming to sniff the picnic blanket.",
+      "Toffee: in the grass right beside the oak trunk, standing beside the oak trunk, neck stretched left to sniff the picnic blanket, facing left; steps slowly, no trotting; wears a red halter, no saddle; calm, coming to sniff the picnic blanket.",
       "The sky and light: fresh summer morning, bright blue sky with puffy white clouds, clear light after rain."
      ],
      "away": []
@@ -2391,13 +2416,13 @@
      "Grandma June holding the rope"
     ],
     "continuity": "soft pink evening light, hedges in shade",
-    "place": "lane",
+    "place": "puddle-lane",
     "plan": {
      "lines": [
-      "Elsie: in the middle of the puddle, in the saddle on Toffee, facing left; rides on Toffee in the saddle; nothing, one hand resting on Toffee's neck; wears their usual outfit from the character sheet plus a buckled navy riding helmet; happy, relaxed.",
+      "Elsie: in the middle of the puddle, in the saddle on Toffee, facing left; rides on Toffee in the saddle; nothing, one hand resting on Toffee's neck; wears their usual outfit from the character sheet plus a buckled navy riding helmet.",
       "Elsie's boots: both boots wet.",
       "Grandma June: in the middle of the puddle, at Toffee's shoulder, walking, facing left; the lead rope clipped to Toffee's halter; wears their usual outfit from the character sheet.",
-      "Toffee: in the middle of the puddle, walking through the puddle, facing left; walks slowly, no trotting; wears a red halter and a small brown saddle; calm, coming to sniff the picnic blanket.",
+      "Toffee: in the middle of the puddle, walking through the puddle, facing left; walks slowly, no trotting; wears a red halter and a small brown saddle.",
       "The puddle: mirroring soft pink sky.",
       "The sky and light: soft pink evening sky, low warm light."
      ],
@@ -2429,7 +2454,7 @@
     "place": "brook",
     "plan": {
      "lines": [
-      "Elsie: on the middle (third) stepping stone in the centre of the brook, stopped on the middle stone, looking back, facing right; walks on her own feet; nothing, one hand resting on Toffee's neck; wears their usual outfit from the character sheet; happy, relaxed.",
+      "Elsie: on the middle (third) stepping stone in the centre of the brook, stopped on the middle stone, looking back, facing right; walks on her own feet; nothing; wears their usual outfit from the character sheet.",
       "Grandma June: on the garden bank at the far left, left of the first stone, waiting on the bank, facing right; nothing; wears their usual outfit from the character sheet.",
       "Toffee: on the grass at the paddock bank at the far right, right of the fifth stone, back in her paddock at the bank, facing left; stands still; wears a red halter, no saddle; both ears up, feet dry-ish.",
       "The sky and light: the last of the light, soft pink dusk."
