@@ -8,7 +8,7 @@ import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
 import type { PageSurroundings, StoryContext, ThemeDraftRequest } from "../story/types";
 import { heroIsGrownUp, heroIsPet, heroSpecies, type CastMemberSnapshot } from "../../schemas/child";
-import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, babyRides, familyPartFor, type StoryPlan } from "../../schemas/theme";
+import { ART_STYLES, STORY_BEAT_MAX, VIGNETTE_STYLES, babyGrows, babyRides, familyPartFor, playsBaby, type StoryPlan } from "../../schemas/theme";
 import { getConfig } from "../../config";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
@@ -415,8 +415,9 @@ function carSceneRule(ctx: StoryContext): string {
 /** The picture-plan rule for every newborn baby in the book (the hero and any baby in the cast), or "". */
 function newbornSceneRule(ctx: StoryContext): string {
   const hero = heroCallName(ctx.child);
-  const growing = babyGrows(ctx)
-    ? `${hero} is a baby who grows over this book: plan ${hero} at the age each page's words give, a tiny newborn held close or lying down at first, and sitting up (propped or in a high chair) or crawling only once the words have ${hero} do so; on the cover ${hero} is held close or lying on a soft blanket. Never plan ${hero} standing or walking.`
+  const older = playsBaby(ctx);
+  const growing = babyGrows(ctx) || older
+    ? `${older ? `${hero} is ${ctx.child.age} now, but in this story ${hero} is the baby, all through. What is said of how ${hero} looks is from today: keep only the hair color, eye color and skin tone. ` : ""}${hero} is a baby who grows over this book: plan ${hero} at the age each page's words give, a tiny newborn held close or lying down at first, and sitting up (propped or in a high chair) or crawling only once the words have ${hero} do so; on the cover ${hero} is held close or lying on a soft blanket. Never plan ${hero} standing or walking.`
     : "";
   const names = newbornNames(ctx);
   if (!names.length) return growing;
@@ -829,7 +830,7 @@ const GUIDE_RULE =
 
 /** The cover's scene, for each kind of hero. */
 function coverSceneRule(ctx: StoryContext): string {
-  if (ctx.child.newborn) return `${heroCallName(ctx.child)} snug and content, held close or lying on a soft blanket, in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`;
+  if (ctx.child.newborn || playsBaby(ctx)) return `${heroCallName(ctx.child)}${playsBaby(ctx) ? ", a baby," : ""} snug and content, held close or lying on a soft blanket, in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`;
   if (heroIsGrownUp(ctx.child)) return `${starsOf(ctx)} in a joyful, proud pose${(ctx.cast ?? []).some((m) => m.kind === "child") ? " with a few of the grandchildren" : ""} in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`;
   if (heroIsPet(ctx.child)) return `${heroCallName(ctx.child)} in a brave, joyful pose on four paws in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`;
   return "the hero in a joyful pose in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.";
@@ -1363,7 +1364,9 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
       ? `The hero: ${heroCallName(ctx.child)}, the family's ${heroSpecies(ctx.child)}, a real animal (never a child).`
       : ctx.child.newborn
         ? `The hero: ${heroCallName(ctx.child)}, a newborn baby.`
-        : `The hero: ${heroCallName(ctx.child)}, age ${ctx.child.age}.`,
+        : playsBaby(ctx)
+          ? `The hero: ${heroCallName(ctx.child)}, a baby in this story.`
+          : `The hero: ${heroCallName(ctx.child)}, age ${ctx.child.age}.`,
     newbornSceneRule(ctx),
     carSceneRule(ctx),
     petSceneRule(ctx),
