@@ -35,6 +35,8 @@ export const OpeningSchema = z.object({
   places: list(SetPlaceSchema, 2).default([]),
   coverScene: SceneSchema,
   pages: z.array(OpeningPageSchema).length(OPENING_PAGES),
+  /** Added once they are painted: what a picture ("cover", "page1", "page2") still gets wrong of its story's own questions. */
+  notes: z.record(z.string(), z.array(z.string())).optional(),
 });
 export type Opening = z.infer<typeof OpeningSchema>;
 export type OpeningPage = z.infer<typeof OpeningPageSchema>;

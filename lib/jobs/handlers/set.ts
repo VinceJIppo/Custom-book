@@ -235,7 +235,7 @@ async function stillToDraw(book: Book, set: SetSheet, have: References): Promise
 
 /** The pages painted before the book was bought (lib/books/preview.ts), in order, and then its cover, each with its picture to look at. */
 async function paintedPages(book: Book, guide: ReturnType<typeof bookGuide>, scenes: Array<{ page: number; scene: Scene }>): Promise<Array<{ scene: Scene; load: () => Promise<ImageData | null> }>> {
-  const pages = await db.page.findMany({ where: { bookId: book.id, kind: "story", imageStatus: "ready", imageKey: { not: null } }, orderBy: { index: "asc" }, take: OPENING_PAGES, select: { storyNumber: true, imageKey: true, workingImageKey: true } });
+  const pages = await db.page.findMany({ where: { bookId: book.id, kind: "story", imageStatus: { in: ["ready", "flagged"] }, imageKey: { not: null } }, orderBy: { index: "asc" }, take: OPENING_PAGES, select: { storyNumber: true, imageKey: true, workingImageKey: true } });
   const seen = pages.length ? await pagesFromPreview(book.id, pages) : new Set<number>();
   // Worth having, not worth stopping for.
   const from = (key: string) => () => loadImage(key).then(toReference).catch(() => null);

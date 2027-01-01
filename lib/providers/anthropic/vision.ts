@@ -62,6 +62,16 @@ const PagePeopleSchema = PageSchema.extend({
   people: list(z.object({ name: note(80), status: z.enum(PERSON_ANSWERS), seen: note(200) }), 24).default([]),
 });
 
+// A page with questions of its own (starter.hardPages) is asked those too. "how" comes before the answer, so it is looked at first.
+const ASK_ANSWERS = ["yes", "no", "cannot tell"] as const;
+const wireAsked = { asked: z.array(z.object({ question: z.number().int(), how: z.string(), answer: z.enum(ASK_ANSWERS) })) };
+const askedSchema = { asked: list(z.object({ question: z.number().int().min(1), how: note(240), answer: z.enum(ASK_ANSWERS) }), 6).default([]) };
+
+/** The questions the story's maker wrote for this page. */
+const askItem = (number: number, ask: string[]) =>
+  `${number}. asked: these questions were written for this page before it was painted. Answer each from the picture alone: what the page's words, the plan or the lists above say must be there is not evidence, only what you can see is. For each give: question, its number; how, first, in one short sentence, what you see that settles it (which end, which side, how many, counted one by one); then answer: "yes" when the picture clearly shows it, "no" when it shows something else, "cannot tell" when it is hidden, outside the picture or unclear. Never guess "yes". A question about something the parent's request above changes is "yes".
+${ask.map((q, i) => `Question ${i + 1}: ${q}`).join("\n")}`;
+
 /** The crowded-page question: who is here, missing, or drawn like someone else. */
 function peopleItem(roster: PeopleCheckInput["roster"]): string {
   const grown = roster.filter((p) => p.group === "grown-up").length;
@@ -249,6 +259,7 @@ mainAnimal: the whole main animal (the largest, sharpest, most central one; with
         : "";
     // A crowded page: everyone's drawings come after the hero's sheet, then the page itself.
     const crowd = input.people && input.subject !== "set" ? input.people : null;
+    const ask = input.ask ?? [];
     const refs = crowd?.refs ?? [];
     const firstRef = withSheet ? 2 : 1;
     const pageAt = firstRef + refs.length;
@@ -283,16 +294,16 @@ It must also stay consistent with: ${input.continuity || "(nothing special)"}${p
 
 1. ${withSheet ? `likenessScore (0 to 1): is ${input.childName} drawn as the same character as in the sheet? 1 = clearly the same; below 0.7 = drift a parent would notice (${input.heroSpecies ? "different coat colors or markings, breed look, size, ears or tail" : "different hair color or style, skin tone, glasses, face or age"}). Outfit changes the scene calls for are fine. If the hero is missing, score 0. ${petDrift}${input.heroNewborn ? (input.heroGrows ? `${input.childName} is a baby in the first year, growing over this book: drawn as a toddler, standing or walking is drift; sitting up or crawling is fine where this page's words or scene call for it. ` : `${input.childName} is a newborn baby: drawn older (a toddler, standing, walking, crawling or sitting up alone) is drift${input.heroRides ? "; buckled in and leaning back in a baby car seat is fine" : ""}. `) : ""}${bible} likenessIssues: only real drifts, as short phrases (never something that matches or that the scene calls for).` : "likenessScore: return 1 and no likenessIssues (no sheet to compare)."}
 2. storyScore (0 to 1): does the picture show what the words say? 1 = a reader would see everything the words describe; below 0.7 = something the words describe is missing, contradicted (for example the words say a hat is on his head but the picture shows it on his toes) or the lasting world state is not visible, or a recurring character is drawn differently from how it is described above (a different kind of animal, different colors, or glasses, a hat or clothes it should not have, or missing ones it should; clothes or gear that the words or the details above call for, such as pajamas or a helmet, are fine, but added glasses never are), or the land, a place or an object described above is drawn differently (a different ground color, plants or season; an object of a different color or clearly different size, or in the wrong position, such as a small rock beside an open trail where it must fill the trail; things on the wrong side of the path). Judge as a parent turning the pages would: small differences nobody would notice from the words (exact heights and distances, a pose, which way a face turns, the order of people standing together, a detail the words don't mention) are not mistakes and don't lower the score.${hasPlan ? " The plan lines are answered in 3, not here." : ""}${input.heroRides && input.subject !== "set" ? CAR_CHECK : ""} missing: each real mistake, as a short phrase saying what the picture should show instead. Never list something that is right, fine or called for by the scene, and never ask a question; an empty list when nothing is wrong.
-${hasPlan ? PLAN_ITEM : "3. plan: this page has no plan, so return an empty list."}${crowd ? `\n${peopleItem(crowd.roster)}` : ""}
+${hasPlan ? PLAN_ITEM : "3. plan: this page has no plan, so return an empty list."}${crowd ? `\n${peopleItem(crowd.roster)}` : ""}${ask.length ? `\n${askItem(crowd ? 5 : 4, ask)}` : ""}
 Ignore art style and any blank space left for text.${retryNote(p)}`,
         },
       ],
-      wire: crowd ? WirePagePeople : WirePage,
-      schema: crowd ? PagePeopleSchema : PageSchema,
+      wire: ask.length ? (crowd ? WirePagePeople.extend(wireAsked) : WirePage.extend(wireAsked)) : crowd ? WirePagePeople : WirePage,
+      schema: ask.length ? (crowd ? PagePeopleSchema.extend(askedSchema) : PageSchema.extend(askedSchema)) : crowd ? PagePeopleSchema : PageSchema,
       maxTokens: CHECK_MAX_TOKENS,
       lowerEffortOnCutOff: false,
     });
-    const v = res.value as z.infer<typeof PageSchema> & Partial<Pick<z.infer<typeof PagePeopleSchema>, "people" | "grownUps" | "children">>;
+    const v = res.value as z.infer<typeof PageSchema> & Partial<Pick<z.infer<typeof PagePeopleSchema>, "people" | "grownUps" | "children">> & { asked?: Array<{ question: number; how: string; answer: (typeof ASK_ANSWERS)[number] }> };
     // Who is missing or drawn like someone else: only names on the roster, never the hero (likeness covers the hero).
     // A name may come back as the list or the lineup wrote it ("Anthony (grown-up)", "3 Anthony (Uncle)").
     const key = (n: string) => n.replace(/\([^)]*\)/g, "").replace(/^\s*\d+[.)]?\s+/, "").trim().toLowerCase();
@@ -312,9 +323,14 @@ Ignore art style and any blank space left for text.${retryNote(p)}`,
       const a = v.plan.find((x) => x.line === i + 1);
       return a?.holds === "no" ? [`${line.replace(/\.$/, "")} (the picture shows: ${a.seen.trim() || "something else"})`] : [];
     });
-    const ok = (!likeness || likeness.score >= CONSISTENCY_THRESHOLD) && v.storyScore >= STORY_MATCH_THRESHOLD && broken.length === 0 && !people?.length;
+    // One left unanswered is as good as "cannot tell".
+    const asked = ask.map((question, i) => {
+      const a = v.asked?.find((x) => x.question === i + 1);
+      return { question, answer: a?.answer ?? ("cannot tell" as const), how: a?.how.trim() ?? "" };
+    });
+    const ok = asked.every((a) => a.answer === "yes") && (!likeness || likeness.score >= CONSISTENCY_THRESHOLD) && v.storyScore >= STORY_MATCH_THRESHOLD && broken.length === 0 && !people?.length;
     // A page with no plan answers exactly as before.
-    return { value: { likeness, story: { score: v.storyScore, missing: realProblems(v.missing) }, ...(hasPlan ? { plan: broken } : {}), ...(people ? { people } : {}), ok }, usage: res.usage };
+    return { value: { likeness, story: { score: v.storyScore, missing: realProblems(v.missing) }, ...(hasPlan ? { plan: broken } : {}), ...(people ? { people } : {}), ...(ask.length ? { asked } : {}), ok }, usage: res.usage };
   }
 
   /**
