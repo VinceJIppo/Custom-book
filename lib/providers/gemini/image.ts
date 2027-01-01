@@ -20,7 +20,7 @@
 import sharp from "sharp";
 import { editImages, referenceImages, sheetImages, type BatchImageProvider, type BatchItem, type BatchReadOptions, type BatchResult, type BatchState, type CharacterSheetRequest, type EditRequest, type IllustrationRequest, type ImageProvider } from "../image/types";
 import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt, nearestAspect } from "../image/prompt";
-import { afterPaid, PermanentProviderError, type ImageData, type Usage, type WithUsage } from "../types";
+import { afterPaid, PermanentProviderError, ProviderAuthError, type ImageData, type Usage, type WithUsage } from "../types";
 
 export const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
 export const GEMINI_API_REVISION = "2026-05-20";
@@ -154,6 +154,8 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
       const msg = `Gemini image request failed (HTTP ${res.status}): ${detail}`;
       // 429 and 5xx are worth retrying; other client errors will fail again.
       if (res.status === 429 || res.status >= 500) throw new Error(msg);
+      // The key, the account or the model is refused: nothing to do with this picture.
+      if ([401, 402, 403, 404].includes(res.status) || /api[ _]key/i.test(detail)) throw new ProviderAuthError(msg);
       throw new PermanentProviderError(msg);
     }
     const json = (await res.json()) as { steps?: Array<{ type: string; content?: ContentBlock[] }>; output_image?: ContentBlock };

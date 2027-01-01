@@ -115,8 +115,8 @@ export async function previewOffer(userId: string): Promise<PreviewOffer> {
   return { ok: true };
 }
 
-/** The approved drawing of the star must still be there: a preview without it would show a stranger. */
-async function starDrawn(book: Pick<Book, "characterSheetId">): Promise<boolean> {
+/** The approved drawing of the star must still be there: pages painted without it would show a stranger. */
+export async function starDrawn(book: Pick<Book, "characterSheetId">): Promise<boolean> {
   if (imageProviderChoice() === "mock" && !book.characterSheetId) return true;
   return !!book.characterSheetId && (await db.characterSheet.count({ where: { id: book.characterSheetId, selectedIndex: { not: null } } })) > 0;
 }
@@ -283,6 +283,9 @@ export async function pagesFromPreview(bookId: string, pages: Array<{ storyNumbe
   const keys = [row?.page1Key, row?.page2Key].filter(Boolean);
   return new Set(pages.flatMap((p) => (p.storyNumber != null && p.imageKey && keys.includes(p.imageKey) ? [p.storyNumber] : [])));
 }
+
+/** Whether the book's cover is still the one painted before it was bought. */
+export const coverFromPreview = async (book: Pick<Book, "id" | "coverImageKey">) => !!book.coverImageKey && (await db.bookPreview.count({ where: { bookId: book.id, coverKey: book.coverImageKey } })) > 0;
 
 /** The book's cover and first pages as they are so far, for the screen, or null before they are written. */
 export async function previewView(book: Book, preview: Preview): Promise<BookView | null> {

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import sharp from "sharp";
 import { Prisma, type GenerationJob } from "@prisma/client";
-import { createAndStartBook } from "@/lib/books/service";
+import { createAndStartBook, retryBook } from "@/lib/books/service";
 import { dropOutfitDrawings } from "@/lib/books/outfitDrawings";
 import { MAX_MADE_UP, MAX_OUTFITS, MAX_PLACES, dressedBible, madeUpIn, notInThese, outfitIn, outfitOn, referencesOf, wantedReferences } from "@/lib/books/references";
 import { plateOf, sceneSet } from "@/lib/books/set";
@@ -19,7 +19,7 @@ import { referenceImages, sheetImages, type CharacterSheetRequest, type EditRequ
 import { resetProviders } from "@/lib/providers/registry";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import type { StoryContext } from "@/lib/providers/story/types";
-import { PermanentProviderError, type ImageData } from "@/lib/providers/types";
+import { PermanentProviderError, ProviderAuthError, type ImageData } from "@/lib/providers/types";
 import type { PageCheckInput, VisionProvider } from "@/lib/providers/vision/types";
 import { SetSheetSchema, type CharacterBible, type Scene, type SetSheet } from "@/lib/schemas/story";
 import { toReference } from "@/lib/images/process";
@@ -74,7 +74,9 @@ describe("what a book wants drawn before its pages", () => {
       expect(outfitIn(same), same).toBe("");
     // What is left out ends where something is added.
     expect(outfitIn("wears her usual outfit from the character sheet, no coat but a red scarf")).toContain("a red scarf");
-    expect(outfitIn("wears an off-white dress")).toBe("an off-white dress");
+    for (const kept of ["an off-white dress", "an off white dress", "cut-off jean shorts and a yellow t-shirt", "blue pajamas with white stars and one sock off"]) expect(outfitIn(`wears ${kept}`)).toBe(kept);
+    expect(outfitIn("wears their usual outfit from the character sheet plus a yellow raincoat with the hood off")).toContain("a yellow raincoat with the hood off");
+    for (const off of ["with the raincoat off", "red boots off", "and the helmet now off and hung up"]) expect(outfitIn(`wears their usual outfit from the character sheet ${off}`), off).toBe("");
     const bible = { hair: "brown", signatureOutfit: "a green t-shirt and jeans." } as CharacterBible;
     expect(dressedBible(bible, outfitIn(RAINCOAT))!.signatureOutfit).toBe("a green t-shirt and jeans plus a yellow raincoat and red boots");
     expect(dressedBible(bible, outfitIn(PAJAMAS))!.signatureOutfit).toBe("blue pajamas with white stars, barefoot");
@@ -139,6 +141,21 @@ describe("what a book wants drawn before its pages", () => {
     ];
     const pages = [1, 2].map((n) => page(n, { plan: plan("Teddy's toy bear: wears a blue bow tie.", "Teddy Rumble: wears a tall hat.", "Ann (Mom): wears a long red coat.") }));
     expect(wanted(pages, { set }).outfits.map((o) => [o.who, o.subject])).toEqual([["mom", "Ann (Mom)"]]);
+
+    // A boy and his dad are both Sam: the note in brackets says which, and never the wrong one.
+    const sams = ctx({ child: { ...ctx().child, firstName: "Sam", nickname: undefined }, cast: [{ id: "dad", kind: "grownup", name: "Sam", relationship: "Dad", pronouns: "he" }] });
+    const both = new Map([["hero", "sheet-sam"], ["dad", "sheet-dad"]]);
+    const whose = (subject: string) => {
+      const states = rainySet();
+      states.states = [{ subject, aspect: "wears", steps: [step(1, "wears a long red coat")] }];
+      return wanted([1, 2].map((n) => page(n, { plan: plan(`${subject}: wears a long red coat.`) })), { set: states, ctx: sams, drawings: both }).outfits.map((o) => o.who);
+    };
+    expect(whose("Sam (Dad)")).toEqual(["dad"]);
+    expect(whose("Sam (Daddy, a real person)")).toEqual(["dad"]);
+    expect(whose("Sam (the hero)")).toEqual(["hero"]);
+    expect(whose("Sam")).toEqual(["hero"]);
+    expect(whose("Dad")).toEqual(["dad"]);
+    expect(whose("Sam (with the lantern)")).toEqual([]);
   });
 
   it("made-up characters: a grandparent by what the grandkids call them is real, and a grown-up with no face is never drawn", () => {
@@ -146,13 +163,14 @@ describe("what a book wants drawn before its pages", () => {
       { id: "pop", kind: "grownup", name: "Walter", relationship: "Pop", pronouns: "he" },
       { id: "gm", kind: "grownup", name: "Karen Smith", relationship: "Godmother (Mom's friend)", pronouns: "she" },
     ];
-    const names = ["Pop", "Godmother", "Karen", "Pop Tortoise", "Mama Goose", "a grown-up", "Grown-up's hands", "The voice", "Bramble"];
-    const guide = names.map((name) => ({ name, species: "someone", look: name === "The voice" ? "a tall shape; the face is never shown" : "blue" }));
+    const looks: Record<string, string> = { "The voice": "a tall shape; the face is never shown", "The neighbor": "only a hand in a blue sleeve", Bolt: "a tin robot with only one arm" };
+    const names = ["Pop", "Godmother", "Karen", "Pop Tortoise", "Mama Goose", "a grown-up", "Grown-up's hands", "Grown-up hands", "The voice", "The neighbor", "Bramble", "Bolt"];
+    const guide = names.map((name) => ({ name, species: name === "The neighbor" ? "a grown-up" : "someone", look: looks[name] ?? "blue" }));
     const pages = [1, 2].map((n) => page(n, { characters: names }));
     const of = (...only: string[]) => wanted(pages, { ctx: ctx({ cast: people }), guide: guide.filter((c) => only.includes(c.name)) }).people.map((c) => c.name);
     expect(of("Pop", "Godmother", "Karen")).toEqual([]);
-    expect(of("a grown-up", "Grown-up's hands", "The voice")).toEqual([]);
-    expect(of("Mama Goose", "Bramble")).toEqual(["Mama Goose", "Bramble"]);
+    expect(of("a grown-up", "Grown-up's hands", "Grown-up hands", "The voice", "The neighbor")).toEqual([]);
+    expect(of("Mama Goose", "Bramble", "Bolt")).toEqual(["Mama Goose", "Bramble", "Bolt"]);
   });
 
   it("made-up characters in a picture: a note in brackets names nobody, and only they themselves can be away", () => {
@@ -165,10 +183,14 @@ describe("what a book wants drawn before its pages", () => {
 
   it("a parent's note that asks for other clothes is told from one that doesn't", () => {
     const rain = "the same clothes as in the attached character drawing plus a yellow raincoat and red boots";
-    for (const note of ["Put him in his normal clothes", "no raincoat please", "take the raincoat off", "He shouldn’t be wearing the yellow raincoat", "Teddy without his red boots", "change out of the boots", "her own clothes", "regular outfit instead"])
+    for (const note of ["Put him in his normal clothes", "no raincoat please", "take the raincoat off", "He shouldn’t be wearing the yellow raincoat", "Teddy without his red boots", "change out of the boots", "her own clothes", "regular outfit instead", "Take off the raincoat and make him smile", "he doesn't need the boots inside", "Put Mom in a red coat but no raincoat for Teddy", "make the sky blue, and remove the raincoat", "his raincoat off, please"])
       expect(notInThese(note, ctx(), "hero", rain), note).toBe(true);
-    for (const note of [undefined, "make him smile", "don't change the raincoat", "make the raincoat brighter", "no clouds", "a red balloon, not blue", "take a step back", "Mom without a raincoat", "Mom in her usual clothes"])
-      expect(notInThese(note, ctx(), "hero", rain), note).toBe(false);
+    for (const note of [undefined, "make him smile", "don't change the raincoat", "make the raincoat brighter", "no clouds", "a red balloon, not blue", "take a step back", "Mom without a raincoat", "Mom in her usual clothes", "He isn't wearing his raincoat, please add it", "Teddy has no boots on, he should have his red boots", "Make the boots red, not brown, and the raincoat yellow like on the other pages", "Make him smile but don't take his boots off", "He should be in his raincoat, not his regular clothes", "He is in his normal clothes here but should be in his raincoat like the other pages", "Put Mom in her normal clothes but keep Teddy in his raincoat", "Put Mom in her normal clothes and keep Teddy in his raincoat", "Put Nico in his normal clothes", "put his boots back on"])
+      expect(notInThese(note, ctx(), "hero", rain, ["Teddy", "Nico"]), note).toBe(false);
+    // A grandparent is named by what they are, too.
+    const rose = ctx({ cast: [{ id: "gr", kind: "grownup", name: "Rose", relationship: "Grandmother", pronouns: "she" }] });
+    expect(notInThese("Put Grandma in her normal clothes", rose, "hero", rain)).toBe(false);
+    expect(notInThese("Put Grandma in her normal clothes", rose, "gr", "a red apron")).toBe(true);
     expect(notInThese("Mom in her usual clothes", ctx(), "mom", "a red apron")).toBe(true);
     expect(notInThese("not in pajamas", ctx(), "hero", "blue pajamas with white stars, barefoot")).toBe(true);
   });
@@ -404,6 +426,47 @@ describe("the drawings every page copies, made once before the pages", () => {
     expect(referencesOf(await book()).places.map((p) => p.id).sort()).toEqual(["kitchen", "lane"]);
   });
 
+  it("a later try finds out first whether anything can be stored, and never stores one drawing over another", async () => {
+    const job = await untilDrawings();
+    images.fail = (what) => (what === `outfit ${outfitIn(RAINCOAT)}` ? new Error("the connection dropped") : null);
+    await setHandler(job).catch(() => undefined);
+    images.fail = () => null;
+    const before = images.sheets.length;
+    const put = vi.spyOn(getStorage(), "put").mockRejectedValue(new Error("storage is down"));
+    await expect(setHandler({ ...job, attempts: 2 } as GenerationJob)).rejects.toThrow("storage is down");
+    expect(images.sheets).toHaveLength(before);
+    put.mockRestore();
+    await setHandler({ ...job, attempts: 3 } as GenerationJob);
+    const refs = referencesOf(await book());
+    const all = [...refs.places, ...refs.outfits, ...refs.people].map((r) => r.key);
+    expect(new Set(all).size).toBe(5);
+    expect((await getStorage().get(refs.outfits.find((o) => o.value === PAJAMAS)!.key))!.data.length).toBeGreaterThan(0);
+  });
+
+  it("the image service is out for the drawings and the pages: Try again makes the drawings first", async () => {
+    await untilDrawings();
+    images.fail = () => new ProviderAuthError("Gemini image request failed (HTTP 403): the key was refused");
+    await drainQueue();
+    let b = await book();
+    expect(await db.page.count({ where: { bookId, kind: "story", imageStatus: "failed" } })).toBe(12);
+    // The site itself was refused: no drawing is given up on, and only the first four were asked for.
+    expect(referencesOf(b).skipped).toEqual([]);
+    expect(images.pages.filter((r) => r.kind === "set").length + images.sheets.length).toBe(4);
+    images.fail = () => null;
+    images.pages = [];
+    images.sheets = [];
+    expect(await retryBook(b.userId, bookId)).toMatchObject({ ok: true });
+    await drainQueue();
+    b = await book();
+    expect(b.status).toBe("ready");
+    expect(referencesOf(b).places).toHaveLength(2);
+    expect(images.pages.slice(0, 2).every((r) => r.kind === "set")).toBe(true);
+    // Each page and the cover once, with the drawings.
+    expect(images.pages.filter((r) => r.kind !== "set")).toHaveLength(13);
+    expect(onPage(6).cast!.map((c) => c.name)).toEqual(["Mr. Hale"]);
+    expect(onPage(2).set!.plate).toMatchObject({ placeName: "the kitchen" });
+  });
+
   it("drawings kept by a try that was cut off are charged by the next one", async () => {
     const job = await untilDrawings();
     images.fail = (what) => (what === "place the kitchen" ? new Error("the connection dropped") : null);
@@ -443,6 +506,21 @@ describe("the drawings every page copies, made once before the pages", () => {
     }
   });
 
+  it("planning the pictures again makes new drawings, and the old files go", async () => {
+    await drainQueue();
+    const b = await book();
+    const keysOf = (x: typeof b) => { const r = referencesOf(x); return [...r.places, ...r.outfits, ...r.people].map((d) => d.key); };
+    const old = keysOf(b);
+    await db.book.update({ where: { id: b.id }, data: { status: "generating" } });
+    await db.page.updateMany({ where: { bookId, storyNumber: 3 }, data: { imageStatus: "pending" } });
+    await db.generationJob.create({ data: { type: "book.artdirect", userId: b.userId, bookId, payload: {} } });
+    await drainQueue();
+    const now = keysOf(await book());
+    expect(now.length).toBeGreaterThan(0);
+    for (const key of old) expect(await getStorage().exists(key)).toBe(false);
+    for (const key of now) expect(await getStorage().exists(key)).toBe(true);
+  });
+
   it("deleting someone's drawing deletes the drawings of them in other clothes, also in another person's book", async () => {
     await drainQueue();
     const b = await book();
@@ -456,6 +534,15 @@ describe("the drawings every page copies, made once before the pages", () => {
     expect(after.outfits).toEqual([]);
     expect(after.places).toEqual(refs.places);
     expect(after.people).toEqual(refs.people);
+    // A file that can't be deleted now stays on the list, for the second pass or the next time.
+    await getStorage().put(outfits[0], teddy, "image/png");
+    await db.book.update({ where: { id: b.id }, data: { outline: { ...(b.outline as object), references: { ...after, outfits: refs.outfits.slice(0, 1) } } as unknown as Prisma.InputJsonValue } });
+    const stuck = vi.spyOn(getStorage(), "delete").mockRejectedValue(new Error("storage is slow"));
+    expect(await dropOutfitDrawings(b.userId, [sheetId])).toBe(0);
+    expect(referencesOf(await book()).outfits).toHaveLength(1);
+    stuck.mockRestore();
+    expect(await dropOutfitDrawings(b.userId, [sheetId])).toBe(1);
+    expect(await getStorage().exists(outfits[0])).toBe(false);
     // A parent's drawing used in their child's book goes when that person is deleted.
     const mom = await createChild(b.userId, { firstName: "Ann", age: 5, pronouns: "she", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] });
     if (!mom.ok) throw new Error("mom");
@@ -555,6 +642,22 @@ describe("the drawings every page copies, made once before the pages", () => {
     const asked = (s: CharacterSheetRequest) => buildCharacterSheetPrompt({ ...s, variant: 0, hasPhotos: false, fromDrawing: !!s.drawing, hasPainted: !!s.painted });
     expect(asked(pajamas)).toContain("The last attached image is a finished page of this very book where they wear this outfit.");
     expect(asked(hale)).toContain("The attached image is a finished page of this very book with this character in it. Draw exactly the character that is there");
+  });
+
+  it("someone seen only on the cover painted before the book was bought is drawn to match it", async () => {
+    const job = await untilDrawings();
+    const b = await book();
+    const file = await image(77, 300, 200);
+    const cover = `users/${job.userId}/children/c/books/${bookId}/preview/cover.png`;
+    await getStorage().put(cover, file.data, file.mimeType);
+    await db.book.update({ where: { id: bookId }, data: { coverImageKey: cover, outline: { ...(b.outline as object), coverScene: scene({ action: "Teddy and Mr. Hale wave", characters: ["Teddy", "Mr. Hale"], place: "lane" }) } as unknown as Prisma.InputJsonValue } });
+    await db.bookPreview.create({ data: { bookId, title: "", opening: Prisma.DbNull, coverKey: cover } });
+    await setHandler(job);
+    const shown = (await toReference(file)).data;
+    expect(images.sheets.find((s) => s.subject === "character")!.painted!.data.equals(shown)).toBe(true);
+    expect(images.pages.find((r) => r.set?.place?.name === "the lane")!.set!.painted!.data.equals(shown)).toBe(true);
+    // Its clothes have no plan, so no outfit is taken from it.
+    expect(images.sheets.filter((s) => s.outfit).every((s) => !s.painted)).toBe(true);
   });
 
   it("once someone is drawn again, their old outfits are no longer copied", async () => {

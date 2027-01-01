@@ -23,7 +23,9 @@ import { freeBudgetProblem } from "../cost/siteBudget";
 import { dailyUsage } from "../cost/usage";
 import { getUpscaler, imageProviderChoice } from "../providers/registry";
 import { OutlineSchema } from "../schemas/story";
+import { dropReferences } from "./outfitDrawings";
 import { underBudget } from "./pages";
+import { referencesOf } from "./references";
 import { newBookCheckKey } from "./state";
 
 /**
@@ -111,7 +113,7 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
   const estimatedCostUsd = (await bookSpentSoFar(book.id)) + usd;
 
   // The free accounts' budget again, together with the save that sets the money aside (see withSiteLock).
-  return withSiteLock(async (): Promise<WholeRedrawResult> => {
+  const done = await withSiteLock(async (): Promise<WholeRedrawResult> => {
     const free = await freeBudgetProblem(user, usd);
     if (free) return { ok: false, message: free };
     return db.$transaction(async (tx): Promise<WholeRedrawResult> => {
@@ -145,6 +147,8 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
       return { ok: true, pictures: book.pages.length + 1, estimateUsd: usd };
     });
   }, { busy: { ok: false, message: SITE_BUSY } });
+  if (done.ok) await dropReferences(referencesOf(book));
+  return done;
 }
 
 /**

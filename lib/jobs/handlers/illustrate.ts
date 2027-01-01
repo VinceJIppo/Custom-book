@@ -524,7 +524,7 @@ export async function prepareIllustration(args: ArtArgs) {
   // When the parent asks for them out of those clothes, their own drawing shows what to change them to.
   const wears = (who: string, sheetId: string) => {
     const o = outfitOn(refs, setOf(book), args.scene.plan, who, sheetId);
-    return o && !notInThese(args.note, ctx, who, o.outfit) ? o : undefined;
+    return o && !notInThese(args.note, ctx, who, o.outfit, bookGuide(book).map((g) => g.name)) ? o : undefined;
   };
   const outfit = approved && book.characterSheetId ? wears("hero", book.characterSheetId) : undefined;
   const worn = outfit && (await referenceDrawing(outfit.key));

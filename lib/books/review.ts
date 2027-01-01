@@ -25,7 +25,9 @@ import { bookSpentSoFar } from "../spending/hold";
 const STORY_REWRITE_USD = 1.2;
 /** A high-side figure for rewriting a range of pages (the money checks and its cost ceiling). */
 const PAGES_REWRITE_USD = 0.15;
+import { dropReferences } from "./outfitDrawings";
 import { queuePictures } from "./pictures";
+import { referencesOf } from "./references";
 import { settleLayouts } from "./paginate";
 import { keepPainted, paintedFor, paintedOpening, paintedPage } from "./preview";
 import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../spending/spend";
@@ -262,6 +264,7 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
       await queuePictures(cover ? { ...book, coverImageKey: cover } : book, tx);
     });
   });
+  await dropReferences(referencesOf(book));
   return { usage: res.usage, result: { pages: res.value.pages.length } };
 }
 

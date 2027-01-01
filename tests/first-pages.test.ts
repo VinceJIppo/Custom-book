@@ -524,6 +524,8 @@ describe("a book's first pages, before it is bought", () => {
       const sheet = await db.characterSheet.create({ data: { childId, style: HOUSE_STYLE, status: "ready", imageKeys: [] } });
       await db.book.update({ where: { id: bookId }, data: { characterSheetId: sheet.id } });
       expect(await startPreview(userId, bookId)).toMatchObject({ ok: false, message: expect.stringContaining("drawing") });
+      // Nor can it be bought: every page would show a stranger.
+      expect(await startCheckout(userId, { bookId, exportId: "", address, shippingLevel: "MAIL" })).toMatchObject({ ok: false, message: expect.stringContaining("has been deleted") });
       expect((await startPreview((await makeUser("someone@example.com")).id, bookId)).ok).toBe(false);
       await db.book.update({ where: { id: bookId }, data: { characterSheetId: null } });
       await buy(bookId);

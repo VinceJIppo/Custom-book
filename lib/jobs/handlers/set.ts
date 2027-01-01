@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { Book, GenerationJob, Prisma } from "@prisma/client";
 import sharp from "sharp";
 import { withSpecies } from "../../books/appearance";
@@ -6,7 +7,7 @@ import { storyContextFor } from "../../books/context";
 import { queuePictures } from "../../books/pictures";
 import { MAX_DRAWN_PEOPLE, dressedBible, madeUpIn, outfitId, referencesOf, wantedReferences, type References, type WantedReferences } from "../../books/references";
 import { plateOf, setOf } from "../../books/set";
-import { pagesFromPreview } from "../../books/preview";
+import { coverFromPreview, pagesFromPreview } from "../../books/preview";
 import { freshScene, skyOn, wearsIn } from "../../books/state";
 import { getConfig } from "../../config";
 import { checkCeilingUsd, withCostCeiling } from "../../cost/ceiling";
@@ -16,11 +17,11 @@ import { deleteWithScreenCopy } from "../../images/screen";
 import { toReference } from "../../images/process";
 import { errorMessage, log } from "../../log";
 import { getImageProvider, getVisionProvider } from "../../providers/registry";
-import { PermanentProviderError, costOf, sumUsage, type ImageData, type Usage } from "../../providers/types";
+import { PermanentProviderError, ProviderAuthError, costOf, sumUsage, type ImageData, type Usage } from "../../providers/types";
 import type { CharacterSheetRequest } from "../../providers/image/types";
 import type { PageCheckInput } from "../../providers/vision/types";
 import { OPENING_PAGES } from "../../schemas/opening";
-import { CharacterBibleSchema, type CharacterBible, type Scene, type SetPlace, type SetSheet } from "../../schemas/story";
+import { CharacterBibleSchema, type CharacterBible, SceneSchema, type Scene, type SetPlace, type SetSheet } from "../../schemas/story";
 import type { ArtStyle } from "../../schemas/theme";
 import { getStorage, keys } from "../../storage";
 import type { JobOutcome } from "../types";
@@ -28,7 +29,10 @@ import { loadImage } from "./characters";
 import { maybeFinalizeBook } from "./finalize";
 import { bookGuide, castInScene, extFor, renderArt } from "./illustrate";
 
-/** Drawn at the same time: none needs another, and every page waits for the last of them. One by one when the worker is set to do one thing at a time (the advice for an image account with a low limit). */
+/**
+ * Drawn at the same time: none needs another, and every page waits for the last of them. One by one when the
+ * worker is set to do one thing at a time (the advice for an image account with a low limit).
+ */
 const AT_ONCE = 4;
 
 type Ctx = ReturnType<typeof storyContextFor>;
@@ -41,7 +45,7 @@ interface Drawing {
 interface Todo {
   /** What it is, as kept with the book when it is given up on. */
   id: string;
-  /** Its file's name. */
+  /** What its file's name starts with. */
   file: string;
   draw: () => Promise<Drawing>;
   /** The approved drawing it is made from, which may be deleted meanwhile. */
@@ -79,6 +83,13 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
   if (mine - job.costUsd > 0.0001) usages.push({ provider: getImageProvider().name, costUsd: mine - job.costUsd });
   const spent = (): Usage => ({ ...sumUsage(getImageProvider().name, usages), imageCalls: usages.reduce((n, u) => n + (u.imageCalls ?? 0), 0), drawsCounted: true }) as Usage;
   const save = saver(book.id);
+  const folder = `${keys.bookPrefix(book.userId, book.childId, book.id)}set/`;
+  // An earlier try may have stopped because nothing could be stored: that is found out before more is bought.
+  if (job.attempts > 1 && todo.length) {
+    const probe = `${folder}check-${job.id}.txt`;
+    await getStorage().put(probe, Buffer.from("ok"), "text/plain");
+    await getStorage().delete(probe).catch(() => undefined);
+  }
   let stopped: unknown;
   let drawn = 0;
   const left = [...todo];
@@ -95,7 +106,8 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
           if ((await save((refs) => void refs.skipped.push({ id }))) === "gone") left.length = 0;
           continue;
         }
-        const key = `${keys.bookPrefix(book.userId, book.childId, book.id)}set/${file}-${job.id}.${extFor(r.image.mimeType)}`;
+        // Named by what it is, so a later try never stores one over another's.
+        const key = `${folder}${file}-${createHash("sha256").update(id).digest("hex").slice(0, 12)}-${job.id}.${extFor(r.image.mimeType)}`;
         await getStorage().put(key, r.image.data, r.image.mimeType);
         const kept = await save((refs) => add(refs, key, r.usage.costUsd), from);
         if (kept === "kept") drawn++;
@@ -108,13 +120,14 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
       } catch (err) {
         const cost = costOf(err);
         if (cost) usages.push(cost);
-        if ((err as { permanent?: boolean }).permanent) {
+        const refused = err instanceof ProviderAuthError;
+        if ((err as { permanent?: boolean }).permanent && !refused) {
           log.warn("A reference drawing can't be made: its pages go by the words", { book: book.id, what: id.split(":")[0], err: errorMessage(err) });
           await save((refs) => void refs.skipped.push({ id })).catch(() => undefined);
         } else {
           stopped ??= err;
-          // Drawn and paid for, but it couldn't be kept: nothing more is bought until saving works again.
-          if (paid) left.length = 0;
+          // Drawn and paid for, but it couldn't be kept, or the image service refuses the site itself: nothing more now.
+          if (paid || refused) left.length = 0;
         }
       }
     }
@@ -194,41 +207,44 @@ async function stillToDraw(book: Book, set: SetSheet, have: References): Promise
     room: (p) => MAX_DRAWN_PEOPLE - (people.has("hero") ? 1 : 0) - castInScene(ctx, p.scene, hero, { words: p.text, page: p.page }).filter((f) => people.has(f.m.id)).length,
   });
   // Pages painted before the book was bought show some of it already: its drawing matches the first of them.
-  const seen = await paintedPages(book.id, pages);
+  const seen = await paintedPages(book, guide, pages);
   const shown = (shows: (scene: Scene) => boolean) => seen.find((p) => shows(p.scene))?.load() ?? Promise.resolve(null);
   const done = new Set([...have.places.map((p) => `place:${p.id}`), ...have.outfits.map(outfitId), ...have.people.map((p) => `person:${p.name}`), ...have.skipped.map((s) => s.id)]);
   return [
-    ...wanted.places.map((place, i) => ({
+    ...wanted.places.map((place) => ({
       id: `place:${place.id}`,
-      file: `plate-${i + 1}`,
+      file: "plate",
       draw: async () => drawPlace(book, ctx, set, place, pages.find((p) => p.scene.place === place.id)?.page ?? 1, await shown((s) => s.place === place.id)),
       add: (refs: References, key: string, usd: number) => void refs.places.push({ id: place.id, key, usd }),
     })),
-    ...wanted.outfits.map((o, i) => ({
+    ...wanted.outfits.map((o) => ({
       id: outfitId(o),
-      file: `outfit-${i + 1}`,
+      file: "outfit",
       draw: async () => drawOutfit(book, ctx, people.get(o.who)!, o, await shown((s) => wearsIn(set, s.plan, o.subject) === o.value)),
       from: o.from,
       add: (refs: References, key: string, usd: number) => void refs.outfits.push({ ...o, key, usd }),
     })),
-    ...wanted.people.map((c, i) => ({
+    ...wanted.people.map((c) => ({
       id: `person:${c.name}`,
-      file: `person-${i + 1}`,
+      file: "person",
       draw: async () => drawMadeUp(book, c, await shown((s) => madeUpIn([c.name], s, guide.map((g) => g.name)).length > 0)),
       add: (refs: References, key: string, usd: number) => void refs.people.push({ name: c.name, key, usd }),
     })),
   ].filter((t) => !done.has(t.id));
 }
 
-/** The pages painted before the book was bought (lib/books/preview.ts), in order, each with its picture to look at. */
-async function paintedPages(bookId: string, scenes: Array<{ page: number; scene: Scene }>): Promise<Array<{ scene: Scene; load: () => Promise<ImageData | null> }>> {
-  const pages = await db.page.findMany({ where: { bookId, kind: "story", imageStatus: "ready", imageKey: { not: null } }, orderBy: { index: "asc" }, take: OPENING_PAGES, select: { storyNumber: true, imageKey: true, workingImageKey: true } });
-  const seen = pages.length ? await pagesFromPreview(bookId, pages) : new Set<number>();
-  return pages.flatMap((p) => {
+/** The pages painted before the book was bought (lib/books/preview.ts), in order, and then its cover, each with its picture to look at. */
+async function paintedPages(book: Book, guide: ReturnType<typeof bookGuide>, scenes: Array<{ page: number; scene: Scene }>): Promise<Array<{ scene: Scene; load: () => Promise<ImageData | null> }>> {
+  const pages = await db.page.findMany({ where: { bookId: book.id, kind: "story", imageStatus: "ready", imageKey: { not: null } }, orderBy: { index: "asc" }, take: OPENING_PAGES, select: { storyNumber: true, imageKey: true, workingImageKey: true } });
+  const seen = pages.length ? await pagesFromPreview(book.id, pages) : new Set<number>();
+  // Worth having, not worth stopping for.
+  const from = (key: string) => () => loadImage(key).then(toReference).catch(() => null);
+  const painted = pages.flatMap((p) => {
     const scene = p.storyNumber != null && seen.has(p.storyNumber) ? scenes.find((s) => s.page === p.storyNumber)?.scene : undefined;
-    // Worth having, not worth stopping for.
-    return scene ? [{ scene, load: () => loadImage(p.workingImageKey ?? p.imageKey!).then(toReference).catch(() => null) }] : [];
+    return scene ? [{ scene, load: from(p.workingImageKey ?? p.imageKey!) }] : [];
   });
+  const cover = (await coverFromPreview(book)) ? SceneSchema.safeParse((book.outline as { coverScene?: unknown } | null)?.coverScene) : null;
+  return cover?.success ? [...painted, { scene: withSpecies(cover.data, guide), load: from(book.coverImageKey!) }] : painted;
 }
 
 /** Everyone in the book with an approved drawing, by who they are ("hero" or the cast member's id). */
