@@ -139,7 +139,7 @@ export function PhoneReader({ book, startAt = 0 }: { book: BookView; startAt?: 0
           </button>
         )}
       </div>
-      <p className="mt-2 text-center text-xs text-ink-muted">Swipe to turn the page.{book.voice && " The reading voice is AI."}</p>
+      <p className="mt-2 text-center text-xs text-ink-muted">Swipe to turn the page.</p>
     </div>
   );
 }

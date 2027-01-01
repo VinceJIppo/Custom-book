@@ -66,7 +66,7 @@ import { sendFeedback } from "@/lib/feedback/service";
 import { getStorage } from "@/lib/storage";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { watchStamp } from "@/lib/watch/stamps";
-import { makeUser, resetDb } from "./helpers";
+import { fakeSpeech, makeUser, resetDb } from "./helpers";
 
 // Most of these make whole books, which takes a while on a busy machine.
 vi.setConfig({ testTimeout: 60_000 });
@@ -462,7 +462,7 @@ describe("publishing a sample", () => {
   it("publishing has it read aloud by itself, and what goes wrong there never holds it back", async () => {
     await made();
     const speak = vi.fn<SpeechProvider["speak"]>(async ({ text }) => ({ value: { data: Buffer.from("sound"), mimeType: "audio/mpeg", seconds: text.split(" ").length / 2 }, usage: { provider: "fake", costUsd: 0.01 } }));
-    resetProviders({ speech: { name: "fake", model: "m1", speak } });
+    resetProviders({ speech: fakeSpeech(speak) });
     try {
       expect(await publishSample(SOLO)).toEqual({ ok: true });
       expect((await sampleBook(SOLO))!.voice).toBeUndefined();

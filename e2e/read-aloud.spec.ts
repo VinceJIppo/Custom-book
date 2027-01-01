@@ -94,7 +94,6 @@ test("Read plays the recording of what is on the screen, and the device's own vo
   const next = page.getByRole("button", { name: "Next page" });
   const at = page.getByTestId("page-indicator");
   await expect(at).toHaveText(/^1 \/ \d+$/);
-  await expect(page.getByText("The reading voice is AI.")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
   if (process.env.SHOTS)
     for (const theme of ["daytime", "bedtime"]) {
@@ -149,7 +148,6 @@ test("Read plays the recording of what is on the screen, and the device's own vo
   await page.unroute("**/samples/*/voice/*");
   await page.reload();
   await expect(at).toHaveText(/^1 \//);
-  await expect(page.getByText("The reading voice is AI.")).toHaveCount(0);
   await read.click();
   await expect(stop).toBeVisible();
   await expect(read).toBeVisible({ timeout: 10_000 });

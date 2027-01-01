@@ -3,12 +3,12 @@ import { z } from "zod";
 import { isAdminEmail } from "@/lib/admin";
 import { getOptionalUser } from "@/lib/auth";
 import { STORY_ID } from "@/lib/samples";
-import { makeVoice, READING_VOICE_IDS, type VoiceResult } from "@/lib/samples/voices";
+import { makeVoice, type VoiceResult } from "@/lib/samples/voices";
 import { answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
 
 export const dynamic = "force-dynamic";
 
-const Ask = z.object({ story: z.string().regex(STORY_ID), voice: z.enum(READING_VOICE_IDS) });
+const Ask = z.object({ story: z.string().regex(STORY_ID), voice: z.string().min(1).max(40) });
 const answer = (r: VoiceResult, status = 200) => Response.json(r, { status, headers: { "Cache-Control": "no-store" } });
 
 /**

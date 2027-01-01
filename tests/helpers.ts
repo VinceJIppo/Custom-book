@@ -8,6 +8,8 @@ import { resetSignupBackfill } from "@/lib/accounts/signupLog";
 import { resetPayerCache } from "@/lib/payments/payer";
 import { forgetSamples } from "@/lib/samples";
 import type { EmailMessage, EmailProvider } from "@/lib/providers/email/types";
+import { MockSpeechProvider } from "@/lib/providers/speech/mock";
+import type { SpeechProvider } from "@/lib/providers/speech/types";
 
 export const sampleChild: ChildSnapshot = {
   id: "child_test",
@@ -118,3 +120,6 @@ export class RecordingEmail implements EmailProvider {
 
 /** An email address as the server writes it into a page (components/EmailText.tsx): the "@" in an element of its own. */
 export const emailInHtml = (email: string) => email.replace("@", "<span>@</span>");
+
+/** Stands in for Google's voices: what `speak` says, and the Mock's way of copying one unless `over` has another. */
+export const fakeSpeech = (speak: SpeechProvider["speak"], over: Partial<SpeechProvider> = {}): SpeechProvider => Object.assign(new MockSpeechProvider(), { name: "fake", model: "m1", speak, ...over });

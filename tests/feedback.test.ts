@@ -140,7 +140,7 @@ describe("the Send feedback button", () => {
       return page(RootLayout({ children: createElement("p", null, "The page") }));
     };
     const html = await layout(tester);
-    expect(html).toMatch(/<a [^>]*href="\/feedback\?from=%2Forders"[^>]*class="ss-feedback ss-btn ss-btn--secondary ss-btn--sm"[^>]*>Send feedback<\/a>/);
+    expect(html).toMatch(/<a [^>]*href="\/feedback\?from=%2Forders"[^>]*class="ss-feedback ss-pinned ss-btn ss-btn--secondary ss-btn--sm"[^>]*>Send feedback<\/a>/);
     // The form isn't drawn until the button is tapped, and the one form there is never the page's main button.
     expect(html).not.toContain("feedback-form");
     for (const who of [parent, admin, null]) expect(await layout(who)).not.toContain("ss-feedback");

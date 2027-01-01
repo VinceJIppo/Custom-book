@@ -17,13 +17,17 @@ export const tooMuchAtOnce = (bytes: number) =>
 // A multiple of 3, so the pieces join up, and few enough bytes for one call on every phone.
 const PIECE = 24 * 1024;
 
+/** Bytes as text, in pieces that join up. */
+export function bytesAsText(bytes: Uint8Array): string {
+  const text: string[] = [];
+  for (let i = 0; i < bytes.length; i += PIECE) text.push(btoa(String.fromCharCode(...bytes.subarray(i, i + PIECE))));
+  return text.join("");
+}
+
 /** The same photo as text, under the same name. One that can't be read here goes as it is. */
 export async function photoAsText(photo: File): Promise<File> {
   try {
-    const bytes = new Uint8Array(await photo.arrayBuffer());
-    const text: string[] = [PHOTO_TEXT_MARK];
-    for (let i = 0; i < bytes.length; i += PIECE) text.push(btoa(String.fromCharCode(...bytes.subarray(i, i + PIECE))));
-    return new File(text, photo.name, { type: "text/plain" });
+    return new File([PHOTO_TEXT_MARK, bytesAsText(new Uint8Array(await photo.arrayBuffer()))], photo.name, { type: "text/plain" });
   } catch {
     return photo;
   }

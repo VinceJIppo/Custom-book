@@ -25,6 +25,7 @@ import { db } from "../db";
 import { waitsForApproval } from "../books/paid";
 import { getStorage } from "../storage";
 import { getEmailProvider } from "../providers/registry";
+import { deleteOwnVoices } from "../samples/ownVoice";
 import { errorMessage, log } from "../log";
 import { enqueue } from "../jobs/queue";
 import { closeCheckouts } from "../orders/closeCheckouts";
@@ -152,6 +153,9 @@ export async function deleteAccount(userId: string): Promise<DeleteAccountResult
     const { cancelProviderBatches } = await import("../jobs/handlers/batch");
     await cancelProviderBatches({ userId });
     await db.generationJob.updateMany({ where: { userId, status: { in: ["queued", "running"] } }, data: { status: "cancelled" } });
+    // An admin's copied voice, also at Google (nobody else has one). When Google can't now, its name is kept
+    // and the sweeps below try again.
+    await deleteOwnVoices(userId).catch((err) => log.error("An admin's copied voice wasn't deleted with the account; the sweep tries again", { userId, err: errorMessage(err) }));
     // Files before rows: if storage fails, the parent can simply try again.
     files = await getStorage().deletePrefix(userPrefix(userId));
 
@@ -262,5 +266,7 @@ export async function sweepDeletedAccount(userId: string, jobId: string) {
     db.askedQuestion.deleteMany({ where: { userId } }),
     db.generationJob.deleteMany({ where: { userId, id: { not: jobId }, type: { not: "account.sweep" } } }),
   ]);
+  // Last: when Google refuses, this job is tried again, and everything else is gone already.
+  await deleteOwnVoices(userId);
   return { files };
 }

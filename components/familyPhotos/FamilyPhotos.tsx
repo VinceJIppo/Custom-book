@@ -1305,7 +1305,7 @@ export function FamilyPhotos({ pets, maxPhotos, offer }: { pets: boolean; maxPho
         </section>
 
         <section className="space-y-4" aria-labelledby="faces-found">
-          <div className="sticky top-0 z-10 -mx-1 bg-paper px-1 py-2">
+          <div className="ss-top-bar sticky z-10 -mx-1 bg-paper px-1 py-2">
             <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
               <p className="body-s font-semibold" data-testid="helper">
                 {helperText()}

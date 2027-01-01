@@ -61,7 +61,7 @@ export function FaceMenu(p: FaceMenuProps) {
       aria-modal="false"
       aria-labelledby="face-menu-title"
       data-testid="face-menu"
-      className="fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-[var(--radius-md)] border-t border-line bg-paper-raised p-4 shadow-[var(--shadow-lift)] sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96 sm:rounded-[var(--radius-md)] sm:border"
+      className="ss-pinned fixed inset-x-0 bottom-0 z-30 max-h-[70vh] overflow-y-auto rounded-t-[var(--radius-md)] border-t border-line bg-paper-raised p-4 shadow-[var(--shadow-lift)] sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96 sm:rounded-[var(--radius-md)] sm:border"
     >
       <h2 id="face-menu-title" className="title">
         Fix this photo

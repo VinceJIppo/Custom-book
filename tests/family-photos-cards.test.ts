@@ -243,7 +243,7 @@ describe("the face menu", () => {
   it("is a non-modal dialog with its rows in order and no primary", () => {
     const html = menuHtml();
     // (React puts image preload hints first when it renders on its own.)
-    expect(html.replace(/^(<link [^>]*>)*/, "")).toMatch(/^<div role="dialog" aria-modal="false" aria-labelledby="face-menu-title" data-testid="face-menu" class="fixed inset-x-0 bottom-0 z-30 /);
+    expect(html.replace(/^(<link [^>]*>)*/, "")).toMatch(/^<div role="dialog" aria-modal="false" aria-labelledby="face-menu-title" data-testid="face-menu" class="ss-pinned fixed inset-x-0 bottom-0 z-30 /);
     expect(html).toContain('<h2 id="face-menu-title" class="title">Fix this photo</h2>');
     expect(html).toContain('alt="Photo 2 of Leo"');
     const rows = [...html.matchAll(/<button[^>]*data-menu-row="true" data-testid="([a-z-]+)">([\s\S]*?)<\/button>/g)].map((m) => [m[1], text(m[2])]);

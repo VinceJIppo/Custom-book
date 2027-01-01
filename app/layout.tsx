@@ -23,6 +23,7 @@ import { TIME_ZONE_SCRIPT } from "@/lib/time/format";
 import { saveTimeZone, timeZoneToSave } from "@/lib/time";
 import { afterAnswer } from "@/lib/afterAnswer";
 import { CodeReady } from "@/components/brand/CodeReady";
+import { KeepPinned } from "@/components/brand/KeepPinned";
 import { FeedbackButton } from "@/components/feedback/FeedbackButton";
 import { STEP_BACK_SCRIPT } from "@/components/feedback/stepBack";
 import { RememberInstalledApp } from "@/components/homeScreen/RememberInstalledApp";
@@ -141,12 +142,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* Only for people testing the site (lib/feedback). */}
         {user?.testerAt && <FeedbackButton />}
         <CodeReady />
+        <KeepPinned />
         {/* Puts data-app="installed" back if React redraws <html>, so the tips stay hidden inside the app (components/brand/installedApp.ts). */}
         <KeepInstalledMark />
         {/* Inside the installed app, tells our server once that this account opened it, so the tips stop in the browser too (lib/homeScreen/tips.ts). */}
         {user && !user.homeScreenAppAt && <RememberInstalledApp />}
         {/* Shown only when the page's code never started (components/brand/codeGuard.ts), so its buttons would stay greyed out. */}
-        <div className="ss-code-note ss-note ss-note--warn fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md items-center justify-between gap-3 shadow-lift" role="alert" data-testid="code-note">
+        <div className="ss-code-note ss-pinned ss-note ss-note--warn fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md items-center justify-between gap-3 shadow-lift" role="alert" data-testid="code-note">
           <span>This page didn&apos;t finish loading.</span>
           <button type="button" id="ss-code-reload" className="ss-link min-h-11 shrink-0">
             Reload

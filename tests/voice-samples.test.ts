@@ -25,9 +25,9 @@ import { MockSpeechProvider } from "@/lib/providers/speech/mock";
 import { mp3Seconds, SpeechBusyError, wavSeconds, type SpeechProvider } from "@/lib/providers/speech/types";
 import { PermanentProviderError } from "@/lib/providers/types";
 import { voiceEstimateUsd } from "@/lib/samples/reading";
-import { makeVoice, passageOf, READING_VOICES, scriptOf, voiceSamples } from "@/lib/samples/voices";
+import { makeVoice, MORE_VOICES, passageOf, READING_VOICES, scriptOf, voiceSamples } from "@/lib/samples/voices";
 import { getStorage } from "@/lib/storage";
-import { resetDb } from "./helpers";
+import { fakeSpeech, resetDb } from "./helpers";
 
 const ADMIN = "owner@storystar.test";
 const words = (n: number, w: string) => Array.from({ length: n }, () => w).join(" ");
@@ -43,7 +43,7 @@ const ask = (body: unknown, headers: Record<string, string> = {}) => POST(new Re
 
 /** Stands in for Google, at 2 cents a voice. */
 const speaker = (speak = vi.fn<SpeechProvider["speak"]>(async () => ({ value: { data: await wav(), mimeType: "audio/wav", seconds: 1 }, usage: { provider: "fake", costUsd: 0.02 } }))) => {
-  resetProviders({ speech: { name: "fake", model: "m1", speak } });
+  resetProviders({ speech: fakeSpeech(speak) });
   return speak;
 };
 
@@ -167,11 +167,16 @@ describe("what the voices read", () => {
   });
 });
 
+it("lists all 30 of Google's ready-made voices once", () => {
+  const all = [...READING_VOICES, ...MORE_VOICES];
+  expect([all.length, new Set(all.map((v) => v.id)).size]).toEqual([30, 30]);
+});
+
 describe("making the voices", () => {
   it("makes each voice once, keeps it, and counts what it cost as the admin's own use", async () => {
     await publish("lumas-glow", "Luma");
     const speak = speaker();
-    expect((await voiceSamples("lumas-glow"))!.voices.map((v) => v.url)).toEqual([null, null, null, null]);
+    expect((await voiceSamples("lumas-glow", admin.id))!.voices.map((v) => v.url)).toEqual([null, null, null, null]);
     // Pressed twice at once, then again later: paid once.
     const [a, b] = await Promise.all([makeVoice("lumas-glow", "sulafat", admin.id), makeVoice("lumas-glow", "sulafat", admin.id)]);
     const again = await makeVoice("lumas-glow", "sulafat", admin.id);
@@ -179,7 +184,7 @@ describe("making the voices", () => {
     expect(speak).toHaveBeenCalledTimes(1);
     expect(speak.mock.calls[0][0]).toMatchObject({ voice: "Sulafat", text: scriptOf(passageOf({ title: "Luma", pages })) });
     expect(await db.spendLog.findMany({ select: { userId: true, admin: true, costUsd: true, kind: true } })).toEqual([{ userId: admin.id, admin: true, costUsd: 0.02, kind: "voice.sample" }]);
-    const { voices } = (await voiceSamples("lumas-glow"))!;
+    const { voices } = (await voiceSamples("lumas-glow", admin.id))!;
     expect(voices.map((v) => !!v.url)).toEqual([true, false, false, false]);
   });
 
@@ -188,7 +193,7 @@ describe("making the voices", () => {
     const speak = speaker();
     await makeVoice("lumas-glow", "sulafat", admin.id);
     await db.sampleBook.update({ where: { storyId: "lumas-glow" }, data: { view: { title: "Luma", pages: [page(1, { storyNumber: 1, text: "New words." })] } as unknown as object } });
-    expect((await voiceSamples("lumas-glow"))!.voices[0].url).toBeNull();
+    expect((await voiceSamples("lumas-glow", admin.id))!.voices[0].url).toBeNull();
     await makeVoice("lumas-glow", "sulafat", admin.id);
     expect(speak).toHaveBeenCalledTimes(2);
   });
@@ -217,7 +222,7 @@ describe("making the voices", () => {
     await publish("lumas-glow", "Luma");
     const speak = speaker();
     const down = vi.spyOn(getStorage(), "exists").mockRejectedValue(new Error("storage is down"));
-    expect((await voiceSamples("lumas-glow"))!.voices.map((v) => v.url)).toEqual([null, null, null, null]);
+    expect((await voiceSamples("lumas-glow", admin.id))!.voices.map((v) => v.url)).toEqual([null, null, null, null]);
     expect((await makeVoice("lumas-glow", "sulafat", admin.id)).ok).toBe(false);
     expect(speak).not.toHaveBeenCalled();
     down.mockRestore();
@@ -233,7 +238,8 @@ describe("making the voices", () => {
     expect((await ask(good)).status).toBe(404);
     session.user = admin;
     expect((await ask(good, { "sec-fetch-site": "cross-site" })).status).toBe(403);
-    expect((await ask({ ...good, voice: "Puck" })).status).toBe(400);
+    expect((await ask({ ...good, voice: "" })).status).toBe(400);
+    for (const voice of ["Puck", "yours", "constructor"]) expect(await (await ask({ ...good, voice })).json()).toEqual({ ok: false, message: "This voice isn't here any more. Reload the page." });
     expect((await ask({ ...good, story: "../users" })).status).toBe(400);
     expect(await (await ask({ ...good, story: "snow-house" })).json()).toMatchObject({ ok: false });
     expect(speak).not.toHaveBeenCalled();
@@ -262,13 +268,27 @@ describe("/admin/voices", () => {
     for (const v of READING_VOICES) expect(page).toContain(`Google&#x27;s ${v.voice}`);
     expect(page).toContain(words(40, "one"));
     expect(page.match(/Chosen for the sample books/g)).toHaveLength(1);
-    expect(page).toMatch(/About \$0\.\d\d for these 4\./);
+    expect(page).toMatch(/About \$0\.\d\d for each voice\. Playing them is free\./);
+    expect(page).toContain("Make all 4");
+    for (const v of READING_VOICES) expect(page).toContain(`aria-label="Make: ${v.about}, ${v.voice}"`);
+    // The rest are a fold away, closed until one of them was made.
+    const fold = (html: string) => /<details[^>]*data-testid="more-voices"[^>]*>/.exec(html)![0];
+    expect(fold(page)).not.toContain("open");
+    for (const v of MORE_VOICES) expect(page).toContain(`Google&#x27;s ${v.voice}`);
     expect(page.match(/ss-btn--primary/g)).toHaveLength(1);
     expect(page).not.toMatch(/[\u2013\u2014]/);
-    for (const v of READING_VOICES) await makeVoice("lumas-glow", v.id, admin.id);
+    for (const v of READING_VOICES.slice(1)) await makeVoice("lumas-glow", v.id, admin.id);
+    // One left has its own button, and no second one for all.
+    const one = await html("lumas-glow");
+    expect(one).not.toContain("Make all");
+    expect(one).toContain('data-testid="make-sulafat"');
+    await makeVoice("lumas-glow", "sulafat", admin.id);
     const done = await html("lumas-glow");
-    expect(done).not.toContain("Make voices");
+    expect(done).not.toContain("Make all");
     expect(done.match(/data-testid="play-/g)).toHaveLength(4);
+    expect(fold(done)).not.toContain("open");
+    expect((await makeVoice("lumas-glow", "puck", admin.id)).ok).toBe(true);
+    expect(fold(await html("lumas-glow"))).toContain("open");
     // A story that isn't there opens the first one instead.
     expect(await html("nope")).toContain("What they read");
     // With tones instead of Google's voices, the page says so and names no price.

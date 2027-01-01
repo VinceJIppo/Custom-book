@@ -204,7 +204,6 @@ function PageTurner({ book, startAt }: { book: BookView; startAt: 0 | 1 }) {
             Fullscreen
           </button>
         </div>
-        {book.voice && <p className="mt-2 text-center text-xs text-ink-muted">The reading voice is AI.</p>}
       </div>
 
       {/* Hidden source pages that page-flip clones. */}
