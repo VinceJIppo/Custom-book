@@ -19,6 +19,19 @@ const sentences = (text: string) => (text.match(/[.!?…]+["'”’)]*(?=\s|$)/g
 /** 0 when every quotation that opens also closes. */
 const quotes = (text: string) => ((text.match(/"/g) ?? []).length % 2) + Math.abs((text.match(/“/g) ?? []).length - (text.match(/”/g) ?? []).length);
 
+/** Every run of six words that the text says more than once, whatever the marks between them. */
+const saidTwice = (text: string) => {
+  const words = text.toLowerCase().match(/[\p{L}\p{N}'’]+/gu) ?? [];
+  const seen = new Set<string>();
+  const twice = new Set<string>();
+  for (let i = 0; i + 6 <= words.length; i++) {
+    const run = words.slice(i, i + 6).join(" ");
+    if (seen.has(run)) twice.add(run);
+    seen.add(run);
+  }
+  return twice;
+};
+
 /** One mend put in, or null when it can't be: the sentence isn't there once, or too much would be added or too little left. */
 function mendOne(pages: Words[], m: SentenceMend): Words[] | null {
   const page = pages.find((p) => p.pageNumber === m.page);
@@ -33,6 +46,10 @@ function mendOne(pages: Words[], m: SentenceMend): Words[] | null {
     .trim();
   // A quotation stays whole: a mend that takes its first mark away leaves someone talking who isn't.
   if (quotes(text) !== 0 && quotes(page.text) === 0) return null;
+  // A sentence mended into two and then mended back would leave its first half said twice (run 22). A refrain
+  // that was there before is left alone.
+  const before = saidTwice(page.text);
+  if ([...saidTwice(text)].some((run) => !before.has(run))) return null;
   if (!better && sentences(text) < 2) return null;
   if (!/[.!?…]["'”’)]*$/.test(text)) return null;
   return pages.map((p) => (p === page ? { ...p, text } : p));
