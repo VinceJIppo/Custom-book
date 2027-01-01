@@ -1,0 +1,29 @@
+{
+ "number": 22,
+ "jobs": [
+  {
+   "id": "breezy-old-way",
+   "script": "story-e2e",
+   "max": 0.95,
+   "args": [
+    "--story",
+    "breezy-autumn-street",
+    "--theme",
+    "workshop/story-reliability/compare/breezy-autumn-street-before.json",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "breezy-new-way",
+   "script": "story-e2e",
+   "max": 0.95,
+   "args": [
+    "--story",
+    "breezy-autumn-street",
+    "--until",
+    "words"
+   ]
+  }
+ ]
+}
