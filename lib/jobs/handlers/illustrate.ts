@@ -35,7 +35,7 @@ import { VISION_CHECK_USD } from "../../cost/prices";
 import { maybeFinalizeBook } from "./finalize";
 import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
-import { parentAsked, TAKES_OUT } from "../../books/pictureNotes";
+import { parentAsked } from "../../books/pictureNotes";
 import type { JobOutcome } from "../types";
 import { VIGNETTE_STYLES, babyGrows, babyRides, type ArtStyle } from "../../schemas/theme";
 import type { CastLineup, CastRef, EditCastRef, EditRequest, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
@@ -395,18 +395,6 @@ export async function mendCrowd<C extends { people?: PersonProblem[] }>(o: {
     }
   }
   return { working, result, passes: pass };
-}
-
-/** Who a fix pass leaves as they are: everyone the newest note names, and whoever the last earlier note naming them took out. */
-export function takenOut(before: string[], note: string | undefined, named: (asked: string) => string[]): Set<string> {
-  const out = new Set<string>();
-  for (const asked of before)
-    for (const name of named(asked)) {
-      if (TAKES_OUT.test(asked)) out.add(name);
-      else out.delete(name);
-    }
-  for (const name of note ? named(note) : []) out.add(name);
-  return out;
 }
 
 export function peopleFixText(problems: PersonProblem[], cast: CastRef[], roster: Array<{ name: string; group: string }>, rides = false): string {
@@ -823,8 +811,8 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
             a.story.score >= Math.min(b.story.score, STORY_MATCH_THRESHOLD) &&
             (a.plan?.length ?? 0) <= (b.plan?.length ?? 0),
           // What the parent's note asked about someone wins over the head count (it may take them out).
-          // Someone an earlier change took out stays out too, until a later one names them again.
-          leave: takenOut(args.askedBefore ?? [], args.note, (asked) => castInScene(ctx, args.scene, childName, { asked }).filter((f) => f.rank >= 3).map((f) => f.m.nickname || f.m.name)),
+          // Someone an earlier change took out is not reported missing: the check is told of every change.
+          leave: new Set(args.note ? castInScene(ctx, args.scene, childName, { asked: args.note }).filter((f) => f.rank >= 3).map((f) => f.m.nickname || f.m.name) : []),
           onError: (err) => {
             const paid = costOf(err);
             if (paid) usages.push(paid);
