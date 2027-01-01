@@ -1,0 +1,84 @@
+{
+ "number": 14,
+ "jobs": [
+  {
+   "id": "best-seat-in-the-house-3",
+   "script": "story-e2e",
+   "max": 0.35,
+   "args": [
+    "--story",
+    "best-seat-in-the-house",
+    "--words",
+    "workshop/story-reliability/kept/best-seat-in-the-house-2.json",
+    "--read-again",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "breezy-autumn-street-4",
+   "script": "story-e2e",
+   "max": 0.35,
+   "args": [
+    "--story",
+    "breezy-autumn-street",
+    "--words",
+    "workshop/story-reliability/kept/breezy-autumn-street-3.json",
+    "--read-again",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "where-is-big-cup-4",
+   "script": "story-e2e",
+   "max": 0.35,
+   "args": [
+    "--story",
+    "where-is-big-cup",
+    "--words",
+    "workshop/story-reliability/kept/where-is-big-cup-3.json",
+    "--read-again",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "cottage-hens-2",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "cottage-hens",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "misty-woods-plans",
+   "script": "story-e2e",
+   "max": 0.8,
+   "args": [
+    "--story",
+    "misty-woods",
+    "--words",
+    "workshop/story-reliability/kept/misty-woods-1.json",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "pinecone-pond-plans",
+   "script": "story-e2e",
+   "max": 0.8,
+   "args": [
+    "--story",
+    "pinecone-pond",
+    "--words",
+    "workshop/story-reliability/kept/pinecone-pond-2.json",
+    "--until",
+    "plans"
+   ]
+  }
+ ]
+}
