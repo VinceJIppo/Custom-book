@@ -1,0 +1,41 @@
+{
+  "story": "hearthlight",
+  "kind": "live",
+  "hash": "400a937fed505b2036046d277555464021d79424f12fff1f940ea3efba015223",
+  "result": "parked",
+  "commit": "b9a15a0b8a9a",
+  "date": "2027-01-01",
+  "reason": "The words failed three times (8.33): sentences on pages 16 and 24 stopped the readers.",
+  "parts": {
+    "freeChecks": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "planRead": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "words": {
+      "status": "not run",
+      "note": "Not run.",
+      "families": []
+    },
+    "picturePlan": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "hardPages": {
+      "status": "not run",
+      "note": "Not run.",
+      "pages": []
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not run."
+    }
+  }
+}

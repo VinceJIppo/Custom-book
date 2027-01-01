@@ -1,0 +1,41 @@
+{
+  "story": "misty-woods",
+  "kind": "live",
+  "hash": "8c0e049d049822c0eeb0e32fab0c398e9db2e3e95652822e7cb07bfe8c4125eb",
+  "result": "parked",
+  "commit": "b9a15a0b8a9a",
+  "date": "2027-01-01",
+  "reason": "Words passed (8.83) and both hard pages passed. Set aside because the picture plan still has two faults after three tries: on page 12 Hugo must point both ways with one hand, and on page 15 two moments are joined.",
+  "parts": {
+    "freeChecks": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "planRead": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "words": {
+      "status": "not run",
+      "note": "Not run.",
+      "families": []
+    },
+    "picturePlan": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "hardPages": {
+      "status": "not run",
+      "note": "Not run.",
+      "pages": []
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not run."
+    }
+  }
+}

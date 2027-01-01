@@ -24,6 +24,10 @@ export interface IllustrationRequest {
   label: string;
   /** Optional parent note, e.g. "make him smile". */
   note?: string;
+  /** The story's own yes or no questions for this page (starter.hardPages): the finished picture must pass each one. */
+  ask?: string[];
+  /** How to draw this page so that it passes them (starter.hardPages show). */
+  show?: string;
   /** The whole story, so each picture fits its place in it. */
   story?: StoryContextForArt;
   /** Other real people in this picture, each drawn from their own character sheet (sent after the hero's) or description. */
@@ -36,6 +40,8 @@ export interface IllustrationRequest {
   heroNewborn?: boolean;
   /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows): drawn growing as each scene says. */
   heroGrows?: boolean;
+  /** The hero is a baby in this story and older on their character sheet (playsBaby): only their colors come from it. */
+  heroOlderNow?: boolean;
   /** A newborn hero in a story with a drive in it (babyRides): may be buckled in a car seat too. */
   heroRides?: boolean;
   /** The hero is the family's pet (a story made for pets): its kind of animal, always drawn as that real animal. */
@@ -213,6 +219,8 @@ export interface EditRequest {
   heroNewborn?: boolean;
   /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows): drawn growing as each scene says. */
   heroGrows?: boolean;
+  /** The hero is a baby in this story and older on their character sheet (playsBaby): only their colors come from it. */
+  heroOlderNow?: boolean;
   /** A newborn hero in a story with a drive in it (babyRides): may be buckled in a car seat too. */
   heroRides?: boolean;
   /** The hero is the family's pet (a story made for pets): its kind of animal, always drawn as that real animal. */

@@ -29,17 +29,30 @@ export interface ManuscriptResult {
   dedication: string;
   backCoverBlurb: string;
   editorNotes: EditorReport[];
+  /** What may still be wrong with the finished words, for an admin to look at. Never shown to a parent. */
+  wordsNote?: string[];
+}
+
+/** A draft an editor has judged: its report is the one of the same round. */
+export interface CheckedDraft {
+  round: string;
+  pages: Array<{ pageNumber: number; text: string }>;
+  dedication: string;
+  backCoverBlurb: string;
 }
 
 /** Progress saved between the stages of writing a manuscript. */
 export interface DraftCheckpoint {
   /** The last stage that finished. */
-  /** "reviewed" is from older checkpoints (treated like "rewritten"). "polished": prose checked; "versified": rhyming version written. */
-  stage: "written" | "reviewed" | "rewritten" | "polished" | "versified" | "done";
+  /** "reviewed" is from older checkpoints (treated like "rewritten"). "polished": prose checked; "versified": rhyming version written; "verseEdited": and its notes answered. "done": written and edited; "read": and its single sentences mended (LAST_READ). */
+  stage: "written" | "reviewed" | "rewritten" | "polished" | "versified" | "verseEdited" | "done" | "read";
   pages: Array<{ pageNumber: number; text: string }>;
   dedication: string;
   backCoverBlurb: string;
   editorNotes: EditorReport[];
+  /** Every judged draft, so a retry can still keep the best one (FINAL_READ). Older checkpoints have none. */
+  drafts?: CheckedDraft[];
+  wordsNote?: string[];
 }
 
 export interface ManuscriptOptions {

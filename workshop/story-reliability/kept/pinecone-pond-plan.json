@@ -1,0 +1,2855 @@
+{
+ "story": "monster-of-pinecone-pond",
+ "title": "Felix and the Stillest Tree",
+ "people": {
+  "star": {
+   "kind": "child",
+   "name": "Felix",
+   "age": 6,
+   "pronouns": "he",
+   "look": "a six-year-old boy with fair freckled skin, green eyes and messy copper-red hair, wearing a forest green knitted sweater, brown corduroy trousers and tan hiking boots"
+  },
+  "family": [
+   {
+    "kind": "grownup",
+    "name": "Walt",
+    "nickname": "Grandpa Walt",
+    "relationship": "Grandpa",
+    "pronouns": "he",
+    "look": "a tall grandfather with fair skin, a short white beard, round glasses and a flat tweed cap, wearing a red plaid shirt, brown suspenders, dark gray trousers and brown boots",
+    "about": "Felix's grandpa. Patient and playful, and happiest beside a tent."
+   },
+   {
+    "kind": "child",
+    "name": "Tilly",
+    "age": 4,
+    "pronouns": "she",
+    "look": "a four-year-old girl with fair freckled skin, green eyes and copper-red hair in two short pigtails, wearing a sky blue fleece jacket, purple leggings and red canvas shoes",
+    "about": "Felix's little sister. Her whispers are louder than her talking."
+   }
+  ],
+  "dedication": "For Felix and every camper who stays to listen a little longer"
+ },
+ "opening": null,
+ "outline": {
+  "title": "Felix and the Stillest Tree",
+  "premise": "On Campfire Night at Pinecone Pond, Felix stays calm while a whole campground hides from a deep Brr-rumm in the reeds, and his stillness finds out the truth.",
+  "worldRule": "In the game of Trees, everyone freezes like a branch when someone calls \"Trees!\", and Felix is the stillest tree of all. The pond sound stops whenever there is noise, so loud searching cannot find it, and a small lantern lights only a small circle.",
+  "problem": "A deep Brr-rumm rolls up from the dark reeds during Campfire Night. The silly, wide-eyed campground is sure it is a monster, so the ranger puts out the fire and everyone zips into their tents, and Campfire Night is spoiled.",
+  "goal": "Felix wants to find out what is making the sound, so that Tilly and the whole campground can stop hiding and Campfire Night can go on.",
+  "attempts": [
+   {
+    "attempt": "Felix takes the little green lantern and holds it up high beside the yellow tent to look toward the pond.",
+    "whyItFails": "The lantern lights only a small circle, just two shoes and some pine needles, and the reeds far away stay dark, so it shows him nothing about the sound."
+   },
+   {
+    "attempt": "Felix, Tilly and Grandpa Walt go down the sandy path and march onto the dock with a loud clomp, clomp, clomp, shining the lantern all around.",
+    "whyItFails": "The loud clomping makes the sound stop, so there is nothing to follow, and the lantern shows only reeds and lily pads."
+   }
+  ],
+  "turningPoint": "Tilly giggles, Felix looks down at his shoe and remembers how still he was in Trees when the chipmunk ran over it. He puts the lantern down and whispers \"Trees!\", and everyone freezes and waits in the moonlight.",
+  "resolution": "Because they are so quiet and still, the Brr-rumm comes back very close. Felix slowly lifts the lantern and sees a bullfrog on the half-sunk log, its yellow throat puffed round, and another frog answers from the reeds. Felix shows every camper in turn, and the whole campground comes to the dock to be trees while the pond fills with songs.",
+  "kidSummary": [
+   "Felix loves camping at Pinecone Pond, and he is the stillest tree of all in the game of Trees.",
+   "But on Campfire Night a deep Brr-rumm comes from the dark reeds, and everyone thinks it is a monster, so they zip into their tents.",
+   "Felix stays calm and wants to find out what is making the sound, so that nobody has to hide.",
+   "He tries the little lantern from camp, but it lights only a small circle and the reeds stay dark.",
+   "So he marches to the dock with Tilly and Grandpa Walt, but the loud clomping makes the sound stop.",
+   "Then Felix remembers how still he was in Trees, so he whispers \"Trees!\" and everyone freezes and waits.",
+   "Because they are so still, the sound comes back, and it is a bullfrog on a log singing just like Campfire Night.",
+   "So Felix invites everyone to come and be a tree, and the whole campground stands on the dock and nobody hides."
+  ],
+  "lessonShown": "While everyone else hides, Felix finishes his marshmallow, takes the lantern and goes to look. When the noisy search fails he chooses to be still and quiet instead of louder, and that calm is what finds the truth.",
+  "setups": [
+   {
+    "item": "The roomy yellow tent that sits down twice before it stays up",
+    "setUpOnPage": 1,
+    "paysOffOnPage": 13
+   },
+   {
+    "item": "The little green battery lantern on its hook by the tent door",
+    "setUpOnPage": 2,
+    "paysOffOnPage": 11
+   },
+   {
+    "item": "Tilly's big whispers and holding Felix's hand",
+    "setUpOnPage": 2,
+    "paysOffOnPage": 9
+   },
+   {
+    "item": "The sandy path, the reeds, the wide dock and the half-sunk log at the dock's end",
+    "setUpOnPage": 3,
+    "paysOffOnPage": 17
+   },
+   {
+    "item": "The game of Trees (freeze with arms up like branches) and Grandpa Walt the wobbly tree",
+    "setUpOnPage": 4,
+    "paysOffOnPage": 16
+   },
+   {
+    "item": "The chipmunk running over Felix's boot while he is still",
+    "setUpOnPage": 5,
+    "paysOffOnPage": 15
+   },
+   {
+    "item": "Tilly's giggle that ends the game",
+    "setUpOnPage": 6,
+    "paysOffOnPage": 15
+   },
+   {
+    "item": "The red water bucket by the fire ring",
+    "setUpOnPage": 7,
+    "paysOffOnPage": 10
+   }
+  ],
+  "continuity": [
+   {
+    "fact": "The yellow dome tent stays up once it is up, with three sleeping bags in a row inside and the green lantern hung on its hook by the door.",
+    "fromPage": 2,
+    "toPage": 13
+   },
+   {
+    "fact": "The lantern is small, green and battery powered, never a flame, and Felix carries it from page 11 to the end, setting it by his feet on pages 15 to 20.",
+    "fromPage": 11,
+    "toPage": 20
+   },
+   {
+    "fact": "The sky goes from golden sunset on page 7 to blue night, and the round moon shines over the pond from page 15 to the end.",
+    "fromPage": 7,
+    "toPage": 20
+   },
+   {
+    "fact": "After Ranger Fernsby pours the red bucket, the fire ring is dark and wet with a little steam, and stays out to the end.",
+    "fromPage": 10,
+    "toPage": 20
+   },
+   {
+    "fact": "On the path and dock, Grandpa Walt is always one step behind Felix, calm, never leading or pointing.",
+    "fromPage": 13,
+    "toPage": 20
+   },
+   {
+    "fact": "Tilly holds Felix's hand on the path and stands next to him on the dock.",
+    "fromPage": 13,
+    "toPage": 20
+   },
+   {
+    "fact": "Everyone keeps to the middle of the wide dock and nobody goes near the edge or the water.",
+    "fromPage": 14,
+    "toPage": 20
+   },
+   {
+    "fact": "The bullfrog stays on the half-sunk log at the end of the dock, and no monster is ever drawn, only dark reeds.",
+    "fromPage": 8,
+    "toPage": 20
+   },
+   {
+    "fact": "The other campers stay zipped in their tents (orange and striped) until Felix invites them on page 19. The ranger's small green tent is by the bell.",
+    "fromPage": 10,
+    "toPage": 19
+   },
+   {
+    "fact": "Everyone wears the same clothes all trip.",
+    "fromPage": 1,
+    "toPage": 20
+   }
+  ],
+  "characters": [
+   {
+    "name": "Felix",
+    "species": "a small boy",
+    "look": "Fair freckled skin, green eyes and messy copper-red hair. Forest green knitted sweater, brown corduroy trousers, tan hiking boots. No glasses, no hat."
+   },
+   {
+    "name": "Grandpa Walt",
+    "species": "a tall grandfather",
+    "look": "Fair skin, short white beard, round glasses, flat tweed cap. Red plaid shirt, brown suspenders, dark gray trousers, brown boots. Much taller than Felix."
+   },
+   {
+    "name": "Tilly",
+    "species": "a little girl, smaller than Felix",
+    "look": "Fair freckled skin, green eyes and copper-red hair in two short pigtails. Sky blue fleece jacket, purple leggings, red canvas shoes. No glasses, no hat."
+   },
+   {
+    "name": "Ranger Fernsby",
+    "species": "a tall grown-up woman, the camp ranger",
+    "look": "Long red-brown braid, wide green hat, khaki shirt with a pinecone patch, jingly ring of keys on her belt, tall green rubber boots. Her small green tent is by the bell."
+   },
+   {
+    "name": "The tall camper",
+    "species": "a tall grown-up camper",
+    "look": "Red knit hat. Stays in the big orange tent. Much taller than Felix."
+   },
+   {
+    "name": "The short camper",
+    "species": "a short grown-up camper",
+    "look": "Bushy gray beard and a fishing vest full of pockets. Stays in the striped tent."
+   },
+   {
+    "name": "The bullfrog",
+    "species": "a real olive green bullfrog with dark speckles, about as big as a grown-up's hand",
+    "look": "Golden eyes, a round eardrum behind each eye, a yellow throat that puffs out round as it sings. Sits on the half-sunk log. Never talks."
+   },
+   {
+    "name": "The chipmunk",
+    "species": "a small real reddish-brown chipmunk",
+    "look": "Black and white stripes down its back and a fluffy tail. Scampers and sniffs. Never talks."
+   },
+   {
+    "name": "Wren",
+    "species": "a girl about the child's age",
+    "look": "a girl about the child's age with brown skin and two round puffs of curly black hair, a yellow fleece jacket, green shorts over striped leggings and red rubber boots; no glasses, no hat; the same clothes all trip"
+   },
+   {
+    "name": "Rafi",
+    "species": "a boy about the child's age",
+    "look": "a boy about the child's age with light brown skin and short black hair under a blue knit hat with a bobble, round glasses, an orange hoodie, gray trousers and muddy white sneakers; the same clothes all trip"
+   }
+  ],
+  "endingEcho": "At the start the yellow tent would not stay up until the third try, and the camp ended up hiding in tents. At the end the whole campground stays up and still, standing on the dock like trees, and the last words are \"nobody hid\".",
+  "pages": [
+   {
+    "pageNumber": 1,
+    "beat": "Home at camp",
+    "summary": "Felix has come to camp at Pinecone Pond with Grandpa Walt, who is happiest beside a tent. The roomy yellow tent goes up and sits down, goes up and sits down, and the third time it stays. Felix grins, because camp has begun.",
+    "causeFromPrevious": "",
+    "characters": [
+     "Felix",
+     "Grandpa Walt"
+    ],
+    "visualState": "Golden afternoon in the pines. Grandpa Walt and Felix beside a roomy yellow dome tent that is wobbling and sagging, then standing tall."
+   },
+   {
+    "pageNumber": 2,
+    "beat": "Tent life",
+    "summary": "Tilly shares the yellow tent. The three of them lay their sleeping bags in a row, and Felix hangs the little green lantern on its hook by the door. Tilly says something in a whisper so loud it can be heard outside.",
+    "causeFromPrevious": "The tent finally stays up, so now they can move in.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt"
+    ],
+    "visualState": "Inside the roomy yellow tent, three sleeping bags in a row. A small green battery lantern hangs on a hook by the open door."
+   },
+   {
+    "pageNumber": 3,
+    "beat": "The pond path",
+    "summary": "Grandpa Walt walks one step behind as Felix and Tilly, holding hands, go down the short sandy path to look at the pond. They see tall reeds, lily pads, a wide wooden dock and an old log half sunk in the water at the end of the dock.",
+    "causeFromPrevious": "With the tent ready, they go to see what is nearby.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt"
+    ],
+    "visualState": "Bright day. A sandy path, tall reeds, lily pads, a wide wooden dock and a half-sunk log at the dock's end. Nobody near the water's edge."
+   },
+   {
+    "pageNumber": 4,
+    "beat": "A game of Trees",
+    "summary": "Back up by the tents they play Trees. When Felix calls \"Trees!\", everyone freezes with arms up like branches. Grandpa Walt is a very wobbly tree.",
+    "causeFromPrevious": "Back at camp, they want a game to play before dinner.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt"
+    ],
+    "visualState": "Afternoon light near the yellow tent. Felix and Tilly frozen with arms up, Grandpa Walt wobbling, leaning and grinning."
+   },
+   {
+    "pageNumber": 5,
+    "beat": "The stillest tree",
+    "summary": "Felix is the stillest tree of all. He is so still that a chipmunk comes out of the pinecones and runs right over his boot.",
+    "causeFromPrevious": "Because Felix holds so still, the chipmunk thinks he is a real tree.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt",
+     "The chipmunk"
+    ],
+    "visualState": "Felix frozen with arms up. A small striped chipmunk with a fluffy tail scampering over his tan boot. Pinecones on the ground."
+   },
+   {
+    "pageNumber": 6,
+    "beat": "The giggle",
+    "summary": "Tilly giggles, and the chipmunk is gone in a flash. Felix smiles and remembers how it felt to be so still.",
+    "causeFromPrevious": "The chipmunk on Felix's boot is too funny for Tilly to keep quiet.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt"
+    ],
+    "visualState": "Tilly with her hand over her mouth, giggling. An empty patch of pine needles and a little swish of chipmunk tail vanishing behind a tree."
+   },
+   {
+    "pageNumber": 7,
+    "beat": "Campfire Night",
+    "summary": "The sun goes down, and Ranger Fernsby, the camp ranger, rings her brass bell. It is Campfire Night! Everyone sits around the big fire on the log benches, toasting marshmallows on long sticks with a grown-up beside each child. Two grown-up campers join in, and the red bucket sits by the fire ring. Then they all sing a song together.",
+    "causeFromPrevious": "Sunset means it is time for the evening's big event, the one Felix has been waiting for.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt",
+     "Ranger Fernsby",
+     "The tall camper",
+     "The short camper"
+    ],
+    "visualState": "Golden sunset turning blue, a round moon rising over the pond. A big fire in the stone ring, log benches, a red bucket, the brass bell on its post. Everyone with marshmallow sticks, singing."
+   },
+   {
+    "pageNumber": 8,
+    "beat": "Brr-rumm",
+    "summary": "The song ends. Then from the dark reeds down by the pond comes a deep, deep sound, \"Brr-rumm.\" Nobody around the fire moves.",
+    "causeFromPrevious": "Just as the song ends and it is quiet, a strange sound rolls up.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt",
+     "Ranger Fernsby",
+     "The tall camper",
+     "The short camper"
+    ],
+    "visualState": "Blue dusk. Firelit faces with wide eyes, marshmallows frozen halfway to mouths. In the background the reeds are black and dark."
+   },
+   {
+    "pageNumber": 9,
+    "beat": "Bigger guesses",
+    "summary": "The tall camper guesses a cow, the short camper a boat, then a bus, and the guesses grow bigger and bigger. Tilly asks in a big whisper, \"Is it a monster?\" Ranger Fernsby holds on to her hat. She has been the ranger for only one week, and she whispers, \"It is a monster.\" Grandpa Walt stays calm and says nothing.",
+    "causeFromPrevious": "The strange sound makes everyone want an answer, so they start guessing.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt",
+     "Ranger Fernsby",
+     "The tall camper",
+     "The short camper"
+    ],
+    "visualState": "Firelight. Wide-eyed faces, Ranger Fernsby gripping her green hat with both hands. Grandpa Walt sitting steady. No monster is drawn, only dark reeds."
+   },
+   {
+    "pageNumber": 10,
+    "beat": "Zip zip zip",
+    "summary": "Ranger Fernsby pours the red bucket of water on the fire. Hiss! Everyone runs for the tents. Zip, zip, zip! Tilly dives into the yellow tent.",
+    "causeFromPrevious": "Now Ranger Fernsby is sure it is a monster, so she puts out the fire and sends everyone to shelter.",
+    "characters": [
+     "Tilly",
+     "Ranger Fernsby",
+     "The tall camper",
+     "The short camper",
+     "Felix",
+     "Grandpa Walt"
+    ],
+    "visualState": "Hissing steam from the wet fire ring. Moonlight. The orange, striped, small green and yellow tents all zipped shut. Felix, with one bite of marshmallow left, and Grandpa Walt still by the benches."
+   },
+   {
+    "pageNumber": 11,
+    "beat": "Felix stays calm",
+    "summary": "Every tent is shut, but Felix is still on the log bench with Grandpa Walt close by. His tummy flutters, but he takes a breath. He eats the last bite of marshmallow. He wants to know what the sound is, because Tilly is scared in the tent. He gets up and takes the little green lantern off its hook.",
+    "causeFromPrevious": "Everyone else has hidden, but Felix stays calm and decides to look into it himself.",
+    "characters": [
+     "Felix",
+     "Grandpa Walt"
+    ],
+    "visualState": "The dark wet fire ring. Moonlight. Felix on the log bench with a long stick, then reaching for the green lantern on the yellow tent's hook. Grandpa Walt sits calmly beside him."
+   },
+   {
+    "pageNumber": 12,
+    "beat": "First try: the lantern",
+    "summary": "Beside the yellow tent, Felix holds the lantern up high. It lights two boots and some pine needles, and the reeds stay as dark as before. \"Brr-rumm,\" goes the dark.",
+    "causeFromPrevious": "Felix has the lantern, so he tries to see the sound from where he is.",
+    "characters": [
+     "Felix",
+     "Grandpa Walt"
+    ],
+    "visualState": "Felix holding the lantern high beside the yellow tent. A small circle of light on boots and pine needles. Far down the path the reeds are inky dark."
+   },
+   {
+    "pageNumber": 13,
+    "beat": "Down the path",
+    "summary": "Since the light is too small from camp, Felix walks down the sandy path with the lantern, and Grandpa Walt walks one step behind. The yellow tent unzips and Tilly comes hurrying after, because she wants to see too. She takes his hand.",
+    "causeFromPrevious": "The lantern cannot light the reeds from camp, so Felix goes closer.",
+    "characters": [
+     "Felix",
+     "Grandpa Walt",
+     "Tilly"
+    ],
+    "visualState": "Moonlit sandy path with the lantern's small circle of light. Grandpa Walt a step behind. Tilly hurrying out of the yellow tent in her red shoes."
+   },
+   {
+    "pageNumber": 14,
+    "beat": "Second try: the clomping march",
+    "summary": "Felix, Tilly and Grandpa Walt march onto the middle of the wooden dock. Clomp, clomp, clomp! The sound stops, and nobody says why. Felix shines the lantern around and sees reeds and lily pads, and nothing else.",
+    "causeFromPrevious": "Closer to the pond, they march loudly to the dock to find the sound.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt"
+    ],
+    "visualState": "Moonlit wide wooden dock, everyone in the middle. The lantern lighting reeds and lily pads. The half-sunk log at the dock's end is in shadow."
+   },
+   {
+    "pageNumber": 15,
+    "beat": "Trees!",
+    "summary": "Tilly giggles, and Felix looks down at his boot, remembering the chipmunk. He sets the lantern on the dock and whispers, \"Trees!\" They all freeze with their arms up like branches.",
+    "causeFromPrevious": "The clomping failed and the sound has stopped. Tilly's giggle makes Felix think of his stillest moment.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt"
+    ],
+    "visualState": "Lantern sitting on the dock by Felix's boots. Felix, Tilly and Grandpa Walt frozen with arms up, moon above."
+   },
+   {
+    "pageNumber": 16,
+    "beat": "The long wait",
+    "summary": "They wait, and wait some more. The round moon shines on the pond. Nobody giggles, and Grandpa Walt hardly wobbles at all.",
+    "causeFromPrevious": "Because they are playing Trees, they stay still and listen.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt"
+    ],
+    "visualState": "Round moon on the pond, lily pads, calm water. Three still trees on the dock with the lantern glowing at their feet."
+   },
+   {
+    "pageNumber": 17,
+    "beat": "The bullfrog",
+    "summary": "\"Brr-rumm.\" It is very close. Slowly, Felix lifts the lantern. On the old log at the end of the dock sits one bullfrog, with its yellow throat puffed out round.",
+    "causeFromPrevious": "Their stillness makes the sound come back, so Felix can find it.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt",
+     "The bullfrog"
+    ],
+    "visualState": "Lantern light on the half-sunk log. An olive green speckled bullfrog with golden eyes and a big round yellow throat. Felix, Tilly and Grandpa Walt still in the middle of the dock."
+   },
+   {
+    "pageNumber": 18,
+    "beat": "Their Campfire Night",
+    "summary": "The bullfrog sings again, and from the reeds another frog sings back. \"It's their Campfire Night,\" whispers Felix. Tilly, beside him, whispers back with a big smile.",
+    "causeFromPrevious": "With the frog found, Felix sees it is singing just like the song at camp.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt",
+     "The bullfrog"
+    ],
+    "visualState": "The bullfrog's throat puffed out mid-song on the log. Reeds behind it. Moonlit pond. Felix smiling in the lantern light."
+   },
+   {
+    "pageNumber": 19,
+    "beat": "Come and see",
+    "summary": "Felix goes back up the path with the lantern, Tilly holding his hand and Grandpa Walt one step behind. At each tent, the orange, the striped and the small green one by the bell, Felix says, \"Come and see, but be a tree.\" Zip, zip, zip! Out they all come, including Ranger Fernsby.",
+    "causeFromPrevious": "Now Felix knows the truth, so he wants everyone to come out and see.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt",
+     "Ranger Fernsby",
+     "The tall camper",
+     "The short camper"
+    ],
+    "visualState": "Moonlit campground, dark wet fire ring, brass bell silent on its post. Felix at a tent door with the lantern, campers unzipping with puzzled faces."
+   },
+   {
+    "pageNumber": 20,
+    "beat": "Nobody hid",
+    "summary": "The whole campground stands very still on the dock with arms up like branches, and the lantern is by Felix's feet. The bell stays silent. The pond fills with songs, and the last words are: nobody hid.",
+    "causeFromPrevious": "Everyone follows Felix to the dock and joins the game so the frogs keep singing.",
+    "characters": [
+     "Felix",
+     "Tilly",
+     "Grandpa Walt",
+     "Ranger Fernsby",
+     "The tall camper",
+     "The short camper",
+     "The bullfrog"
+    ],
+    "visualState": "Moonlit dock in the middle, everyone frozen as trees with arms up. The lantern at Felix's feet. The bullfrog on its log, throat puffed out, and reeds beyond."
+   }
+  ],
+  "setup": {
+   "homeWorld": "A warm summer camp in the pines by Pinecone Pond. Felix and Grandpa Walt put up a roomy yellow dome tent, and Tilly shares it. The pond, its dock and the game of Trees are all close by.",
+   "heroWant": "Felix wants a perfect first night at camp: Campfire Night with marshmallows, a song and the big fire. He already loves the game of Trees, where he is the stillest tree of all.",
+   "innerNeed": "To stay calm and still when everyone else is frightened, and to look and listen instead of hiding or getting louder.",
+   "incitingIncident": "Just as the Campfire Night song ends, a deep Brr-rumm rolls up from the dark reeds (page 8). The campground is sure it is a monster, and the ranger puts out the fire.",
+   "whyItMatters": "It spoils the Campfire Night Felix has been looking forward to, and it sends Tilly diving into the tent scared. Felix wants to find the truth so that nobody has to hide.",
+   "whyTheHero": "Ranger Fernsby and the campers have zipped themselves into their tents. Grandpa Walt stays calm but does not lead or guess. Felix is the stillest tree of all, so he is the one who can take the lantern and go and look.",
+   "decision": "On page 11, with every tent zipped shut, Felix takes a calm breath, eats the last bite of his marshmallow and takes the little green lantern off its hook to go and look.",
+   "journeyStartsOnPage": 8,
+   "plants": [
+    "The little green battery lantern on its hook by the yellow tent door (page 2), which Felix carries from page 11 and sets by his feet on the dock",
+    "The game of Trees and the chipmunk running over Felix's boot while he is still (pages 4 and 5), which pays off when he whispers Trees on the dock on page 15",
+    "The sandy path, wide dock and half-sunk log at the dock's end (page 3), where the bullfrog sits on page 17"
+   ],
+   "openingPages": [
+    {
+     "pageNumber": 1,
+     "beat": "Home at camp",
+     "summary": "Felix has come to camp at Pinecone Pond with Grandpa Walt, who is happiest beside a tent. The roomy yellow tent goes up and sits down, goes up and sits down, and the third time it stays. Felix grins, because camp has begun.",
+     "causeFromPrevious": "",
+     "characters": [
+      "Felix",
+      "Grandpa Walt"
+     ],
+     "visualState": "Golden afternoon in the pines. Grandpa Walt and Felix beside a roomy yellow dome tent that is wobbling and sagging, then standing tall."
+    },
+    {
+     "pageNumber": 2,
+     "beat": "Tent life",
+     "summary": "Tilly shares the yellow tent. The three of them lay their sleeping bags in a row, and Felix hangs the little green lantern on its hook by the door. Tilly says something in a whisper so loud it can be heard outside.",
+     "causeFromPrevious": "The tent finally stays up, so now they can move in.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt"
+     ],
+     "visualState": "Inside the roomy yellow tent, three sleeping bags in a row. A small green battery lantern hangs on a hook by the open door."
+    },
+    {
+     "pageNumber": 3,
+     "beat": "The pond path",
+     "summary": "Grandpa Walt walks one step behind as Felix and Tilly, holding hands, go down the short sandy path to look at the pond. They see tall reeds, lily pads, a wide wooden dock and an old log half sunk in the water at the end of the dock.",
+     "causeFromPrevious": "With the tent ready, they go to see what is nearby.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt"
+     ],
+     "visualState": "Bright day. A sandy path, tall reeds, lily pads, a wide wooden dock and a half-sunk log at the dock's end. Nobody near the water's edge."
+    },
+    {
+     "pageNumber": 4,
+     "beat": "A game of Trees",
+     "summary": "Back up by the tents they play Trees. When Felix calls \"Trees!\", everyone freezes with arms up like branches. Grandpa Walt is a very wobbly tree.",
+     "causeFromPrevious": "Back at camp, they want a game to play before dinner.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt"
+     ],
+     "visualState": "Afternoon light near the yellow tent. Felix and Tilly frozen with arms up, Grandpa Walt wobbling, leaning and grinning."
+    },
+    {
+     "pageNumber": 5,
+     "beat": "The stillest tree",
+     "summary": "Felix is the stillest tree of all. He is so still that a chipmunk comes out of the pinecones and runs right over his boot.",
+     "causeFromPrevious": "Because Felix holds so still, the chipmunk thinks he is a real tree.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt",
+      "The chipmunk"
+     ],
+     "visualState": "Felix frozen with arms up. A small striped chipmunk with a fluffy tail scampering over his tan boot. Pinecones on the ground."
+    },
+    {
+     "pageNumber": 6,
+     "beat": "The giggle",
+     "summary": "Tilly giggles, and the chipmunk is gone in a flash. Felix smiles and remembers how it felt to be so still.",
+     "causeFromPrevious": "The chipmunk on Felix's boot is too funny for Tilly to keep quiet.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt"
+     ],
+     "visualState": "Tilly with her hand over her mouth, giggling. An empty patch of pine needles and a little swish of chipmunk tail vanishing behind a tree."
+    },
+    {
+     "pageNumber": 7,
+     "beat": "Campfire Night",
+     "summary": "The sun goes down, and Ranger Fernsby, the camp ranger, rings her brass bell. It is Campfire Night! Everyone sits around the big fire on the log benches, toasting marshmallows on long sticks with a grown-up beside each child. Two grown-up campers join in, and the red bucket sits by the fire ring. Then they all sing a song together.",
+     "causeFromPrevious": "Sunset means it is time for the evening's big event, the one Felix has been waiting for.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt",
+      "Ranger Fernsby",
+      "The tall camper",
+      "The short camper"
+     ],
+     "visualState": "Golden sunset turning blue, a round moon rising over the pond. A big fire in the stone ring, log benches, a red bucket, the brass bell on its post. Everyone with marshmallow sticks, singing."
+    }
+   ],
+   "pages": [
+    {
+     "pageNumber": 1,
+     "beat": "Home at camp",
+     "summary": "Felix has come to camp at Pinecone Pond with Grandpa Walt, who is happiest beside a tent. The roomy yellow tent goes up and sits down, goes up and sits down, and the third time it stays. Felix grins, because camp has begun.",
+     "causeFromPrevious": "",
+     "characters": [
+      "Felix",
+      "Grandpa Walt"
+     ],
+     "visualState": "Golden afternoon in the pines. Grandpa Walt and Felix beside a roomy yellow dome tent that is wobbling and sagging, then standing tall."
+    },
+    {
+     "pageNumber": 2,
+     "beat": "Tent life",
+     "summary": "Tilly shares the yellow tent. The three of them lay their sleeping bags in a row, and Felix hangs the little green lantern on its hook by the door. Tilly says something in a whisper so loud it can be heard outside.",
+     "causeFromPrevious": "The tent finally stays up, so now they can move in.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt"
+     ],
+     "visualState": "Inside the roomy yellow tent, three sleeping bags in a row. A small green battery lantern hangs on a hook by the open door."
+    },
+    {
+     "pageNumber": 3,
+     "beat": "The pond path",
+     "summary": "Grandpa Walt walks one step behind as Felix and Tilly, holding hands, go down the short sandy path to look at the pond. They see tall reeds, lily pads, a wide wooden dock and an old log half sunk in the water at the end of the dock.",
+     "causeFromPrevious": "With the tent ready, they go to see what is nearby.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt"
+     ],
+     "visualState": "Bright day. A sandy path, tall reeds, lily pads, a wide wooden dock and a half-sunk log at the dock's end. Nobody near the water's edge."
+    },
+    {
+     "pageNumber": 4,
+     "beat": "A game of Trees",
+     "summary": "Back up by the tents they play Trees. When Felix calls \"Trees!\", everyone freezes with arms up like branches. Grandpa Walt is a very wobbly tree.",
+     "causeFromPrevious": "Back at camp, they want a game to play before dinner.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt"
+     ],
+     "visualState": "Afternoon light near the yellow tent. Felix and Tilly frozen with arms up, Grandpa Walt wobbling, leaning and grinning."
+    },
+    {
+     "pageNumber": 5,
+     "beat": "The stillest tree",
+     "summary": "Felix is the stillest tree of all. He is so still that a chipmunk comes out of the pinecones and runs right over his boot.",
+     "causeFromPrevious": "Because Felix holds so still, the chipmunk thinks he is a real tree.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt",
+      "The chipmunk"
+     ],
+     "visualState": "Felix frozen with arms up. A small striped chipmunk with a fluffy tail scampering over his tan boot. Pinecones on the ground."
+    },
+    {
+     "pageNumber": 6,
+     "beat": "The giggle",
+     "summary": "Tilly giggles, and the chipmunk is gone in a flash. Felix smiles and remembers how it felt to be so still.",
+     "causeFromPrevious": "The chipmunk on Felix's boot is too funny for Tilly to keep quiet.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt"
+     ],
+     "visualState": "Tilly with her hand over her mouth, giggling. An empty patch of pine needles and a little swish of chipmunk tail vanishing behind a tree."
+    },
+    {
+     "pageNumber": 7,
+     "beat": "Campfire Night",
+     "summary": "The sun goes down, and Ranger Fernsby, the camp ranger, rings her brass bell. It is Campfire Night! Everyone sits around the big fire on the log benches, toasting marshmallows on long sticks with a grown-up beside each child. Two grown-up campers join in, and the red bucket sits by the fire ring. Then they all sing a song together.",
+     "causeFromPrevious": "Sunset means it is time for the evening's big event, the one Felix has been waiting for.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt",
+      "Ranger Fernsby",
+      "The tall camper",
+      "The short camper"
+     ],
+     "visualState": "Golden sunset turning blue, a round moon rising over the pond. A big fire in the stone ring, log benches, a red bucket, the brass bell on its post. Everyone with marshmallow sticks, singing."
+    },
+    {
+     "pageNumber": 8,
+     "beat": "Brr-rumm",
+     "summary": "The song ends. Then from the dark reeds down by the pond comes a deep, deep sound, \"Brr-rumm.\" Nobody around the fire moves.",
+     "causeFromPrevious": "Just as the song ends and it is quiet, a strange sound rolls up.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt",
+      "Ranger Fernsby",
+      "The tall camper",
+      "The short camper"
+     ],
+     "visualState": "Blue dusk. Firelit faces with wide eyes, marshmallows frozen halfway to mouths. In the background the reeds are black and dark."
+    },
+    {
+     "pageNumber": 9,
+     "beat": "Bigger guesses",
+     "summary": "The tall camper guesses a cow, the short camper a boat, then a bus, and the guesses grow bigger and bigger. Tilly asks in a big whisper, \"Is it a monster?\" Ranger Fernsby holds on to her hat. She has been the ranger for only one week, and she whispers, \"It is a monster.\" Grandpa Walt stays calm and says nothing.",
+     "causeFromPrevious": "The strange sound makes everyone want an answer, so they start guessing.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt",
+      "Ranger Fernsby",
+      "The tall camper",
+      "The short camper"
+     ],
+     "visualState": "Firelight. Wide-eyed faces, Ranger Fernsby gripping her green hat with both hands. Grandpa Walt sitting steady. No monster is drawn, only dark reeds."
+    },
+    {
+     "pageNumber": 10,
+     "beat": "Zip zip zip",
+     "summary": "Ranger Fernsby pours the red bucket of water on the fire. Hiss! Everyone runs for the tents. Zip, zip, zip! Tilly dives into the yellow tent.",
+     "causeFromPrevious": "Now Ranger Fernsby is sure it is a monster, so she puts out the fire and sends everyone to shelter.",
+     "characters": [
+      "Tilly",
+      "Ranger Fernsby",
+      "The tall camper",
+      "The short camper",
+      "Felix",
+      "Grandpa Walt"
+     ],
+     "visualState": "Hissing steam from the wet fire ring. Moonlight. The orange, striped, small green and yellow tents all zipped shut. Felix, with one bite of marshmallow left, and Grandpa Walt still by the benches."
+    },
+    {
+     "pageNumber": 11,
+     "beat": "Felix stays calm",
+     "summary": "Every tent is shut, but Felix is still on the log bench with Grandpa Walt close by. His tummy flutters, but he takes a breath. He eats the last bite of marshmallow. He wants to know what the sound is, because Tilly is scared in the tent. He gets up and takes the little green lantern off its hook.",
+     "causeFromPrevious": "Everyone else has hidden, but Felix stays calm and decides to look into it himself.",
+     "characters": [
+      "Felix",
+      "Grandpa Walt"
+     ],
+     "visualState": "The dark wet fire ring. Moonlight. Felix on the log bench with a long stick, then reaching for the green lantern on the yellow tent's hook. Grandpa Walt sits calmly beside him."
+    },
+    {
+     "pageNumber": 12,
+     "beat": "First try: the lantern",
+     "summary": "Beside the yellow tent, Felix holds the lantern up high. It lights two boots and some pine needles, and the reeds stay as dark as before. \"Brr-rumm,\" goes the dark.",
+     "causeFromPrevious": "Felix has the lantern, so he tries to see the sound from where he is.",
+     "characters": [
+      "Felix",
+      "Grandpa Walt"
+     ],
+     "visualState": "Felix holding the lantern high beside the yellow tent. A small circle of light on boots and pine needles. Far down the path the reeds are inky dark."
+    },
+    {
+     "pageNumber": 13,
+     "beat": "Down the path",
+     "summary": "Since the light is too small from camp, Felix walks down the sandy path with the lantern, and Grandpa Walt walks one step behind. The yellow tent unzips and Tilly comes hurrying after, because she wants to see too. She takes his hand.",
+     "causeFromPrevious": "The lantern cannot light the reeds from camp, so Felix goes closer.",
+     "characters": [
+      "Felix",
+      "Grandpa Walt",
+      "Tilly"
+     ],
+     "visualState": "Moonlit sandy path with the lantern's small circle of light. Grandpa Walt a step behind. Tilly hurrying out of the yellow tent in her red shoes."
+    },
+    {
+     "pageNumber": 14,
+     "beat": "Second try: the clomping march",
+     "summary": "Felix, Tilly and Grandpa Walt march onto the middle of the wooden dock. Clomp, clomp, clomp! The sound stops, and nobody says why. Felix shines the lantern around and sees reeds and lily pads, and nothing else.",
+     "causeFromPrevious": "Closer to the pond, they march loudly to the dock to find the sound.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt"
+     ],
+     "visualState": "Moonlit wide wooden dock, everyone in the middle. The lantern lighting reeds and lily pads. The half-sunk log at the dock's end is in shadow."
+    },
+    {
+     "pageNumber": 15,
+     "beat": "Trees!",
+     "summary": "Tilly giggles, and Felix looks down at his boot, remembering the chipmunk. He sets the lantern on the dock and whispers, \"Trees!\" They all freeze with their arms up like branches.",
+     "causeFromPrevious": "The clomping failed and the sound has stopped. Tilly's giggle makes Felix think of his stillest moment.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt"
+     ],
+     "visualState": "Lantern sitting on the dock by Felix's boots. Felix, Tilly and Grandpa Walt frozen with arms up, moon above."
+    },
+    {
+     "pageNumber": 16,
+     "beat": "The long wait",
+     "summary": "They wait, and wait some more. The round moon shines on the pond. Nobody giggles, and Grandpa Walt hardly wobbles at all.",
+     "causeFromPrevious": "Because they are playing Trees, they stay still and listen.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt"
+     ],
+     "visualState": "Round moon on the pond, lily pads, calm water. Three still trees on the dock with the lantern glowing at their feet."
+    },
+    {
+     "pageNumber": 17,
+     "beat": "The bullfrog",
+     "summary": "\"Brr-rumm.\" It is very close. Slowly, Felix lifts the lantern. On the old log at the end of the dock sits one bullfrog, with its yellow throat puffed out round.",
+     "causeFromPrevious": "Their stillness makes the sound come back, so Felix can find it.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt",
+      "The bullfrog"
+     ],
+     "visualState": "Lantern light on the half-sunk log. An olive green speckled bullfrog with golden eyes and a big round yellow throat. Felix, Tilly and Grandpa Walt still in the middle of the dock."
+    },
+    {
+     "pageNumber": 18,
+     "beat": "Their Campfire Night",
+     "summary": "The bullfrog sings again, and from the reeds another frog sings back. \"It's their Campfire Night,\" whispers Felix. Tilly, beside him, whispers back with a big smile.",
+     "causeFromPrevious": "With the frog found, Felix sees it is singing just like the song at camp.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt",
+      "The bullfrog"
+     ],
+     "visualState": "The bullfrog's throat puffed out mid-song on the log. Reeds behind it. Moonlit pond. Felix smiling in the lantern light."
+    },
+    {
+     "pageNumber": 19,
+     "beat": "Come and see",
+     "summary": "Felix goes back up the path with the lantern, Tilly holding his hand and Grandpa Walt one step behind. At each tent, the orange, the striped and the small green one by the bell, Felix says, \"Come and see, but be a tree.\" Zip, zip, zip! Out they all come, including Ranger Fernsby.",
+     "causeFromPrevious": "Now Felix knows the truth, so he wants everyone to come out and see.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt",
+      "Ranger Fernsby",
+      "The tall camper",
+      "The short camper"
+     ],
+     "visualState": "Moonlit campground, dark wet fire ring, brass bell silent on its post. Felix at a tent door with the lantern, campers unzipping with puzzled faces."
+    },
+    {
+     "pageNumber": 20,
+     "beat": "Nobody hid",
+     "summary": "The whole campground stands very still on the dock with arms up like branches, and the lantern is by Felix's feet. The bell stays silent. The pond fills with songs, and the last words are: nobody hid.",
+     "causeFromPrevious": "Everyone follows Felix to the dock and joins the game so the frogs keep singing.",
+     "characters": [
+      "Felix",
+      "Tilly",
+      "Grandpa Walt",
+      "Ranger Fernsby",
+      "The tall camper",
+      "The short camper",
+      "The bullfrog"
+     ],
+     "visualState": "Moonlit dock in the middle, everyone frozen as trees with arms up. The lantern at Felix's feet. The bullfrog on its log, throat puffed out, and reeds beyond."
+    }
+   ]
+  },
+  "wordsNote": [
+   "Page 2: Tilly appears without any introduction, and the listener asked who she is. She shares the tent but nothing says who she is to Felix. (Changed since, and not read again.)",
+   "Page 11: The listener could not tell why Felix stays while everyone hides. The thought 'I don't want anybody to hide' is there but abstract, and the goal of finding out what the sound is never appears. (Changed since, and not read again.)"
+  ],
+  "coverScene": {
+   "action": "Felix stands joyfully in the camp clearing by the stone fire ring with both arms lifted high, holding the small green lantern up in one hand. Around him, fully in view head to toe: Tilly, Grandpa Walt, Ranger Fernsby, the tall camper and the short camper, and a small chipmunk by Felix's boot.",
+   "characters": [
+    "Felix (a small boy)",
+    "Tilly (a little girl, smaller than Felix)",
+    "Grandpa Walt (a tall grandfather)",
+    "Ranger Fernsby (a tall grown-up woman, the camp ranger)",
+    "The tall camper (a tall grown-up camper)",
+    "The short camper (a short grown-up camper)",
+    "The chipmunk (a small real reddish-brown chipmunk)"
+   ],
+   "setting": "Pinecone Pond Campground by the stone fire ring with log benches, the yellow tent and the pond glimpsed beyond, golden evening turning blue",
+   "mood": "joyful, warm, a little silly",
+   "framing": "wide, everyone whole and visible head to toe, Felix in the front center",
+   "mustShow": [
+    "Felix joyful with the lantern held up",
+    "everyone's whole body in view",
+    "the yellow tent and fire ring",
+    "the pond glimpsed beyond"
+   ],
+   "continuity": "no monster; real-looking tents",
+   "place": "camp",
+   "plan": {
+    "lines": [
+     "Felix: walks on his own feet, no bike, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet.",
+     "Grandpa Walt: walks on his own feet; nothing, both arms up like branches, steady; wears their usual outfit from the character sheet.",
+     "Ranger Fernsby: nothing, both hands free; wears their usual outfit from the character sheet.",
+     "Tilly: walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet."
+    ],
+    "away": [],
+    "changed": []
+   }
+  },
+  "storySummary": "Felix camps at Pinecone Pond with Grandpa Walt and his little sister Tilly, and learns to be the stillest tree when a chipmunk runs over his boot. At the Campfire Night fire, a deep Brr-rumm rolls out of the dark reeds, everyone guesses silly things, the ranger says it is a monster, and the whole camp zips into their tents. Felix is scared but wants to see what it is so nobody has to hide, so he takes the little green lantern down the path with Grandpa Walt one step behind him and Tilly holding his hand. On the middle of the dock, the sound stops until Felix remembers being a still tree and they all freeze, and then the lantern shows one bullfrog singing on the half-sunk log. Felix calls everyone to come and see, but be a tree, and the whole campground stands still on the dock as the pond sings and nobody hides.",
+  "artText": {
+   "1": "Felix had come to camp at Pinecone Pond with Grandpa Walt. Together they put up the big yellow tent under the tall pines. It went up, and it sat down. It went up, and it sat down. The third time, it stayed. Felix grinned.",
+   "2": "Tilly, Felix's little sister, shared the yellow tent too. They laid their sleeping bags in a row, and Felix hung the little green lantern on its hook by the door. Tilly whispered so loudly that everyone could hear. \"I LIKE IT HERE.\"",
+   "3": "A short sandy path led from the tents down to the pond. Felix and Tilly went along it holding hands, and Grandpa Walt walked one step behind. They saw tall reeds, lily pads, a wide wooden dock, and an old log half sunk in the water at the end of the dock.",
+   "4": "Back up by the tents, they played Trees. When somebody called \"Trees!\", everyone froze with their arms up like branches. Grandpa Walt was a very wobbly tree. He leaned left, he leaned right, and his flat tweed cap slid sideways.",
+   "5": "Felix was the stillest tree of all. He did not wiggle, and he did not blink. He was so still that a chipmunk came out of the pinecones and ran right over his boot.",
+   "6": "Then Tilly giggled, and the chipmunk was gone in a flash. Only a few pine needles swished where it had been. Felix smiled. Being that still had felt very good.",
+   "7": "At sunset, Ranger Fernsby rang her brass bell. Tonight was Campfire Night! Two more campers, one tall and one short, sat close by. Felix and Tilly toasted marshmallows on long sticks, with Grandpa Walt beside them. Ranger Fernsby set down a red bucket of water by the fire ring. Then they all sang a song.",
+   "8": "The song ended. Then, from the dark reeds down by the pond, came a deep, deep sound. \"Brr-rumm.\" Nobody around the fire moved. Marshmallows stopped halfway to mouths, and every eye was wide.",
+   "9": "The tall camper said, \"A cow?\" The short camper said, \"A boat?\" \"A bus!\" cried Tilly. Then she asked in a big whisper, \"Is it a monster?\" Ranger Fernsby held on to her hat. She was new, only one week on the job. \"It is a monster,\" she whispered. Grandpa Walt quietly put a hand on Felix's shoulder.",
+   "10": "Ranger Fernsby poured the red bucket on the fire. Hiss! The tall camper ran to the orange tent, the short camper to the striped tent, the ranger to her small green tent by the bell. Zip, zip, zip! Tilly dove into the yellow tent. Felix stayed on the log bench, Grandpa Walt beside him, eyes on the dark reeds.",
+   "11": "Zip! Zip! Zip! Every tent was shut. Felix was still on the log bench, with Grandpa Walt close by. Felix's tummy fluttered, but he took a slow breath. \"I want to see what it is, so nobody has to hide,\" he thought. He ate his last bite of marshmallow and took the little green lantern off its hook.",
+   "12": "Beside the yellow tent, Felix held the lantern up high. It lit two boots and some pine needles. Far down the path, the reeds stayed as dark as before. \"Brr-rumm,\" went the dark.",
+   "13": "The light was too small from camp, so Felix walked down the sandy path with the lantern, and Grandpa Walt walked one step behind. Zip! The yellow tent opened a crack. \"I'm still a little scared,\" whispered Tilly, \"but I want to see too.\" She hurried after them and took Felix's hand.",
+   "14": "They marched onto the middle of the wooden dock. Clomp, clomp, clomp! The deep sound stopped. The pond went quiet. Felix shone the lantern all around. It showed reeds and lily pads, and nothing else.",
+   "15": "Tilly giggled, and Felix looked down at his boot. He remembered how still he had been when the chipmunk ran over it. He put the lantern on the dock by his feet and whispered, \"Trees!\" They all froze with their arms up like branches.",
+   "16": "They waited, and waited some more. The round moon shone on the pond. Nobody giggled. Grandpa Walt hardly wobbled at all.",
+   "17": "\"Brr-rumm.\" It was very close. Slowly, Felix lifted the lantern. On the old log at the end of the dock sat one bullfrog, with golden eyes and its yellow throat puffed out round.",
+   "18": "The bullfrog sang its song again, and from the reeds another frog sang back. \"Just like our song,\" whispered Felix. \"It's their Campfire Night.\" Tilly, right beside him, whispered back with a big smile.",
+   "19": "Felix went back up the path with the lantern, Tilly holding his hand and Grandpa Walt one step behind. At each tent, the orange, the striped and the small green one by the bell, Felix said, \"Come and see, but be a tree.\" Zip, zip, zip! Out came the tall camper, the short camper and Ranger Fernsby.",
+   "20": "On the dock stood the whole campground, as still as trees, with their arms up like branches. The lantern glowed by Felix's feet. \"Brr-rumm,\" sang the pond. \"Brr-rumm, brr-rumm.\" And nobody hid."
+  },
+  "set": {
+   "world": "Pinecone Pond Campground on a warm summer evening: soft brown pine-needle ground with scattered pinecones, pale golden sand on the short path, tall dark-green pines with rust-brown trunks, grey stones, a little pond of still blue-green water ringed with tall reeds and round green lily pads, weathered brown wooden planks on the dock. Light goes from warm gold to cozy blue night. Never snow, desert, bright green lawn, or any monster: only dark reeds.",
+   "places": [
+    {
+     "id": "camp",
+     "name": "the camp",
+     "indoor": false,
+     "layout": "Seen from the side and a little above, under tall pines, a flat pine-needle clearing. Left to right: the roomy yellow dome tent with its door facing us and a hook beside the door; a big orange dome tent; a wide ring of grey stones with two long log benches; a striped tent; a small green tent next to a tall wooden post with a brass bell; at the far right the sandy path leaves toward the pond. Tents are about as tall as a grown-up.",
+     "spots": [
+      {
+       "id": "by-yellow-tent",
+       "at": "on the pine needles in front of the yellow tent door, at the far left"
+      },
+      {
+       "id": "log-bench",
+       "at": "on the left log bench beside the fire ring, in the middle of the clearing"
+      },
+      {
+       "id": "by-bell",
+       "at": "on the ground right of the small green tent, beside the bell post"
+      }
+     ]
+    },
+    {
+     "id": "path",
+     "name": "the sandy path",
+     "indoor": false,
+     "layout": "Seen from the side and a little above, a short pale golden sandy path runs from left to right across the lower half, sloping gently down. Pine trunks and ferns edge the near side; at the far right end the pond shows, with tall reeds, round lily pads, and the wide wooden dock. The half-sunk log lies in the water just past the dock's end. Everything is small and far at the right.",
+     "spots": [
+      {
+       "id": "path-start",
+       "at": "at the left end of the path, just right of the camp pines"
+      },
+      {
+       "id": "path-middle",
+       "at": "in the middle of the sandy path"
+      },
+      {
+       "id": "path-end",
+       "at": "at the right end of the path, by the start of the dock"
+      }
+     ]
+    },
+    {
+     "id": "dock",
+     "name": "the dock",
+     "indoor": false,
+     "layout": "Seen from the side and a little above, the sandy shore is at the left. A wide wooden dock of brown planks runs left to right out over still pond water, as wide as three grown-ups standing side by side. Tall dark reeds and round lily pads fill the water behind and beside it. Just beyond the right end of the dock, in the water, lies an old grey half-sunk log. Clear planks fill the middle of the dock.",
+     "spots": [
+      {
+       "id": "dock-near-shore",
+       "at": "on the middle of the planks, left part of the dock near the shore"
+      },
+      {
+       "id": "dock-middle",
+       "at": "on the middle of the planks, in the center of the dock"
+      },
+      {
+       "id": "dock-near-end",
+       "at": "on the middle of the planks, right part of the dock, well short of the end and the log"
+      }
+     ]
+    }
+   ],
+   "props": [
+    {
+     "name": "lantern",
+     "look": "a small round green battery lantern with a handle on top, about the size of two of Felix's hands together, giving a soft glow and never a flame",
+     "place": "camp",
+     "fromPage": 2,
+     "untilPage": 0
+    },
+    {
+     "name": "half-sunk log",
+     "look": "an old grey mossy log lying half under the water just beyond the right end of the dock, with its top dry enough for a hand-sized frog to sit on",
+     "place": "dock",
+     "fromPage": 3,
+     "untilPage": 0
+    },
+    {
+     "name": "red bucket",
+     "look": "a bright red plastic bucket, knee-high to Felix",
+     "place": "camp",
+     "fromPage": 7,
+     "untilPage": 0
+    },
+    {
+     "name": "brass bell",
+     "look": "a shiny brass bell hanging on a tall wooden post beside the ranger's small green tent",
+     "place": "camp",
+     "fromPage": 7,
+     "untilPage": 0
+    }
+   ],
+   "platePlace": "camp",
+   "states": [
+    {
+     "subject": "the sky",
+     "aspect": "sky",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "warm golden afternoon sun, clear blue sky",
+       "because": "under the tall pines"
+      },
+      {
+       "page": 7,
+       "spot": "",
+       "facing": "",
+       "value": "golden sunset, orange and gold sky",
+       "because": "At sunset"
+      },
+      {
+       "page": 8,
+       "spot": "",
+       "facing": "",
+       "value": "dusk, the sky turning blue-purple",
+       "because": "from the dark reeds down by the pond"
+      },
+      {
+       "page": 13,
+       "spot": "",
+       "facing": "",
+       "value": "dark blue night with a few stars",
+       "because": "The light was too small from camp"
+      },
+      {
+       "page": 16,
+       "spot": "",
+       "facing": "",
+       "value": "blue night with a big round moon shining over the pond",
+       "because": "The round moon shone on the pond"
+      }
+     ]
+    },
+    {
+     "subject": "Felix",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "by-yellow-tent",
+       "facing": "",
+       "value": "just right of Grandpa Walt, in front of the yellow tent",
+       "because": "The third time, it stayed."
+      },
+      {
+       "page": 3,
+       "spot": "path-middle",
+       "facing": "right",
+       "value": "just right of Tilly, holding her hand, Grandpa Walt one step behind",
+       "because": "Felix and Tilly went along it holding hands"
+      },
+      {
+       "page": 4,
+       "spot": "by-yellow-tent",
+       "facing": "",
+       "value": "just right of Tilly, in front of the yellow tent",
+       "because": "Back up by the tents"
+      },
+      {
+       "page": 7,
+       "spot": "log-bench",
+       "facing": "",
+       "value": "sitting on the log bench between Tilly on his left and Grandpa Walt on his right",
+       "because": "Felix and Tilly toasted marshmallows on long sticks"
+      },
+      {
+       "page": 11,
+       "spot": "by-yellow-tent",
+       "facing": "right",
+       "value": "at the yellow tent door, Grandpa Walt just left of him",
+       "because": "took the little green lantern off its hook"
+      },
+      {
+       "page": 13,
+       "spot": "path-middle",
+       "facing": "right",
+       "value": "walking ahead, Grandpa Walt one step behind him on his left",
+       "because": "Felix walked down the sandy path with the lantern"
+      },
+      {
+       "page": 14,
+       "spot": "dock-middle",
+       "facing": "right",
+       "value": "standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind",
+       "because": "They marched onto the middle of the wooden dock"
+      },
+      {
+       "page": 19,
+       "spot": "by-bell",
+       "facing": "left",
+       "value": "beside the bell post, Tilly just left of him, Grandpa Walt one step behind on his right",
+       "because": "Felix went back up the path with the lantern"
+      },
+      {
+       "page": 20,
+       "spot": "dock-middle",
+       "facing": "right",
+       "value": "standing in the middle of the dock, Tilly just left of him",
+       "because": "On the dock stood the whole campground"
+      }
+     ]
+    },
+    {
+     "subject": "Felix",
+     "aspect": "moves",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "walks on his own feet, no bike, not carried",
+       "because": "Felix had come to camp"
+      }
+     ]
+    },
+    {
+     "subject": "Felix",
+     "aspect": "wears",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "wears their usual outfit from the character sheet",
+       "because": "Felix had come to camp"
+      }
+     ]
+    },
+    {
+     "subject": "Felix",
+     "aspect": "holds",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "nothing in his hands",
+       "because": "Felix grinned"
+      },
+      {
+       "page": 2,
+       "spot": "",
+       "facing": "",
+       "value": "the little green lantern, hanging it on its hook",
+       "because": "Felix hung the little green lantern on its hook"
+      },
+      {
+       "page": 3,
+       "spot": "",
+       "facing": "",
+       "value": "Tilly's hand in his left hand",
+       "because": "holding hands"
+      },
+      {
+       "page": 4,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms up like branches",
+       "because": "everyone froze with their arms up like branches"
+      },
+      {
+       "page": 6,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms down",
+       "because": "Felix smiled"
+      },
+      {
+       "page": 7,
+       "spot": "",
+       "facing": "",
+       "value": "a long stick with a toasting marshmallow",
+       "because": "toasted marshmallows on long sticks"
+      },
+      {
+       "page": 10,
+       "spot": "",
+       "facing": "",
+       "value": "the long stick with one last bite of marshmallow, resting on his knee",
+       "because": "Felix stayed on the log bench"
+      },
+      {
+       "page": 11,
+       "spot": "",
+       "facing": "",
+       "value": "the little green lantern in his right hand",
+       "because": "took the little green lantern off its hook"
+      },
+      {
+       "page": 13,
+       "spot": "",
+       "facing": "",
+       "value": "the lantern in his right hand and Tilly's hand in his left hand",
+       "because": "took Felix's hand"
+      },
+      {
+       "page": 15,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms up like branches, the lantern set on the dock",
+       "because": "They all froze with their arms up like branches"
+      },
+      {
+       "page": 17,
+       "spot": "",
+       "facing": "",
+       "value": "the lantern lifted high in his right hand, left arm down",
+       "because": "Felix lifted the lantern"
+      },
+      {
+       "page": 19,
+       "spot": "",
+       "facing": "",
+       "value": "the lantern in his right hand and Tilly's hand in his left hand",
+       "because": "Tilly holding his hand"
+      },
+      {
+       "page": 20,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms up like branches",
+       "because": "with their arms up like branches"
+      }
+     ]
+    },
+    {
+     "subject": "Felix",
+     "aspect": "state",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "grinning proudly",
+       "because": "Felix grinned"
+      },
+      {
+       "page": 6,
+       "spot": "",
+       "facing": "",
+       "value": "smiling, calm after being very still",
+       "because": "Being that still had felt very good"
+      },
+      {
+       "page": 8,
+       "spot": "",
+       "facing": "",
+       "value": "wide-eyed and still",
+       "because": "every eye was wide"
+      },
+      {
+       "page": 11,
+       "spot": "",
+       "facing": "",
+       "value": "tummy fluttery but brave, taking a slow breath",
+       "because": "Felix's tummy fluttered"
+      },
+      {
+       "page": 15,
+       "spot": "",
+       "facing": "",
+       "value": "looking down at his boot, standing frozen like a tree",
+       "because": "Felix looked down at his boot"
+      },
+      {
+       "page": 17,
+       "spot": "",
+       "facing": "",
+       "value": "amazed, eyes on the frog",
+       "because": "Slowly, Felix lifted the lantern"
+      },
+      {
+       "page": 18,
+       "spot": "",
+       "facing": "",
+       "value": "whispering with a smile",
+       "because": "whispered Felix"
+      },
+      {
+       "page": 19,
+       "spot": "",
+       "facing": "",
+       "value": "smiling, inviting the others softly",
+       "because": "Felix said"
+      },
+      {
+       "page": 20,
+       "spot": "",
+       "facing": "",
+       "value": "calm, standing still as a tree",
+       "because": "as still as trees"
+      }
+     ]
+    },
+    {
+     "subject": "Grandpa Walt",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "by-yellow-tent",
+       "facing": "",
+       "value": "just left of Felix, by the yellow tent",
+       "because": "put up the big yellow tent"
+      },
+      {
+       "page": 3,
+       "spot": "path-middle",
+       "facing": "right",
+       "value": "one step behind Felix and Tilly, just left of them",
+       "because": "Grandpa Walt walked one step behind"
+      },
+      {
+       "page": 4,
+       "spot": "by-yellow-tent",
+       "facing": "",
+       "value": "just left of Tilly, by the yellow tent",
+       "because": "Back up by the tents"
+      },
+      {
+       "page": 7,
+       "spot": "log-bench",
+       "facing": "",
+       "value": "sitting on the log bench just right of Felix",
+       "because": "with Grandpa Walt beside them"
+      },
+      {
+       "page": 11,
+       "spot": "by-yellow-tent",
+       "facing": "right",
+       "value": "just left of Felix at the yellow tent",
+       "because": "with Grandpa Walt close by"
+      },
+      {
+       "page": 13,
+       "spot": "path-middle",
+       "facing": "right",
+       "value": "one step behind Felix, just left of him and Tilly",
+       "because": "Grandpa Walt walked one step behind"
+      },
+      {
+       "page": 14,
+       "spot": "dock-middle",
+       "facing": "right",
+       "value": "one step behind Felix and Tilly, just left of them",
+       "because": "They marched onto the middle of the wooden dock"
+      },
+      {
+       "page": 19,
+       "spot": "by-bell",
+       "facing": "left",
+       "value": "one step behind Felix, just right of him",
+       "because": "Grandpa Walt one step behind"
+      },
+      {
+       "page": 20,
+       "spot": "dock-middle",
+       "facing": "right",
+       "value": "just left of Tilly",
+       "because": "On the dock stood the whole campground"
+      }
+     ]
+    },
+    {
+     "subject": "Grandpa Walt",
+     "aspect": "moves",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "walks on his own feet",
+       "because": "Felix had come to camp at Pinecone Pond with Grandpa Walt"
+      }
+     ]
+    },
+    {
+     "subject": "Grandpa Walt",
+     "aspect": "wears",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "wears their usual outfit from the character sheet",
+       "because": "with Grandpa Walt"
+      }
+     ]
+    },
+    {
+     "subject": "Grandpa Walt",
+     "aspect": "holds",
+     "steps": [
+      {
+       "page": 4,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms up like branches",
+       "because": "everyone froze with their arms up like branches"
+      },
+      {
+       "page": 6,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms down",
+       "because": "Then Tilly giggled"
+      },
+      {
+       "page": 9,
+       "spot": "",
+       "facing": "",
+       "value": "one hand on Felix's shoulder",
+       "because": "Grandpa Walt quietly put a hand on Felix's shoulder"
+      },
+      {
+       "page": 10,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, hands resting on his knees",
+       "because": "Grandpa Walt beside him, eyes on the dark reeds"
+      },
+      {
+       "page": 13,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, hands at his sides",
+       "because": "Grandpa Walt walked one step behind"
+      },
+      {
+       "page": 15,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms up like branches, steady",
+       "because": "They all froze with their arms up like branches"
+      },
+      {
+       "page": 19,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, hands at his sides",
+       "because": "Grandpa Walt one step behind"
+      },
+      {
+       "page": 20,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms up like branches",
+       "because": "with their arms up like branches"
+      }
+     ]
+    },
+    {
+     "subject": "Grandpa Walt",
+     "aspect": "state",
+     "steps": [
+      {
+       "page": 4,
+       "spot": "",
+       "facing": "",
+       "value": "leaning like a wobbly tree, flat tweed cap slid sideways",
+       "because": "his flat tweed cap slid sideways"
+      },
+      {
+       "page": 6,
+       "spot": "",
+       "facing": "",
+       "value": "standing straight, flat tweed cap back in place",
+       "because": "Then Tilly giggled"
+      },
+      {
+       "page": 16,
+       "spot": "",
+       "facing": "",
+       "value": "standing steady, hardly wobbling",
+       "because": "Grandpa Walt hardly wobbled at all"
+      }
+     ]
+    },
+    {
+     "subject": "Tilly",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 2,
+       "spot": "by-yellow-tent",
+       "facing": "",
+       "value": "just left of Felix, by the open yellow tent",
+       "because": "Tilly, Felix's little sister, shared the yellow tent too"
+      },
+      {
+       "page": 3,
+       "spot": "path-middle",
+       "facing": "right",
+       "value": "just left of Felix, holding his hand",
+       "because": "Felix and Tilly went along it holding hands"
+      },
+      {
+       "page": 4,
+       "spot": "by-yellow-tent",
+       "facing": "",
+       "value": "just left of Felix, in front of the yellow tent",
+       "because": "Back up by the tents"
+      },
+      {
+       "page": 7,
+       "spot": "log-bench",
+       "facing": "",
+       "value": "sitting on the log bench just left of Felix",
+       "because": "Felix and Tilly toasted marshmallows"
+      },
+      {
+       "page": 10,
+       "spot": "camp",
+       "facing": "",
+       "value": "inside the yellow tent, zipped in",
+       "because": "Tilly dove into the yellow tent"
+      },
+      {
+       "page": 13,
+       "spot": "path-middle",
+       "facing": "right",
+       "value": "just left of Felix, holding his hand",
+       "because": "She hurried after them and took Felix's hand"
+      },
+      {
+       "page": 14,
+       "spot": "dock-middle",
+       "facing": "right",
+       "value": "just left of Felix in the middle of the dock",
+       "because": "They marched onto the middle of the wooden dock"
+      },
+      {
+       "page": 19,
+       "spot": "by-bell",
+       "facing": "left",
+       "value": "just left of Felix, holding his hand",
+       "because": "Tilly holding his hand"
+      },
+      {
+       "page": 20,
+       "spot": "dock-middle",
+       "facing": "right",
+       "value": "just left of Felix in the middle of the dock",
+       "because": "On the dock stood the whole campground"
+      }
+     ]
+    },
+    {
+     "subject": "Tilly",
+     "aspect": "moves",
+     "steps": [
+      {
+       "page": 2,
+       "spot": "",
+       "facing": "",
+       "value": "walks on her own feet, not carried",
+       "because": "Tilly, Felix's little sister"
+      }
+     ]
+    },
+    {
+     "subject": "Tilly",
+     "aspect": "wears",
+     "steps": [
+      {
+       "page": 2,
+       "spot": "",
+       "facing": "",
+       "value": "wears their usual outfit from the character sheet",
+       "because": "Tilly, Felix's little sister"
+      }
+     ]
+    },
+    {
+     "subject": "Tilly",
+     "aspect": "holds",
+     "steps": [
+      {
+       "page": 3,
+       "spot": "",
+       "facing": "",
+       "value": "Felix's hand in her right hand",
+       "because": "holding hands"
+      },
+      {
+       "page": 4,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms up like branches",
+       "because": "everyone froze with their arms up like branches"
+      },
+      {
+       "page": 6,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms down",
+       "because": "Then Tilly giggled"
+      },
+      {
+       "page": 7,
+       "spot": "",
+       "facing": "",
+       "value": "a long stick with a toasting marshmallow",
+       "because": "toasted marshmallows on long sticks"
+      },
+      {
+       "page": 10,
+       "spot": "",
+       "facing": "",
+       "value": "nothing",
+       "because": "Tilly dove into the yellow tent"
+      },
+      {
+       "page": 13,
+       "spot": "",
+       "facing": "",
+       "value": "Felix's hand in her right hand",
+       "because": "took Felix's hand"
+      },
+      {
+       "page": 15,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms up like branches",
+       "because": "They all froze with their arms up like branches"
+      },
+      {
+       "page": 19,
+       "spot": "",
+       "facing": "",
+       "value": "Felix's hand in her right hand",
+       "because": "Tilly holding his hand"
+      },
+      {
+       "page": 20,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms up like branches",
+       "because": "with their arms up like branches"
+      }
+     ]
+    },
+    {
+     "subject": "Tilly",
+     "aspect": "state",
+     "steps": [
+      {
+       "page": 2,
+       "spot": "",
+       "facing": "",
+       "value": "happy, whispering loudly with a hand by her mouth",
+       "because": "Tilly whispered so loudly"
+      },
+      {
+       "page": 6,
+       "spot": "",
+       "facing": "",
+       "value": "giggling",
+       "because": "Then Tilly giggled"
+      },
+      {
+       "page": 8,
+       "spot": "",
+       "facing": "",
+       "value": "wide-eyed and still",
+       "because": "every eye was wide"
+      },
+      {
+       "page": 9,
+       "spot": "",
+       "facing": "",
+       "value": "wide-eyed, whispering",
+       "because": "she asked in a big whisper"
+      },
+      {
+       "page": 13,
+       "spot": "",
+       "facing": "",
+       "value": "a little scared but curious",
+       "because": "I'm still a little scared"
+      },
+      {
+       "page": 15,
+       "spot": "",
+       "facing": "",
+       "value": "giggling, then frozen like a tree",
+       "because": "Tilly giggled"
+      },
+      {
+       "page": 16,
+       "spot": "",
+       "facing": "",
+       "value": "still and quiet, not giggling",
+       "because": "Nobody giggled"
+      },
+      {
+       "page": 18,
+       "spot": "",
+       "facing": "",
+       "value": "smiling a big smile, whispering",
+       "because": "whispered back with a big smile"
+      }
+     ]
+    },
+    {
+     "subject": "Ranger Fernsby",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 7,
+       "spot": "camp",
+       "facing": "",
+       "value": "standing by the fire ring, just right of the log bench, near the brass bell",
+       "because": "Ranger Fernsby set down a red bucket of water by the fire ring"
+      },
+      {
+       "page": 10,
+       "spot": "camp",
+       "facing": "",
+       "value": "inside her small green tent by the bell, zipped in",
+       "because": "the ranger to her small green tent by the bell"
+      },
+      {
+       "page": 19,
+       "spot": "by-bell",
+       "facing": "left",
+       "value": "stepping out of the small green tent, just left of Tilly",
+       "because": "Out came the tall camper, the short camper and Ranger Fernsby"
+      },
+      {
+       "page": 20,
+       "spot": "dock-near-end",
+       "facing": "right",
+       "value": "just right of Felix on the middle of the dock",
+       "because": "On the dock stood the whole campground"
+      }
+     ]
+    },
+    {
+     "subject": "Ranger Fernsby",
+     "aspect": "wears",
+     "steps": [
+      {
+       "page": 7,
+       "spot": "",
+       "facing": "",
+       "value": "wears their usual outfit from the character sheet",
+       "because": "Ranger Fernsby rang her brass bell"
+      }
+     ]
+    },
+    {
+     "subject": "Ranger Fernsby",
+     "aspect": "holds",
+     "steps": [
+      {
+       "page": 7,
+       "spot": "",
+       "facing": "",
+       "value": "the red bucket of water, setting it down",
+       "because": "set down a red bucket of water"
+      },
+      {
+       "page": 9,
+       "spot": "",
+       "facing": "",
+       "value": "one hand holding her hat on",
+       "because": "Ranger Fernsby held on to her hat"
+      },
+      {
+       "page": 10,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both hands free",
+       "because": "the ranger to her small green tent"
+      },
+      {
+       "page": 20,
+       "spot": "",
+       "facing": "",
+       "value": "nothing, both arms up like branches",
+       "because": "with their arms up like branches"
+      }
+     ]
+    },
+    {
+     "subject": "The tall camper",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 7,
+       "spot": "camp",
+       "facing": "",
+       "value": "sitting on a log bench at the right end of the fire ring, close by",
+       "because": "Two more campers, one tall and one short, sat close by"
+      },
+      {
+       "page": 10,
+       "spot": "camp",
+       "facing": "",
+       "value": "inside the big orange tent, zipped in",
+       "because": "The tall camper ran to the orange tent"
+      },
+      {
+       "page": 19,
+       "spot": "camp",
+       "facing": "left",
+       "value": "stepping out of the big orange tent at the left",
+       "because": "Out came the tall camper"
+      },
+      {
+       "page": 20,
+       "spot": "dock-near-shore",
+       "facing": "right",
+       "value": "on the left part of the dock, in the middle of the planks, arms up",
+       "because": "On the dock stood the whole campground"
+      }
+     ]
+    },
+    {
+     "subject": "The short camper",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 7,
+       "spot": "camp",
+       "facing": "",
+       "value": "sitting on the log bench just right of the tall camper",
+       "because": "one tall and one short, sat close by"
+      },
+      {
+       "page": 10,
+       "spot": "camp",
+       "facing": "",
+       "value": "inside the striped tent, zipped in",
+       "because": "the short camper to the striped tent"
+      },
+      {
+       "page": 19,
+       "spot": "camp",
+       "facing": "left",
+       "value": "stepping out of the striped tent, right of the fire ring",
+       "because": "the short camper"
+      },
+      {
+       "page": 20,
+       "spot": "dock-near-shore",
+       "facing": "right",
+       "value": "just right of the tall camper on the middle of the planks, arms up",
+       "because": "On the dock stood the whole campground"
+      }
+     ]
+    },
+    {
+     "subject": "The chipmunk",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 5,
+       "spot": "by-yellow-tent",
+       "facing": "right",
+       "value": "running across Felix's boot, out of the pinecones",
+       "because": "a chipmunk came out of the pinecones and ran right over his boot"
+      },
+      {
+       "page": 6,
+       "spot": "away",
+       "facing": "",
+       "value": "gone, out of sight",
+       "because": "the chipmunk was gone in a flash"
+      }
+     ]
+    },
+    {
+     "subject": "The bullfrog",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 17,
+       "spot": "dock",
+       "facing": "left",
+       "value": "sitting on the half-sunk log in the water just beyond the end of the dock",
+       "because": "On the old log at the end of the dock sat one bullfrog"
+      }
+     ]
+    },
+    {
+     "subject": "The bullfrog",
+     "aspect": "state",
+     "steps": [
+      {
+       "page": 17,
+       "spot": "",
+       "facing": "",
+       "value": "yellow throat puffed out round, golden eyes shining in the lantern light",
+       "because": "its yellow throat puffed out round"
+      },
+      {
+       "page": 18,
+       "spot": "",
+       "facing": "",
+       "value": "singing, yellow throat swelling round",
+       "because": "The bullfrog sang its song again"
+      },
+      {
+       "page": 20,
+       "spot": "",
+       "facing": "",
+       "value": "singing, yellow throat swelling round",
+       "because": "sang the pond"
+      }
+     ]
+    },
+    {
+     "subject": "The bullfrog",
+     "aspect": "count",
+     "steps": [
+      {
+       "page": 17,
+       "spot": "",
+       "facing": "",
+       "value": "one bullfrog in sight, no other frog visible",
+       "because": "sat one bullfrog"
+      }
+     ]
+    },
+    {
+     "subject": "the lantern",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 2,
+       "spot": "by-yellow-tent",
+       "facing": "",
+       "value": "hung on its hook by the yellow tent door",
+       "because": "hung the little green lantern on its hook by the door"
+      },
+      {
+       "page": 11,
+       "spot": "by-yellow-tent",
+       "facing": "",
+       "value": "in Felix's right hand, lifted off its hook",
+       "because": "took the little green lantern off its hook"
+      },
+      {
+       "page": 15,
+       "spot": "dock-middle",
+       "facing": "",
+       "value": "on the dock planks by Felix's feet",
+       "because": "put the lantern on the dock by his feet"
+      },
+      {
+       "page": 17,
+       "spot": "dock-middle",
+       "facing": "",
+       "value": "lifted high in Felix's right hand, shining toward the log",
+       "because": "Felix lifted the lantern"
+      },
+      {
+       "page": 19,
+       "spot": "by-bell",
+       "facing": "",
+       "value": "in Felix's right hand",
+       "because": "back up the path with the lantern"
+      },
+      {
+       "page": 20,
+       "spot": "dock-middle",
+       "facing": "",
+       "value": "on the dock planks by Felix's feet",
+       "because": "The lantern glowed by Felix's feet"
+      }
+     ]
+    },
+    {
+     "subject": "the lantern",
+     "aspect": "state",
+     "steps": [
+      {
+       "page": 2,
+       "spot": "",
+       "facing": "",
+       "value": "small green battery lantern, not lit",
+       "because": "the little green lantern"
+      },
+      {
+       "page": 11,
+       "spot": "",
+       "facing": "",
+       "value": "glowing with a soft warm battery light, no flame",
+       "because": "took the little green lantern off its hook"
+      }
+     ]
+    },
+    {
+     "subject": "the yellow tent",
+     "aspect": "state",
+     "steps": [
+      {
+       "page": 1,
+       "spot": "",
+       "facing": "",
+       "value": "standing up firm and square, door open",
+       "because": "The third time, it stayed."
+      },
+      {
+       "page": 10,
+       "spot": "",
+       "facing": "",
+       "value": "zipped shut",
+       "because": "Tilly dove into the yellow tent"
+      },
+      {
+       "page": 13,
+       "spot": "",
+       "facing": "",
+       "value": "door unzipped and open, empty except for the sleeping bags",
+       "because": "The yellow tent opened a crack"
+      }
+     ]
+    },
+    {
+     "subject": "the sleeping bags",
+     "aspect": "count",
+     "steps": [
+      {
+       "page": 2,
+       "spot": "",
+       "facing": "",
+       "value": "three sleeping bags in a row inside the yellow tent",
+       "because": "They laid their sleeping bags in a row"
+      }
+     ]
+    },
+    {
+     "subject": "the fire ring",
+     "aspect": "state",
+     "steps": [
+      {
+       "page": 7,
+       "spot": "",
+       "facing": "",
+       "value": "a small safe campfire burning inside the ring of stones, flames low",
+       "because": "set down a red bucket of water by the fire ring"
+      },
+      {
+       "page": 10,
+       "spot": "",
+       "facing": "",
+       "value": "fire out, stones and ashes dark and wet with a little steam",
+       "because": "Ranger Fernsby poured the red bucket on the fire"
+      }
+     ]
+    },
+    {
+     "subject": "the red bucket",
+     "aspect": "where",
+     "steps": [
+      {
+       "page": 7,
+       "spot": "camp",
+       "facing": "",
+       "value": "on the ground beside the fire ring",
+       "because": "set down a red bucket of water by the fire ring"
+      }
+     ]
+    },
+    {
+     "subject": "the red bucket",
+     "aspect": "state",
+     "steps": [
+      {
+       "page": 7,
+       "spot": "",
+       "facing": "",
+       "value": "full of water",
+       "because": "a red bucket of water"
+      },
+      {
+       "page": 10,
+       "spot": "",
+       "facing": "",
+       "value": "empty, lying on its side beside the fire ring",
+       "because": "poured the red bucket on the fire"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "pages": [
+  {
+   "n": 1,
+   "text": "Felix had come to camp at Pinecone Pond with Grandpa Walt. Together they put up the big yellow tent under the tall pines. It went up, and it sat down. It went up, and it sat down. The third time, it stayed. Felix grinned.",
+   "scene": {
+    "action": "Felix grins in front of the big yellow dome tent, which now stands firm under tall pines, just right of Grandpa Walt, who stands by the tent door.",
+    "characters": [
+     "Felix (a small boy)",
+     "Grandpa Walt (a tall grandfather)"
+    ],
+    "setting": "Pinecone Pond Campground clearing with pine-needle ground and tall pines around the yellow tent",
+    "mood": "proud, cheerful, golden and warm",
+    "framing": "small airy vignette, wide shot from the side and a little above with space...",
+    "mustShow": [
+     "the big yellow tent standing up firm",
+     "Felix grinning",
+     "Grandpa Walt beside Felix"
+    ],
+    "continuity": "only the yellow tent in the clearing; tall pines all around; nothing else yet",
+    "place": "camp",
+    "plan": {
+     "lines": [
+      "Felix: on the pine needles in front of the yellow tent door, at the far left, just right of Grandpa Walt, in front of the yellow tent; walks on his own feet, no bike, not carried; nothing in his hands; wears their usual outfit from the character sheet; grinning proudly.",
+      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Felix, by the yellow tent; walks on his own feet; wears their usual outfit from the character sheet.",
+      "The yellow tent: standing up firm and square, door open.",
+      "The sky and light: warm golden afternoon sun, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 2,
+   "text": "Tilly, Felix's little sister, shared the yellow tent too. They laid their sleeping bags in a row, and Felix hung the little green lantern on its hook by the door. Tilly whispered so loudly that everyone could hear. \"I LIKE IT HERE.\"",
+   "scene": {
+    "action": "Felix hangs the little green lantern on its hook by the open door of the yellow tent. Tilly stands just left of him whispering loudly with a hand by her mouth, and Grandpa Walt stands just left of Tilly.",
+    "characters": [
+     "Felix (a small boy)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Grandpa Walt (a tall grandfather)"
+    ],
+    "setting": "in front of the open yellow tent under the pines",
+    "mood": "cozy, happy",
+    "framing": "small airy vignette, medium shot from the side, tent door facing us, space...",
+    "mustShow": [
+     "three sleeping bags in a row inside the open tent",
+     "Felix hanging the little green lantern on its hook by the door",
+     "Tilly whispering loudly with a big happy face"
+    ],
+    "continuity": "the tent is the same roomy yellow dome as before",
+    "place": "camp",
+    "plan": {
+     "lines": [
+      "Felix: on the pine needles in front of the yellow tent door, at the far left, just right of Grandpa Walt, in front of the yellow tent; walks on his own feet, no bike, not carried; the little green lantern, hanging it on its hook; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Felix, by the yellow tent; walks on his own feet; wears their usual outfit from the character sheet.",
+      "Tilly: on the pine needles in front of the yellow tent door, at the far left, just left of Felix, by the open yellow tent; walks on her own feet, not carried; wears their usual outfit from the character sheet; happy, whispering loudly with a hand by her mouth.",
+      "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
+      "The yellow tent: standing up firm and square, door open.",
+      "The sleeping bags: three sleeping bags in a row inside the yellow tent.",
+      "The sky and light: warm golden afternoon sun, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 3,
+   "text": "A short sandy path led from the tents down to the pond. Felix and Tilly went along it holding hands, and Grandpa Walt walked one step behind. They saw tall reeds, lily pads, a wide wooden dock, and an old log half sunk in the water at the end of the dock.",
+   "scene": {
+    "action": "Felix and Tilly walk along the short sandy path holding hands, heading right, Tilly just left of Felix, with Grandpa Walt one step behind them on their left. At the right end of the path the pond shows.",
+    "characters": [
+     "Felix (a small boy)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Grandpa Walt (a tall grandfather)"
+    ],
+    "setting": "the sandy path sloping toward the pond, pines on the near side",
+    "mood": "curious, gentle",
+    "framing": "small airy vignette, wide side view, path running left to right, pond small...",
+    "mustShow": [
+     "Felix and Tilly holding hands",
+     "Grandpa Walt one step behind them",
+     "tall reeds and lily pads by the pond",
+     "the wide wooden dock with the old log half sunk in the water at its end"
+    ],
+    "continuity": "the dock, reeds, lily pads and the half-sunk log are far ahead at the right and look calm and ordinary",
+    "place": "path",
+    "plan": {
+     "lines": [
+      "Felix: in the middle of the sandy path, just right of Tilly, holding her hand, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; Tilly's hand in his left hand; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: in the middle of the sandy path, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; wears their usual outfit from the character sheet.",
+      "Tilly: in the middle of the sandy path, just left of Felix, holding his hand, facing right; walks on her own feet, not carried; Felix's hand in her right hand; wears their usual outfit from the character sheet.",
+      "The sky and light: warm golden afternoon sun, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 4,
+   "text": "Back up by the tents, they played Trees. When somebody called \"Trees!\", everyone froze with their arms up like branches. Grandpa Walt was a very wobbly tree. He leaned left, he leaned right, and his flat tweed cap slid sideways.",
+   "scene": {
+    "action": "In front of the yellow tent the three play Trees, all frozen with arms up like branches. Left to right: Grandpa Walt leaning like a very wobbly tree with his tweed cap sliding sideways, Tilly, and Felix.",
+    "characters": [
+     "Grandpa Walt (a tall grandfather)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Felix (a small boy)"
+    ],
+    "setting": "pine-needle clearing in front of the yellow tent",
+    "mood": "silly, playful",
+    "framing": "small airy vignette, medium-wide shot from the side, space around",
+    "mustShow": [
+     "everyone frozen with arms up like branches",
+     "Grandpa Walt leaning, flat tweed cap sliding sideways"
+    ],
+    "continuity": "the yellow tent stands behind them",
+    "place": "camp",
+    "plan": {
+     "lines": [
+      "Felix: on the pine needles in front of the yellow tent door, at the far left, just right of Tilly, in front of the yellow tent; walks on his own feet, no bike, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Tilly, by the yellow tent; walks on his own feet; nothing, both arms up like branches; wears their usual outfit from the character sheet; leaning like a wobbly tree, flat tweed cap slid sideways.",
+      "Tilly: on the pine needles in front of the yellow tent door, at the far left, just left of Felix, in front of the yellow tent; walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet.",
+      "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
+      "The yellow tent: standing up firm and square, door open.",
+      "The sky and light: warm golden afternoon sun, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 5,
+   "text": "Felix was the stillest tree of all. He did not wiggle, and he did not blink. He was so still that a chipmunk came out of the pinecones and ran right over his boot.",
+   "scene": {
+    "action": "Felix stands as the stillest tree, both arms up, not blinking, while a chipmunk runs right over his tan boot, coming out of the pinecones. Tilly and Grandpa Walt stand frozen with arms up nearby, left of him.",
+    "characters": [
+     "Felix (a small boy)",
+     "The chipmunk (a small real reddish-brown chipmunk)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Grandpa Walt (a tall grandfather)"
+    ],
+    "setting": "pine-needle ground with pinecones by the yellow tent",
+    "mood": "hushed, wondering",
+    "framing": "small airy vignette, closer shot at Felix's boots and face, from the side",
+    "mustShow": [
+     "Felix perfectly still with both arms up",
+     "a real chipmunk with black and white back stripes running over Felix's boot",
+     "pinecones on the ground"
+    ],
+    "continuity": "the chipmunk is a real animal, small and not touched by anyone",
+    "place": "camp",
+    "plan": {
+     "lines": [
+      "Felix: on the pine needles in front of the yellow tent door, at the far left, just right of Tilly, in front of the yellow tent; walks on his own feet, no bike, not carried; nothing; wears their usual outfit from the character sheet.",
+      "The chipmunk: on the pine needles in front of the yellow tent door, at the far left, running across Felix's boot, out of the pinecones, facing right.",
+      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Tilly, by the yellow tent; walks on his own feet; nothing; wears their usual outfit from the character sheet.",
+      "Tilly: on the pine needles in front of the yellow tent door, at the far left, just left of Felix, in front of the yellow tent; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet.",
+      "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
+      "The sky and light: warm golden afternoon sun, clear blue sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 6,
+   "text": "Then Tilly giggled, and the chipmunk was gone in a flash. Only a few pine needles swished where it had been. Felix smiled. Being that still had felt very good.",
+   "scene": {
+    "action": "Tilly giggles with her arms down, the chipmunk is gone, and a few pine needles swirl where it had been. Felix smiles with his arms down.",
+    "characters": [
+     "Felix (a small boy)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Grandpa Walt (a tall grandfather)"
+    ],
+    "setting": "pine-needle ground by the yellow tent",
+    "mood": "light, happy",
+    "framing": "small airy vignette, medium shot from the side with space around",
+    "mustShow": [
+     "Tilly giggling",
+     "a few pine needles swishing in the air where the chipmunk was, no chipmunk in sight",
+     "Felix smiling"
+    ],
+    "continuity": "the game has ended and Grandpa Walt's cap is straight again",
+    "place": "camp",
+    "plan": {
+     "lines": [
+      "Felix: on the pine needles in front of the yellow tent door, at the far left, just right of Tilly, in front of the yellow tent; walks on his own feet, no bike, not carried; nothing, both arms down; wears their usual outfit from the character sheet; smiling, calm after being very still.",
+      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Tilly, by the yellow tent; walks on his own feet; nothing, both arms down; wears their usual outfit from the character sheet; standing straight, flat tweed cap back in place.",
+      "Tilly: on the pine needles in front of the yellow tent door, at the far left, just left of Felix, in front of the yellow tent; walks on her own feet, not carried; nothing, both arms down; wears their usual outfit from the character sheet; giggling.",
+      "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
+      "The sky and light: warm golden afternoon sun, clear blue sky."
+     ],
+     "away": [
+      "The chipmunk (gone, out of sight)"
+     ]
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 7,
+   "text": "At sunset, Ranger Fernsby rang her brass bell. Tonight was Campfire Night! Two more campers, one tall and one short, sat close by. Felix and Tilly toasted marshmallows on long sticks, with Grandpa Walt beside them. Ranger Fernsby set down a red bucket of water by the fire ring. Then they all sang a song.",
+   "scene": {
+    "action": "At sunset, Felix sits on the log bench between Tilly on his left and Grandpa Walt on his right, toasting marshmallows on long sticks over a small safe fire. Ranger Fernsby stands by the fire ring setting down the red bucket of water, with the brass bell on its post behind her. The tall camper and short camper sit close by on a bench at the right end, and everyone sings.",
+    "characters": [
+     "Felix (a small boy)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Grandpa Walt (a tall grandfather)",
+     "Ranger Fernsby (a tall grown-up woman, the camp ranger)",
+     "The tall camper (a tall grown-up camper)",
+     "The short camper (a short grown-up camper)"
+    ],
+    "setting": "the stone fire ring with log benches in the camp clearing",
+    "mood": "warm, golden, singing together",
+    "framing": "small airy vignette, medium-wide from the side and a little above, fire in...",
+    "mustShow": [
+     "Felix and Tilly toasting marshmallows on long sticks beside Grandpa Walt",
+     "the red bucket of water by the fire ring",
+     "the brass bell on its post",
+     "Ranger Fernsby",
+     "the tall camper and the short camper close by",
+     "everyone singing"
+    ],
+    "continuity": "the fire stays inside the ring of stones; children sit next to a grown-up",
+    "place": "camp",
+    "plan": {
+     "lines": [
+      "Felix: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench between Tilly on his left and Grandpa Walt on his right; walks on his own feet, no bike, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just right of Felix; walks on his own feet; nothing; wears their usual outfit from the character sheet.",
+      "Ranger Fernsby: at the camp, standing by the fire ring, just right of the log bench, near the brass bell; the red bucket of water, setting it down; wears their usual outfit from the character sheet.",
+      "The tall camper: at the camp, sitting on a log bench at the right end of the fire ring, close by.",
+      "The short camper: at the camp, sitting on the log bench just right of the tall camper.",
+      "Tilly: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just left of Felix; walks on her own feet, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet.",
+      "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
+      "The fire ring: a small safe campfire burning inside the ring of stones, flames low.",
+      "The red bucket: at the camp, on the ground beside the fire ring; full of water.",
+      "The sky and light: golden sunset, orange and gold sky."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 8,
+   "text": "The song ended. Then, from the dark reeds down by the pond, came a deep, deep sound. \"Brr-rumm.\" Nobody around the fire moved. Marshmallows stopped halfway to mouths, and every eye was wide.",
+   "scene": {
+    "action": "Around the fire ring at dusk, everyone freezes. On the left log bench beside the fire ring, Tilly sits just left of Felix and Grandpa Walt sits just right of him; marshmallows on long sticks stop halfway to mouths and every eye is wide. Ranger Fernsby stands just right of the log bench near the brass bell, holding nothing, with the red bucket of water on the ground beside the fire ring. The...",
+    "characters": [
+     "Felix (a small boy)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Grandpa Walt (a tall grandfather)",
+     "Ranger Fernsby (a tall grown-up woman, the camp ranger)",
+     "The tall camper (a tall grown-up camper)",
+     "The short camper (a short grown-up camper)"
+    ],
+    "setting": "around the fire ring at dusk in the camp clearing under the tall pines, pine-needle ground",
+    "mood": "hushed, wide-eyed and still",
+    "framing": "small airy vignette, medium shot from the side, faces clear, dark path and...",
+    "mustShow": [
+     "marshmallows stopped halfway to mouths",
+     "every eye wide",
+     "Ranger Fernsby holding nothing, the red bucket of water on the ground beside the fire ring",
+     "dark reeds far off to the right, no monster"
+    ],
+    "continuity": "no monster is ever drawn; only dark reeds",
+    "place": "camp",
+    "plan": {
+     "lines": [
+      "Felix: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench between Tilly on his left and Grandpa Walt on his right; walks on his own feet, no bike, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet; wide-eyed and still.",
+      "Grandpa Walt: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just right of Felix; walks on his own feet; nothing; wears their usual outfit from the character sheet.",
+      "Ranger Fernsby: at the camp, standing by the fire ring, just right of the log bench, near the brass bell; nothing; wears their usual outfit from the character sheet.",
+      "The tall camper: at the camp, sitting on a log bench at the right end of the fire ring, close by.",
+      "The short camper: at the camp, sitting on the log bench just right of the tall camper.",
+      "Tilly: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just left of Felix; walks on her own feet, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet; wide-eyed and still.",
+      "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
+      "The fire ring: a small safe campfire burning inside the ring of stones, flames low.",
+      "The red bucket: at the camp, on the ground beside the fire ring; full of water.",
+      "The sky and light: dusk, the sky turning blue-purple."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 9,
+   "text": "The tall camper said, \"A cow?\" The short camper said, \"A boat?\" \"A bus!\" cried Tilly. Then she asked in a big whisper, \"Is it a monster?\" Ranger Fernsby held on to her hat. She was new, only one week on the job. \"It is a monster,\" she whispered. Grandpa Walt quietly put a hand on Felix's shoulder.",
+   "scene": {
+    "action": "The tall camper and short camper look puzzled, Tilly whispers wide-eyed, Ranger Fernsby holds on to her hat, and Grandpa Walt quietly puts a hand on Felix's shoulder on the log bench.",
+    "characters": [
+     "Felix (a small boy)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Grandpa Walt (a tall grandfather)",
+     "Ranger Fernsby (a tall grown-up woman, the camp ranger)",
+     "The tall camper (a tall grown-up camper)",
+     "The short camper (a short grown-up camper)"
+    ],
+    "setting": "around the fire ring at dusk",
+    "mood": "silly alarm, gentle",
+    "framing": "small airy vignette, medium shot from the side",
+    "mustShow": [
+     "the tall camper and short camper wondering with puzzled faces",
+     "Tilly whispering, wide-eyed",
+     "Ranger Fernsby holding on to her hat",
+     "Grandpa Walt's hand on Felix's shoulder"
+    ],
+    "continuity": "nobody is laughed at; no monster is drawn",
+    "place": "camp",
+    "plan": {
+     "lines": [
+      "Felix: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench between Tilly on his left and Grandpa Walt on his right; walks on his own feet, no bike, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just right of Felix; walks on his own feet; one hand on Felix's shoulder; wears their usual outfit from the character sheet.",
+      "Ranger Fernsby: at the camp, standing by the fire ring, just right of the log bench, near the brass bell; one hand holding her hat on; wears their usual outfit from the character sheet.",
+      "The tall camper: at the camp, sitting on a log bench at the right end of the fire ring, close by.",
+      "The short camper: at the camp, sitting on the log bench just right of the tall camper.",
+      "Tilly: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just left of Felix; walks on her own feet, not carried; a long stick with a toasting marshmallow; wears their usual outfit from the character sheet; wide-eyed, whispering.",
+      "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
+      "The red bucket: at the camp, on the ground beside the fire ring; full of water.",
+      "The sky and light: dusk, the sky turning blue-purple."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 10,
+   "text": "Ranger Fernsby poured the red bucket on the fire. Hiss! The tall camper ran to the orange tent, the short camper to the striped tent, the ranger to her small green tent by the bell. Zip, zip, zip! Tilly dove into the yellow tent. Felix stayed on the log bench, Grandpa Walt beside him, eyes on the dark reeds.",
+   "scene": {
+    "action": "After the bucket was poured, the fire ring is dark and wet with a little steam and the red bucket lies empty on its side beside it. The orange, striped, small green and yellow tents are all zipped shut. Felix sits on the left log bench with only Grandpa Walt just right of him and nobody on his left, both with eyes on the dark reeds.",
+    "characters": [
+     "Felix (a small boy)",
+     "Grandpa Walt (a tall grandfather)",
+     "Tilly",
+     "Ranger Fernsby",
+     "The tall camper",
+     "The short camper"
+    ],
+    "setting": "the camp clearing at blue dusk, pine-needle ground under tall pines",
+    "mood": "quiet, tense and watchful",
+    "framing": "small airy vignette, wide shot from the side showing the tents, ring and bench",
+    "mustShow": [
+     "the fire ring dark and wet with a little steam",
+     "the empty red bucket on its side",
+     "all the tents zipped shut",
+     "Felix on the log bench with only Grandpa Walt just right of him, looking toward the dark reeds"
+    ],
+    "continuity": "the tents are zipped shut with nobody visible",
+    "place": "camp",
+    "plan": {
+     "lines": [
+      "Felix: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench; walks on his own feet, no bike, not carried; the long stick with one last bite of marshmallow, resting on his knee; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the left log bench beside the fire ring, in the middle of the clearing, sitting on the log bench just right of Felix; walks on his own feet; nothing, hands resting on his knees; wears their usual outfit from the character sheet.",
+      "Tilly: at the camp, inside the yellow tent, zipped in; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet.",
+      "Ranger Fernsby: at the camp, inside her small green tent by the bell, zipped in; nothing, both hands free; wears their usual outfit from the character sheet.",
+      "The tall camper: at the camp, inside the big orange tent, zipped in.",
+      "The short camper: at the camp, inside the striped tent, zipped in.",
+      "The lantern: on the pine needles in front of the yellow tent door, at the far left, hung on its hook by the yellow tent door; small green battery lantern, not lit.",
+      "The yellow tent: zipped shut.",
+      "The fire ring: fire out, stones and ashes dark and wet with a little steam.",
+      "The red bucket: at the camp, on the ground beside the fire ring; empty, lying on its side beside the fire ring.",
+      "The sky and light: dusk, the sky turning blue-purple."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 11,
+   "text": "Zip! Zip! Zip! Every tent was shut. Felix was still on the log bench, with Grandpa Walt close by. Felix's tummy fluttered, but he took a slow breath. \"I want to see what it is, so nobody has to hide,\" he thought. He ate his last bite of marshmallow and took the little green lantern off its hook.",
+   "scene": {
+    "action": "Felix stands at the zipped yellow tent door and lifts the little green lantern off its hook with a slow breath, a last bite of marshmallow eaten, while Grandpa Walt stands just left of him.",
+    "characters": [
+     "Felix (a small boy)",
+     "Grandpa Walt (a tall grandfather)",
+     "Tilly",
+     "Ranger Fernsby",
+     "The tall camper",
+     "The short camper"
+    ],
+    "setting": "in front of the yellow tent with the other tents zipped shut behind and the dark wet fire ring",
+    "mood": "brave, quiet",
+    "framing": "small airy vignette, medium shot from the side, Felix facing right",
+    "mustShow": [
+     "Felix lifting the little green lantern off its hook",
+     "Grandpa Walt close by",
+     "every tent zipped shut"
+    ],
+    "continuity": "the lantern runs on batteries, never a flame",
+    "place": "camp",
+    "plan": {
+     "lines": [
+      "Felix: on the pine needles in front of the yellow tent door, at the far left, at the yellow tent door, Grandpa Walt just left of him, facing right; walks on his own feet, no bike, not carried; the little green lantern in his right hand; wears their usual outfit from the character sheet; tummy fluttery but brave, taking a slow breath.",
+      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Felix at the yellow tent, facing right; walks on his own feet; nothing; wears their usual outfit from the character sheet.",
+      "Tilly: at the camp, inside the yellow tent, zipped in; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet.",
+      "Ranger Fernsby: at the camp, inside her small green tent by the bell, zipped in; nothing; wears their usual outfit from the character sheet.",
+      "The tall camper: at the camp, inside the big orange tent, zipped in.",
+      "The short camper: at the camp, inside the striped tent, zipped in.",
+      "The lantern: on the pine needles in front of the yellow tent door, at the far left, in Felix's right hand, lifted off its hook; glowing with a soft warm battery light, no flame.",
+      "The yellow tent: zipped shut.",
+      "The red bucket: at the camp, on the ground beside the fire ring; empty, lying on its side beside the fire ring.",
+      "The sky and light: dusk, the sky turning blue-purple."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 12,
+   "text": "Beside the yellow tent, Felix held the lantern up high. It lit two boots and some pine needles. Far down the path, the reeds stayed as dark as before. \"Brr-rumm,\" went the dark.",
+   "scene": {
+    "action": "Beside the yellow tent, Felix holds the lantern up high, facing right, with Grandpa Walt just left of him. Its small glow lights only two boots and some pine needles, while the path far beyond stays dark.",
+    "characters": [
+     "Felix (a small boy)",
+     "Grandpa Walt (a tall grandfather)",
+     "Tilly",
+     "Ranger Fernsby",
+     "The tall camper",
+     "The short camper"
+    ],
+    "setting": "beside the yellow tent, looking toward the dark path",
+    "mood": "small light in a big dark, gentle",
+    "framing": "small airy vignette, wide from the side, path stretching dark to the right",
+    "mustShow": [
+     "the lantern's small glow lighting only two boots and pine needles",
+     "the path beyond still dark",
+     "dark reeds far down the path"
+    ],
+    "continuity": "the reeds far down the path are dark; no monster",
+    "place": "camp",
+    "plan": {
+     "lines": [
+      "Felix: on the pine needles in front of the yellow tent door, at the far left, at the yellow tent door, Grandpa Walt just left of him, facing right; walks on his own feet, no bike, not carried; the little green lantern in his right hand; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the pine needles in front of the yellow tent door, at the far left, just left of Felix at the yellow tent, facing right; walks on his own feet; nothing; wears their usual outfit from the character sheet.",
+      "Tilly: at the camp, inside the yellow tent, zipped in; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet.",
+      "Ranger Fernsby: at the camp, inside her small green tent by the bell, zipped in; nothing; wears their usual outfit from the character sheet.",
+      "The tall camper: at the camp, inside the big orange tent, zipped in.",
+      "The short camper: at the camp, inside the striped tent, zipped in.",
+      "The lantern: on the pine needles in front of the yellow tent door, at the far left, in Felix's right hand, lifted off its hook; glowing with a soft warm battery light, no flame.",
+      "The yellow tent: zipped shut.",
+      "The red bucket: at the camp, on the ground beside the fire ring; empty, lying on its side beside the fire ring.",
+      "The sky and light: dusk, the sky turning blue-purple."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 13,
+   "text": "The light was too small from camp, so Felix walked down the sandy path with the lantern, and Grandpa Walt walked one step behind. Zip! The yellow tent opened a crack. \"I'm still a little scared,\" whispered Tilly, \"but I want to see too.\" She hurried after them and took Felix's hand.",
+   "scene": {
+    "action": "Felix walks down the sandy path to the right, lantern in his right hand, with Grandpa Walt one step behind on his left. Tilly has just hurried after them and takes Felix's hand, standing just left of him.",
+    "characters": [
+     "Felix (a small boy)",
+     "Grandpa Walt (a tall grandfather)",
+     "Tilly (a little girl, smaller than Felix)"
+    ],
+    "setting": "the sandy path at night, pond ahead",
+    "mood": "brave, gentle",
+    "framing": "small airy vignette, wide side view, path running left to right",
+    "mustShow": [
+     "Felix carrying the lantern down the path",
+     "Grandpa Walt one step behind Felix",
+     "Tilly taking Felix's hand"
+    ],
+    "continuity": "Grandpa Walt never leads or points; the reeds ahead are dark",
+    "place": "path",
+    "plan": {
+     "lines": [
+      "Felix: in the middle of the sandy path, walking ahead, Grandpa Walt one step behind him on his left, facing right; walks on his own feet, no bike, not carried; the lantern in his right hand and Tilly's hand in his left hand; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: in the middle of the sandy path, one step behind Felix, just left of him and Tilly, facing right; walks on his own feet; nothing, hands at his sides; wears their usual outfit from the character sheet.",
+      "Tilly: in the middle of the sandy path, just left of Felix, holding his hand, facing right; walks on her own feet, not carried; Felix's hand in her right hand; wears their usual outfit from the character sheet; a little scared but curious.",
+      "The sky and light: dark blue night with a few stars."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 14,
+   "text": "They marched onto the middle of the wooden dock. Clomp, clomp, clomp! The deep sound stopped. The pond went quiet. Felix shone the lantern all around. It showed reeds and lily pads, and nothing else.",
+   "scene": {
+    "action": "Felix, Tilly just left of him, and Grandpa Walt one step behind stand in the middle of the wooden dock. Felix shines the lantern across reeds and lily pads, and the pond is quiet.",
+    "characters": [
+     "Felix (a small boy)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Grandpa Walt (a tall grandfather)"
+    ],
+    "setting": "the middle of the wide dock at night, with the right end and log cropped out of view",
+    "mood": "quiet, curious",
+    "framing": "small airy vignette, side view from a little above, dock planks and reeds,...",
+    "mustShow": [
+     "the three on the middle of the wooden dock",
+     "lantern light showing reeds and lily pads and nothing else",
+     "the calm quiet pond"
+    ],
+    "continuity": "nobody is near the edge or the water",
+    "place": "dock",
+    "plan": {
+     "lines": [
+      "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; the lantern in his right hand and Tilly's hand in his left hand; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing; wears their usual outfit from the character sheet.",
+      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; Felix's hand in her right hand; wears their usual outfit from the character sheet.",
+      "The sky and light: dark blue night with a few stars."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 15,
+   "text": "Tilly giggled, and Felix looked down at his boot. He remembered how still he had been when the chipmunk ran over it. He put the lantern on the dock by his feet and whispered, \"Trees!\" They all froze with their arms up like branches.",
+   "scene": {
+    "action": "Tilly giggles, and Felix looks down at his boot. The lantern sits on the planks by his feet and all three stand in the middle of the dock with arms up like branches: Grandpa Walt, Tilly, Felix left to right.",
+    "characters": [
+     "Grandpa Walt (a tall grandfather)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Felix (a small boy)"
+    ],
+    "setting": "the middle of the dock at night, log out of frame",
+    "mood": "playful, hushed",
+    "framing": "small airy vignette, medium shot from the side, lantern glowing at Felix's boots",
+    "mustShow": [
+     "the lantern on the dock planks by Felix's feet",
+     "Felix looking down at his boot",
+     "all three with arms up like branches"
+    ],
+    "continuity": "nobody near the water's edge",
+    "place": "dock",
+    "plan": {
+     "lines": [
+      "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; nothing, both arms up like branches, the lantern set on the dock; wears their usual outfit from the character sheet; looking down at his boot, standing frozen like a tree.",
+      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, both arms up like branches, steady; wears their usual outfit from the character sheet.",
+      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet; giggling, then frozen like a tree.",
+      "The lantern: on the middle of the planks, in the center of the dock, on the dock planks by Felix's feet; glowing with a soft warm battery light, no flame.",
+      "The sky and light: dark blue night with a few stars."
+     ],
+     "away": [
+      "The chipmunk (gone, out of sight)"
+     ]
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 16,
+   "text": "They waited, and waited some more. The round moon shone on the pond. Nobody giggled. Grandpa Walt hardly wobbled at all.",
+   "scene": {
+    "action": "They wait, all three still as trees in the middle of the dock, Grandpa Walt hardly wobbling, the lantern glowing by Felix's feet, and the round moon shining on the pond.",
+    "characters": [
+     "Grandpa Walt (a tall grandfather)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Felix (a small boy)"
+    ],
+    "setting": "the dock under a round moon, reeds and lily pads around",
+    "mood": "calm, patient, silver and blue",
+    "framing": "small airy vignette, wide side view with moon above the reeds",
+    "mustShow": [
+     "the round moon shining on the pond",
+     "three still trees with arms up",
+     "the lantern by Felix's feet"
+    ],
+    "continuity": "dark reeds only, no monster",
+    "place": "dock",
+    "plan": {
+     "lines": [
+      "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; nothing, the lantern set on the dock; wears their usual outfit from the character sheet.",
+      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, steady; wears their usual outfit from the character sheet; standing steady, hardly wobbling.",
+      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet; still and quiet, not giggling.",
+      "The lantern: on the middle of the planks, in the center of the dock, on the dock planks by Felix's feet; glowing with a soft warm battery light, no flame.",
+      "The sky and light: blue night with a big round moon shining over the pond."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 17,
+   "text": "\"Brr-rumm.\" It was very close. Slowly, Felix lifted the lantern. On the old log at the end of the dock sat one bullfrog, with golden eyes and its yellow throat puffed out round.",
+   "scene": {
+    "action": "Felix stands on the wooden dock planks, lifting the green lantern high in his right hand so its light falls on one bullfrog sitting on the old half-sunk log in the water just beyond the dock's right end. Tilly just left of Felix and Grandpa Walt stand on the planks with arms up, both well short of the edge.",
+    "characters": [
+     "Felix (a small boy)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Grandpa Walt (a tall grandfather)",
+     "The bullfrog (a real olive green bullfrog with dark..."
+    ],
+    "setting": "the dock at night, log in the water at the right",
+    "mood": "wonder, gentle surprise",
+    "framing": "small airy vignette, wide side view showing Felix's feet on the planks, the...",
+    "mustShow": [
+     "exactly one bullfrog sitting on the half-sunk log in the water",
+     "Felix standing on the wooden dock holding the green lantern up high",
+     "the lantern's light shining on the frog",
+     "golden eyes and a yellow throat puffed out round"
+    ],
+    "continuity": "only one frog is visible; the dark reeds hold nothing scary",
+    "place": "dock",
+    "plan": {
+     "lines": [
+      "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; the lantern lifted high in his right hand, left arm down; wears their usual outfit from the character sheet; amazed, eyes on the frog.",
+      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, steady; wears their usual outfit from the character sheet.",
+      "The bullfrog: at the dock, sitting on the half-sunk log in the water just beyond the end of the dock, facing left; yellow throat puffed out round, golden eyes shining in the lantern light; one bullfrog in sight, no other frog visible.",
+      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet.",
+      "The lantern: on the middle of the planks, in the center of the dock, lifted high in Felix's right hand, shining toward the log; glowing with a soft warm battery light, no flame.",
+      "The sky and light: blue night with a big round moon shining over the pond."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 18,
+   "text": "The bullfrog sang its song again, and from the reeds another frog sang back. \"Just like our song,\" whispered Felix. \"It's their Campfire Night.\" Tilly, right beside him, whispered back with a big smile.",
+   "scene": {
+    "action": "The one bullfrog sings on the log, yellow throat swelling, while from the dark reeds another frog sings back unseen. Felix holds the lantern up and whispers with a smile, Tilly just left of him beaming, Grandpa Walt one step behind.",
+    "characters": [
+     "Felix (a small boy)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Grandpa Walt (a tall grandfather)",
+     "The bullfrog (a real olive green bullfrog with dark..."
+    ],
+    "setting": "the middle of the dock under the moon, log at the right",
+    "mood": "delighted, cozy",
+    "framing": "small airy vignette, side view, people on the left, log with frog at the right",
+    "mustShow": [
+     "one bullfrog singing on the log with its throat swelling round",
+     "Tilly right beside Felix with a big smile",
+     "Felix whispering with the lantern up",
+     "dark reeds where the other frog sings, unseen"
+    ],
+    "continuity": "only one frog is visible",
+    "place": "dock",
+    "plan": {
+     "lines": [
+      "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, Grandpa Walt one step behind, facing right; walks on his own feet, no bike, not carried; the lantern lifted high in his right hand, left arm down; wears their usual outfit from the character sheet; whispering with a smile.",
+      "Grandpa Walt: on the middle of the planks, in the center of the dock, one step behind Felix and Tilly, just left of them, facing right; walks on his own feet; nothing, steady; wears their usual outfit from the character sheet.",
+      "The bullfrog: at the dock, sitting on the half-sunk log in the water just beyond the end of the dock, facing left; singing, yellow throat swelling round; one bullfrog in sight, no other frog visible.",
+      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing; wears their usual outfit from the character sheet; smiling a big smile, whispering.",
+      "The lantern: on the middle of the planks, in the center of the dock, lifted high in Felix's right hand, shining toward the log; glowing with a soft warm battery light, no flame.",
+      "The sky and light: blue night with a big round moon shining over the pond."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 19,
+   "text": "Felix went back up the path with the lantern, Tilly holding his hand and Grandpa Walt one step behind. At each tent, the orange, the striped and the small green one by the bell, Felix said, \"Come and see, but be a tree.\" Zip, zip, zip! Out came the tall camper, the short camper and Ranger Fernsby.",
+   "scene": {
+    "action": "Felix faces left beside the bell post, lantern in his right hand, Tilly's hand in his left, saying 'come and see'. Tilly is just left of him, Grandpa Walt one step behind just right of him. Ranger Fernsby steps out of the small green tent just left of Tilly, while the tall camper steps out of the orange tent and the short camper out of the striped tent.",
+    "characters": [
+     "Felix (a small boy)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Grandpa Walt (a tall grandfather)",
+     "Ranger Fernsby (a tall grown-up woman, the camp ranger)",
+     "The tall camper (a tall grown-up camper)",
+     "The short camper (a short grown-up camper)"
+    ],
+    "setting": "the camp clearing at night with the dark wet fire ring, tents and the brass bell",
+    "mood": "hopeful, gently funny",
+    "framing": "small airy vignette, wide shot from the side showing all three tents",
+    "mustShow": [
+     "Felix with the lantern and Tilly's hand",
+     "the tall camper stepping out of the orange tent",
+     "the short camper stepping out of the striped tent",
+     "Ranger Fernsby stepping out of the small green tent by the bell"
+    ],
+    "continuity": "the fire ring stays dark and wet",
+    "place": "camp",
+    "plan": {
+     "lines": [
+      "Felix: on the ground right of the small green tent, beside the bell post, beside the bell post, Tilly just left of him, Grandpa Walt one step behind on his right, facing left; walks on his own feet, no bike, not carried; the lantern in his right hand and Tilly's hand in his left hand; wears their usual outfit from the character sheet; smiling, inviting the others softly.",
+      "Grandpa Walt: on the ground right of the small green tent, beside the bell post, one step behind Felix, just right of him, facing left; walks on his own feet; nothing, hands at his sides; wears their usual outfit from the character sheet.",
+      "Ranger Fernsby: on the ground right of the small green tent, beside the bell post, stepping out of the small green tent, just left of Tilly, facing left; nothing; wears their usual outfit from the character sheet.",
+      "The tall camper: at the camp, stepping out of the big orange tent at the left, facing left.",
+      "The short camper: at the camp, stepping out of the striped tent, right of the fire ring, facing left.",
+      "Tilly: on the ground right of the small green tent, beside the bell post, just left of Felix, holding his hand, facing left; walks on her own feet, not carried; Felix's hand in her right hand; wears their usual outfit from the character sheet.",
+      "The lantern: on the ground right of the small green tent, beside the bell post, in Felix's right hand; glowing with a soft warm battery light, no flame.",
+      "The yellow tent: door unzipped and open, empty except for the sleeping bags.",
+      "The red bucket: at the camp, on the ground beside the fire ring; empty, lying on its side beside the fire ring.",
+      "The sky and light: blue night with a big round moon shining over the pond."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 20,
+   "text": "On the dock stood the whole campground, as still as trees, with their arms up like branches. The lantern glowed by Felix's feet. \"Brr-rumm,\" sang the pond. \"Brr-rumm, brr-rumm.\" And nobody hid.",
+   "scene": {
+    "action": "The whole campground stands still on the middle of the dock with arms up like branches. Left to right: the tall camper, the short camper, Grandpa Walt, Tilly, Felix, and Ranger Fernsby in her wide green hat. The lantern glows on the planks by Felix's feet and the bullfrog sings on the log beyond the right end of the dock.",
+    "characters": [
+     "Felix (a small boy)",
+     "Tilly (a little girl, smaller than Felix)",
+     "Grandpa Walt (a tall grandfather)",
+     "Ranger Fernsby (a tall grown-up woman, the camp ranger)",
+     "The tall camper (a tall grown-up camper)",
+     "The short camper (a short grown-up camper)",
+     "The bullfrog (a real olive green bullfrog with dark..."
+    ],
+    "setting": "the dock under the round moon, reeds and lily pads around",
+    "mood": "happy, cozy, silly and still",
+    "framing": "small airy vignette, wide side view of the whole dock, everyone fully...",
+    "mustShow": [
+     "Felix standing still on the dock with both arms up like branches",
+     "Ranger Fernsby in her wide green hat with both arms up",
+     "everyone standing on the planks, nobody in the water",
+     "the lantern glowing on the planks by Felix's feet",
+     "the bullfrog singing on the log"
+    ],
+    "continuity": "everyone keeps to the middle of the dock",
+    "place": "dock",
+    "plan": {
+     "lines": [
+      "Felix: on the middle of the planks, in the center of the dock, standing in the middle of the dock, Tilly just left of him, facing right; walks on his own feet, no bike, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet; calm, standing still as a tree.",
+      "Grandpa Walt: on the middle of the planks, in the center of the dock, just left of Tilly, facing right; walks on his own feet; nothing, both arms up like branches; wears their usual outfit from the character sheet.",
+      "Ranger Fernsby: on the middle of the planks, right part of the dock, well short of the end and the log, just right of Felix on the middle of the dock, facing right; nothing, both arms up like branches; wears their usual outfit from the character sheet.",
+      "The tall camper: on the middle of the planks, left part of the dock near the shore, on the left part of the dock, in the middle of the planks, arms up, facing right.",
+      "The short camper: on the middle of the planks, left part of the dock near the shore, just right of the tall camper on the middle of the planks, arms up, facing right.",
+      "The bullfrog: at the dock, sitting on the half-sunk log in the water just beyond the end of the dock, facing left; singing, yellow throat swelling round; one bullfrog in sight, no other frog visible.",
+      "Tilly: on the middle of the planks, in the center of the dock, just left of Felix in the middle of the dock, facing right; walks on her own feet, not carried; nothing, both arms up like branches; wears their usual outfit from the character sheet.",
+      "The lantern: on the middle of the planks, in the center of the dock, on the dock planks by Felix's feet; glowing with a soft warm battery light, no flame.",
+      "The sky and light: blue night with a big round moon shining over the pond."
+     ],
+     "away": []
+    }
+   },
+   "layout": "fullBleed",
+   "textZone": "top"
+  }
+ ]
+}

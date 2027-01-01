@@ -1,0 +1,41 @@
+{
+  "story": "paddock-by-the-brook",
+  "kind": "live",
+  "hash": "ff02a4262e85ebdc11af9d8caaa205f8a43edd3036216597d2ac880cbe727cd6",
+  "result": "parked",
+  "commit": "b9a15a0b8a9a",
+  "date": "2027-01-01",
+  "reason": "Words passed (9.0). Page 15 failed three times: in one of two paintings a judge saw the puddle's water above the feet of the boots.",
+  "parts": {
+    "freeChecks": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "planRead": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "words": {
+      "status": "not run",
+      "note": "Not run.",
+      "families": []
+    },
+    "picturePlan": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "hardPages": {
+      "status": "not run",
+      "note": "Not run.",
+      "pages": []
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not run."
+    }
+  }
+}

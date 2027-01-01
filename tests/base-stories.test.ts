@@ -112,14 +112,14 @@ describe("family parts", () => {
   it("send the writer only the parts for people the parent added, and nothing about anyone else", () => {
     const alone = brief([]);
     expect(alone.otherPeopleInTheStory).toBeNull();
-    expect(alone.family.ifNoGrownUp).toBe(snow.familyParts!.withoutGrownUp);
+    expect(alone.family.ifNoGrownUp).toContain(snow.familyParts!.withoutGrownUp);
     expect(JSON.stringify(alone)).not.toContain(snow.familyParts!.youngerChild!);
     expect(JSON.stringify(alone)).not.toContain(snow.familyParts!.grownUp!);
     expect(JSON.stringify(alone)).not.toContain("familyParts");
 
     const withBaby = brief([{ id: "p1", kind: "child", name: "Max", age: 2, pronouns: "he" }]);
     expect(withBaby.otherPeopleInTheStory[0].theirPartInThisStory).toBe(snow.familyParts!.youngerChild);
-    expect(withBaby.family.ifNoGrownUp).toBe(snow.familyParts!.withoutGrownUp);
+    expect(withBaby.family.ifNoGrownUp).toContain(snow.familyParts!.withoutGrownUp);
 
     const withDad = brief([{ id: "p2", kind: "grownup", name: "Sam", relationship: "Dad", pronouns: "he" }]);
     expect(withDad.otherPeopleInTheStory[0].theirPartInThisStory).toBe(snow.familyParts!.grownUp);

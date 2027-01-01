@@ -6,6 +6,7 @@ import { heroCallName } from "../../books/familyNames";
 import { storyContextFor } from "../../books/context";
 import { queuePictures } from "../../books/pictures";
 import { MAX_DRAWN_PEOPLE, dressedBible, madeUpIn, outfitId, referencesOf, wantedReferences, type References, type WantedReferences } from "../../books/references";
+import { copyFixed } from "../../books/fixedPictures";
 import { plateOf, setOf } from "../../books/set";
 import { coverFromPreview, pagesFromPreview } from "../../books/preview";
 import { freshScene, skyOn, wearsIn } from "../../books/state";
@@ -75,15 +76,15 @@ export async function setHandler(job: GenerationJob): Promise<JobOutcome> {
     await settle(book.id);
     return { result: { skipped: true } };
   }
-  const have = referencesOf(book);
+  const save = saver(book.id);
+  const folder = `${keys.bookPrefix(book.userId, book.childId, book.id)}set/`;
+  const have = await withShipped(book, referencesOf(book), save, folder, job.id);
   const todo = await stillToDraw(book, set, have);
   const usages: Usage[] = [];
   // A try cut off by a restart kept its drawings but never got to say what they cost: that is charged now.
   const mine = [...have.places, ...have.outfits, ...have.people].filter((d) => d.key.includes(job.id)).reduce((n, d) => n + d.usd, 0);
   if (mine - job.costUsd > 0.0001) usages.push({ provider: getImageProvider().name, costUsd: mine - job.costUsd });
   const spent = (): Usage => ({ ...sumUsage(getImageProvider().name, usages), imageCalls: usages.reduce((n, u) => n + (u.imageCalls ?? 0), 0), drawsCounted: true }) as Usage;
-  const save = saver(book.id);
-  const folder = `${keys.bookPrefix(book.userId, book.childId, book.id)}set/`;
   // An earlier try may have stopped because nothing could be stored: that is found out before more is bought.
   if (job.attempts > 1 && todo.length) {
     const probe = `${folder}check-${job.id}.txt`;
@@ -183,19 +184,42 @@ function saver(bookId: string) {
   };
 }
 
-/** What the book wants drawn and doesn't have yet, each with how to draw it. */
-async function stillToDraw(book: Book, set: SetSheet, have: References): Promise<Todo[]> {
-  const ctx = storyContextFor(book);
-  const hero = heroCallName(ctx.child);
-  const guide = bookGuide(book);
+/** The story pages with each character's kind in their scene, and the words. */
+async function plannedPages(book: Book, guide: ReturnType<typeof bookGuide>) {
   const rows = await db.page.findMany({ where: { bookId: book.id, kind: "story", storyNumber: { not: null } }, orderBy: { index: "asc" } });
-  const pages = rows.flatMap((p) => {
+  return rows.flatMap((p) => {
     try {
       return [{ page: p.storyNumber!, text: p.text ?? "", scene: withSpecies(freshScene(p, book), guide) }];
     } catch {
       return [];
     }
   });
+}
+
+/** The reference drawings with the book's own copies of the pictures that ship with its story, which cost nothing. */
+async function withShipped(book: Book, have: References, save: ReturnType<typeof saver>, folder: string, job: string): Promise<References> {
+  const ctx = storyContextFor(book);
+  if (!ctx.theme.fixedPictures?.length) return have;
+  const guide = bookGuide(book);
+  const cover = SceneSchema.safeParse((book.outline as { coverScene?: unknown } | null)?.coverScene);
+  const scenes = [...(await plannedPages(book, guide)).map((p) => p.scene), ...(cover.success ? [cover.data] : [])];
+  const made = await copyFixed({ ctx, guide, scenes, have, folder, job });
+  if (!made.places.length && !made.people.length) return have;
+  const kept = await save((refs) => {
+    refs.places.push(...made.places);
+    refs.people.push(...made.people);
+  });
+  // The book was deleted meanwhile: its copies go too, and nothing more is drawn for it (setHandler finds it gone).
+  if (kept !== "kept") for (const d of [...made.places, ...made.people]) await deleteWithScreenCopy(d.key);
+  return { ...have, places: [...have.places, ...made.places], people: [...have.people, ...made.people] };
+}
+
+/** What the book wants drawn and doesn't have yet, each with how to draw it. */
+async function stillToDraw(book: Book, set: SetSheet, have: References): Promise<Todo[]> {
+  const ctx = storyContextFor(book);
+  const hero = heroCallName(ctx.child);
+  const guide = bookGuide(book);
+  const pages = await plannedPages(book, guide);
   const people = await approvedDrawings(book, ctx);
   const wanted = wantedReferences({
     ctx,
@@ -205,6 +229,7 @@ async function stillToDraw(book: Book, set: SetSheet, have: References): Promise
     drawings: new Map([...people].map(([who, p]) => [who, p.sheetId])),
     // The hero's own drawing always goes with a picture, then the family's. Four of those or more make a lineup.
     room: (p) => MAX_DRAWN_PEOPLE - (people.has("hero") ? 1 : 0) - castInScene(ctx, p.scene, hero, { words: p.text, page: p.page }).filter((f) => people.has(f.m.id)).length,
+    fixed: new Set((ctx.theme.fixedPictures ?? []).flatMap((f) => [...have.places.filter((p) => p.id === f.id).map((p) => p.id), ...have.people.filter((p) => p.key.includes(`/fixed-${f.id}-`)).map((p) => p.name)])),
   });
   // Pages painted before the book was bought show some of it already: its drawing matches the first of them.
   const seen = await paintedPages(book, guide, pages);
@@ -214,7 +239,7 @@ async function stillToDraw(book: Book, set: SetSheet, have: References): Promise
     ...wanted.places.map((place) => ({
       id: `place:${place.id}`,
       file: "plate",
-      draw: async () => drawPlace(book, ctx, set, place, pages.find((p) => p.scene.place === place.id)?.page ?? 1, await shown((s) => s.place === place.id)),
+      draw: async () => drawPlace(book, ctx, set, place, pages.filter((p) => p.scene.place === place.id).map((p) => p.page), await shown((s) => s.place === place.id)),
       add: (refs: References, key: string, usd: number) => void refs.places.push({ id: place.id, key, usd }),
     })),
     ...wanted.outfits.map((o) => ({
@@ -235,7 +260,7 @@ async function stillToDraw(book: Book, set: SetSheet, have: References): Promise
 
 /** The pages painted before the book was bought (lib/books/preview.ts), in order, and then its cover, each with its picture to look at. */
 async function paintedPages(book: Book, guide: ReturnType<typeof bookGuide>, scenes: Array<{ page: number; scene: Scene }>): Promise<Array<{ scene: Scene; load: () => Promise<ImageData | null> }>> {
-  const pages = await db.page.findMany({ where: { bookId: book.id, kind: "story", imageStatus: "ready", imageKey: { not: null } }, orderBy: { index: "asc" }, take: OPENING_PAGES, select: { storyNumber: true, imageKey: true, workingImageKey: true } });
+  const pages = await db.page.findMany({ where: { bookId: book.id, kind: "story", imageStatus: { in: ["ready", "flagged"] }, imageKey: { not: null } }, orderBy: { index: "asc" }, take: OPENING_PAGES, select: { storyNumber: true, imageKey: true, workingImageKey: true } });
   const seen = pages.length ? await pagesFromPreview(book.id, pages) : new Set<number>();
   // Worth having, not worth stopping for.
   const from = (key: string) => () => loadImage(key).then(toReference).catch(() => null);
@@ -265,11 +290,13 @@ async function approvedDrawings(book: Book, ctx: Ctx) {
  * One place with nobody in it. It is checked like a page and always redrawn once if the check fails, and
  * kept small, as it is only ever copied from.
  */
-async function drawPlace(book: Book, ctx: Ctx, set: SetSheet, place: SetPlace, firstPage: number, painted: ImageData | null): Promise<Drawing> {
-  const props = set.props.filter((p) => p.place === place.id);
+async function drawPlace(book: Book, ctx: Ctx, set: SetSheet, place: SetPlace, pagesHere: number[], painted: ImageData | null): Promise<Drawing> {
+  // Every page here copies this picture, so only what is there on most of them is in it: footprints from page 16 were on page 9 too.
+  const mostly = (p: { fromPage: number; untilPage: number }) => !pagesHere.length || pagesHere.filter((n) => n >= p.fromPage && (!p.untilPage || n <= p.untilPage)).length * 2 >= pagesHere.length;
+  const props = set.props.filter((p) => p.place === place.id && mostly(p));
   // A place people move through is drawn side-on with its spots open, in the light of its first page.
   const spots = (place.spots ?? []).map((sp) => sp.at);
-  const sky = set.states.length ? skyOn(set, firstPage) : "";
+  const sky = set.states.length ? skyOn(set, pagesHere[0] ?? 1) : "";
   // The land is home's: a room has none, and neither has a faraway place on a journey (lib/books/set.ts sceneSet).
   const world = place.indoor || (ctx.theme.journey && !!set.platePlace && place.id !== set.platePlace) ? "" : set.world;
   const r = await renderArt({
@@ -298,6 +325,8 @@ async function drawPlace(book: Book, ctx: Ctx, set: SetSheet, place: SetPlace, f
       ...(painted ? { painted } : {}),
     },
   });
+  // Every page there would copy its mistakes: one that still fails its check is not kept. One no check came back for is.
+  if (r.flagged && !r.unchecked) return { image: null, usage: r.usage };
   return { image: await shrunk(r.working, 1024), usage: r.usage };
 }
 

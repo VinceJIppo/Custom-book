@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyPlans, coverPlan, firstOption, freshScene, normalizeStates, offersChoice, planPages, stateProblems, stepAt, type PlanNames } from "@/lib/books/state";
+import { applyPlans, carriedOn, coverPlan, firstOption, freshScene, normalizeStates, offersChoice, planPages, refersTo, stateProblems, stepAt, type PlanNames } from "@/lib/books/state";
 import { MAX_STATE_TRACKS, RawSetSheetSchema, SetSheetSchema, StateTrackSchema, type Scene, type SetSheet, type StateStep, type StateTrack } from "@/lib/schemas/story";
 import { log } from "@/lib/log";
 import { db } from "@/lib/db";
@@ -217,6 +217,15 @@ describe("each page's plan, worked out once in code", () => {
     expect(p.page(14).plan!.away).toEqual(["the small grey bird (flew off)"]);
     expect(p.page(14).plan!.changed).toContain("The small grey bird has left the picture (flew off).");
     expect(p.page(15).plan!.away).toEqual([]);
+  });
+
+  it("somebody whose where says they are out of this picture is not in it, even when the scene lists them", () => {
+    const set = redRock();
+    set.states = set.states.map((t) => (t.subject === "Dad" && t.aspect === "where" ? { ...t, steps: [...t.steps.filter((s) => s.page < 15), step(15, "home at the window, out of this picture")] } : t));
+    const p = plan(set);
+    expect(lineFor(p.page(13), "Dad")).toBeTruthy();
+    expect(lineFor(p.page(15), "Dad")).toBeFalsy();
+    expect(p.page(15).characters.join(" ")).not.toMatch(/Dad/);
   });
 
   it("a carried one is drawn with the carrier, and is added to a scene that forgot them", () => {
@@ -530,5 +539,62 @@ describe("people stay in the picture", () => {
     const pages = [scene(family), scene(family)].map((s, i) => ({ pageNumber: i + 1, scene: s }));
     const problems = stateProblems(porch(), pages, words, who);
     expect(problems).toContain('Dad is with others in the porch on 2 pages but has no where: give the porch spots for its seats (for example "left chair at the table", "top step") and give Dad a where at their seat, so they keep it on every page.');
+  });
+});
+
+describe("what one page's line still says on the next", () => {
+  it.each([
+    // From real plans: each of these was told to every page until the next step, against that page's words.
+    ["state", "calm, nosing Elsie's pockets", ""],
+    ["state", "very happy, looking at a snack in the fridge", ""],
+    ["state", "sleepy, muddy to the knees", "muddy to the knees"],
+    ["where", "asleep in the mustard armchair with eyes closed", ""],
+    ["where", "carrying Rosie past the row of hooks, just left of Mama", "just left of Mama"],
+    ["where", "standing by the lamp, turning it down low", "standing by the lamp"],
+    ["where", "at his peg, hanging up his bag", "at his peg"],
+    ["where", "buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug", "buckled in the rear-facing baby car seat on the right half of the back seat, leaning back, straps snug"],
+    ["holds", "nothing, one hand resting on Toffee's neck", "nothing"],
+    ["holds", "holds nothing, two pegs in her coat pocket", "holds nothing, two pegs in her coat pocket"],
+    ["holds", "the red bucket of water, setting it down", "nothing"],
+    ["wears", "wears blue pajamas, barefoot", "wears blue pajamas, barefoot"],
+  ] as const)("%s: %s", (aspect, value, left) => {
+    expect(carriedOn(aspect, value, true)).toBe(left);
+    expect(carriedOn(aspect, value, false)).toBe(value);
+  });
+
+  it("is said in full on its own page and left out on the next", () => {
+    const set = { world: "green hills", places: [{ id: "yard", name: "the yard", indoor: false, layout: "a yard", spots: [] }], props: [], platePlace: "yard", states: [{ subject: "Theo", aspect: "state", steps: [step(1, "wet, yawning")] }] } as unknown as SetSheet;
+    const pages = [1, 2].map((n) => ({ pageNumber: n, scene: scene(n, { place: "yard" }) }));
+    const r = applyPlans({ pages, coverScene: scene(1), set }, [1, 2].map((n) => ({ pageNumber: n, text: "Theo stood in the yard." })), names);
+    expect(r.pages.map((p) => p.scene.plan!.lines)).toEqual([["Theo: wet, yawning."], ["Theo: wet."]]);
+  });
+});
+
+describe("beside somebody who has moved", () => {
+  it("is not said again once they are somewhere else", () => {
+    const at = (page: number, spot: string, value: string) => ({ page, spot, facing: "", value, because: "" });
+    const places = [{ id: "yard", name: "the yard", indoor: false, layout: "a yard", spots: [{ id: "gate", at: "by the gate" }, { id: "pond", at: "by the pond" }] }];
+    const states = [
+      { subject: "Theo", aspect: "where", steps: [at(1, "gate", "standing"), at(3, "pond", "standing")] },
+      { subject: "Dad", aspect: "where", steps: [at(1, "gate", "on the bench just left of Theo")] },
+    ];
+    const set = { world: "green hills", places, props: [], platePlace: "yard", states } as unknown as SetSheet;
+    const pages = [1, 2, 3].map((n) => ({ pageNumber: n, scene: scene(n, { place: "yard", characters: ["Theo", "Dad"] }) }));
+    const r = applyPlans({ pages, coverScene: scene(1), set }, pages.map((p) => ({ pageNumber: p.pageNumber, text: "Theo and Dad stood in the yard." })), names);
+    const dad = r.pages.map((p) => p.scene.plan!.lines.find((l) => l.startsWith("Dad"))!);
+    expect(dad.map((l) => l.includes("left of Theo"))).toEqual([true, true, false]);
+    expect(dad[2]).toContain("on the bench");
+  });
+});
+
+describe("which thing the words name", () => {
+  const all = ["the windowsill row", "the treasure row on the wall", "the snails on the wall", "the red lunchbox"];
+  it("does not take one thing for another that shares a word", () => {
+    const text = "Three treasures lie in a row on the flat wall top";
+    expect(refersTo(text, "the windowsill row", all)).toBe(false);
+    expect(refersTo(text, "the snails on the wall", all)).toBe(false);
+    expect(refersTo(text, "the treasure row on the wall", all)).toBe(true);
+    expect(refersTo("The snails creep along", "the snails on the wall", all)).toBe(true);
+    expect(refersTo("She holds the lunchbox", "the red lunchbox", all)).toBe(true);
   });
 });

@@ -1,0 +1,41 @@
+{
+  "story": "cottage-hens",
+  "kind": "live",
+  "hash": "b54be24debb32458cce7eebbe599731f539e9b4b7d6c87258b26391c24ed2147",
+  "result": "parked",
+  "commit": "b9a15a0b8a9a",
+  "date": "2027-01-01",
+  "reason": "The words scored 9.0, and after three tries one sentence on page 11 still stopped two of three readers.",
+  "parts": {
+    "freeChecks": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "planRead": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "words": {
+      "status": "not run",
+      "note": "Not run.",
+      "families": []
+    },
+    "picturePlan": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "hardPages": {
+      "status": "not run",
+      "note": "Not run.",
+      "pages": []
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not run."
+    }
+  }
+}

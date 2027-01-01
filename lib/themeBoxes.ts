@@ -32,15 +32,17 @@ export function themeTexts(c: ThemeConfig): PlacedText[] {
   ];
 }
 
-/** The story's own words: every ready-made story (its card, idea and page plan) and every family part. */
+/** The story's own words: every ready-made story (its card, idea, page plan and hard pages), every family part and every shipped picture. */
 export function storyTexts(c: ThemeConfig): PlacedText[] {
   return [
-    ...(c.starters ?? []).flatMap(({ title, summary, trait, idea, plan }, i) => [
+    ...(c.starters ?? []).flatMap(({ title, summary, trait, idea, plan, hardPages }, i) => [
       ...Object.entries({ title, summary, trait, idea }).map(([box, text]) => ({ at: `starters.${i}.${box}`, text: text ?? "" })),
       ...(plan
-        ? [...listed(`starters.${i}.plan.pages`, plan.pages), ...plan.samples.map((s, n) => ({ at: `starters.${i}.plan.samples.${n}.text`, text: s.text })), ...listed(`starters.${i}.plan.notes`, plan.notes)]
+        ? [...listed(`starters.${i}.plan.pages`, plan.pages), ...plan.samples.map((s, n) => ({ at: `starters.${i}.plan.samples.${n}.text`, text: s.text })), ...listed(`starters.${i}.plan.notes`, plan.notes), ...(plan.mustSay ?? []).flatMap((m, n) => listed(`starters.${i}.plan.mustSay.${n}.any`, m.any))]
         : []),
+      ...(hardPages ?? []).flatMap((h, n) => [...listed(`starters.${i}.hardPages.${n}.ask`, h.ask), { at: `starters.${i}.hardPages.${n}.show`, text: h.show ?? "" }]),
     ]),
+    ...(c.fixedPictures ?? []).flatMap(({ name, look }, i) => Object.entries({ name, look }).map(([box, text]) => ({ at: `fixedPictures.${i}.${box}`, text }))),
     ...Object.entries(c.familyParts ?? {}).map(([who, text]) => ({ at: `familyParts.${who}`, text: text ?? "" })),
   ];
 }
@@ -59,7 +61,7 @@ const QUOTED = /["\u201c][^"\u201c\u201d]*["\u201d]/g;
  * and neither name may reach a book. Both go back to "the child" and "a grown-up", or to {child} and
  * {grownup} where the words are the book's own (a sample, and what a note puts in quotation marks). A name
  * one of the story's characters has is that character's, and stays. The theme's own name stays too ("Test copy for
- * Theo"), unless it is the story's title, which it then follows; "Ready for parents" lists one that is left
+ * Theo"), unless it is the story's title, which it then follows; "Before parents see it" lists one that is left
  * (it is printed in every book). `turned`: the names turned back, by place.
  * A theme without exactly one story never had an outline page, and is left as it is.
  */
@@ -188,8 +190,8 @@ export function boxErrors(problems: BoxProblem[], theme: Parameters<typeof lineO
 /** The first problem down the page with its section, as the message beside the Save button says it: "Page plan: it has 19 lines and needs 20, one for each page." */
 export function firstProblem(problems: BoxProblem[], theme: Parameters<typeof lineOf>[1]): string {
   const [{ at, text }] = [...problems].sort((a, b) => downThePage(a) - downThePage(b));
-  // Only a theme with several stories has words the editor shows no box for.
-  const name = BOXES[boxOf(at)]?.[1] ?? `Story ${Number(at.split(".")[1]) + 1}`;
+  // Only a theme with several stories, hard pages or shipped pictures has words the editor shows no box for.
+  const name = BOXES[boxOf(at)]?.[1] ?? (at.startsWith("fixedPictures") ? "Shipped pictures" : `Story ${Number(at.split(".")[1]) + 1}`);
   return `${[name, lineOf(at, theme)].filter(Boolean).join(", ")}: ${text.replace(/^This\b/, "it")}`;
 }
 

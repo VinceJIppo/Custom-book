@@ -271,10 +271,14 @@ export function keepPainted<P extends { pageNumber: number; scene: { place?: str
   });
 }
 
+/** What the check of a cover painted before the book was bought found, as the book keeps it (coverHandler). */
+export const coverCheckOf = (opening: Opening) => (opening.notes?.cover?.length ? { issues: opening.notes.cover, score: null } : null);
+
 /** What a page with a painted picture is saved with. */
 export const paintedPage = (painted: PaintedOpening | null, pageNumber: number) => {
   const picture = painted?.pages.get(pageNumber);
-  return picture ? { ...picture, imageStatus: "ready" } : {};
+  const notes = painted?.opening.notes?.[`page${pageNumber}`];
+  return picture ? { ...picture, ...(notes?.length ? { imageStatus: "flagged", qaIssues: notes } : { imageStatus: "ready" }) } : {};
 };
 
 /** The story pages whose picture came from the book's preview, so the whole-book check never paints over what the parent chose. */

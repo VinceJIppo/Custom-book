@@ -7,7 +7,7 @@ import { Flipbook } from "@/components/flipbook/Flipbook";
 import { RedrawCover } from "@/components/RedrawCover";
 import { SampleButton } from "@/components/SampleForms";
 import { isAdminEmail } from "@/lib/admin";
-import { flaggedNote } from "@/lib/books/flagged";
+import { coverIssues, flaggedNote } from "@/lib/books/flagged";
 import { plainPictureError } from "@/lib/books/pictureErrors";
 import { explainFailure } from "@/lib/books/progress";
 import { readingSpeed } from "@/lib/books/readingSpeed";
@@ -71,7 +71,8 @@ async function Attention({ id, state, view }: { id: string; state: SampleState; 
     return job ? [{ page: p, why: plainPictureError(job.error) }] : [];
   });
   const flagged = story.filter((p) => p.imageStatus === "flagged");
-  if (!cover && !missing.length && !redraws.length && !flagged.length && !view.warnings.length) return null;
+  const coverNote = coverIssues(book.outline);
+  if (!cover && !coverNote && !missing.length && !redraws.length && !flagged.length && !view.warnings.length) return null;
   const link = (p: Page) => (
     <Link href={`/books/${book.id}/pages/${p.id}`} className="ss-link">
       Page {p.storyNumber}
@@ -85,6 +86,7 @@ async function Attention({ id, state, view }: { id: string; state: SampleState; 
             {book.coverImageKey ? "The last cover redraw didn't work, so the earlier cover is still there" : "The cover has no picture yet"}: {plainPictureError(cover.error)}.
           </li>
         )}
+        {coverNote && <li>The cover: {flaggedNote(coverNote).headline}</li>}
         {missing.map((p) => (
           <li key={p.id}>
             {link(p)} has no picture yet: {plainPictureError(problemOf(p.id)?.error)}. You can change its words, or draw it again with a note.
@@ -105,6 +107,23 @@ async function Attention({ id, state, view }: { id: string; state: SampleState; 
         ))}
       </ul>
       {state.at === "finished" && (cover || redraws.length > 0) && !redrawing(state) && <SampleButton story={id} action={trySampleAgainAction} label="Try again" busyLabel="Starting..." testId="try-redraws-again" />}
+    </div>
+  );
+}
+
+/** What may still be wrong with the words as they were written (FINAL_READ in lib/config.ts). Editing a page doesn't change this list. */
+function WordsNote({ state }: { state: SampleState }) {
+  const raw = (state.book?.outline as { wordsNote?: unknown } | null)?.wordsNote;
+  const notes = Array.isArray(raw) ? [...new Set(raw.filter((x): x is string => typeof x === "string"))] : [];
+  if (!notes.length || (state.at !== "reading" && state.at !== "finished")) return null;
+  return (
+    <div className="ss-note ss-note--warn space-y-2" data-testid="sample-words-note">
+      <p className="font-semibold">Read these words again before you go on</p>
+      <ul className="space-y-1">
+        {notes.map((n) => (
+          <li key={n}>{n}</li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -197,7 +216,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
               Read story
             </Link>
           )}
-          {finished && (!published || changed) && !drawing && <SampleButton story={id} action={publishSampleAction} label="Publish sample" busyLabel="Publishing..." primary testId="publish-sample" />}
+          {finished && (!published || changed) && !drawing && <SampleButton story={id} action={publishSampleAction} label="Publish sample" askedLabel="Publish anyway" busyLabel="Publishing..." primary testId="publish-sample" />}
           {view && book && (
             <Link href={`/books/${book.id}/edit`} className="ss-btn ss-btn--secondary w-full sm:w-auto" data-testid="edit-sample">
               Edit pages
@@ -213,6 +232,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
           A picture is being drawn again. You can publish once it is done.
         </p>
       )}
+      <WordsNote state={state} />
       {view && <Attention id={id} state={state} view={view} />}
       {view ? <Flipbook book={{ ...view, voice }} /> : (at === "ready" || at === "unchosen") && <Flipbook book={{ ...placeholderBook(story), voiceSpeed: await readingSpeed() }} />}
     </div>

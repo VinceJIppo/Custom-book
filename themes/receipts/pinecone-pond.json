@@ -1,0 +1,41 @@
+{
+  "story": "pinecone-pond",
+  "kind": "live",
+  "hash": "d75caf4d1c3762338bd498ad3be9692726a06a248cb68a6e36e2287f5904c32f",
+  "result": "parked",
+  "commit": "b9a15a0b8a9a",
+  "date": "2027-01-01",
+  "reason": "Words passed (8.5) and both hard pages passed. Set aside because the picture plan still joins two moments on page 7 (the bucket and the song) and page 15 (the giggle and the freeze) after three tries.",
+  "parts": {
+    "freeChecks": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "planRead": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "words": {
+      "status": "not run",
+      "note": "Not run.",
+      "families": []
+    },
+    "picturePlan": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "hardPages": {
+      "status": "not run",
+      "note": "Not run.",
+      "pages": []
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not run."
+    }
+  }
+}

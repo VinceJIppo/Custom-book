@@ -219,6 +219,23 @@ describe("making a sample book", () => {
     expect((await sampleState(SOLO)).at).toBe("finished");
   });
 
+  it("says what the last reading left open, before the pictures are started and until it is published", async () => {
+    const story = getStoryProvider();
+    const write = story.writeManuscript.bind(story);
+    quiet();
+    vi.spyOn(story, "writeManuscript").mockImplementationOnce(async (...a) => {
+      const r = await write(...a);
+      return { ...r, value: { ...r.value, wordsNote: ["Page 7: Nobody says where the rope came from."] } };
+    });
+    const { id } = await written();
+    expect((await db.book.findUniqueOrThrow({ where: { id } })).outline).toMatchObject({ wordsNote: ["Page 7: Nobody says where the rope came from."], draft: null });
+    expect((await db.generationJob.findFirstOrThrow({ where: { bookId: id, type: "book.pages" } })).result).toMatchObject({ left: 1 });
+    expect(await adminPage(SOLO)).toContain("Page 7: Nobody says where the rope came from.");
+    await approve(id);
+    await work();
+    expect(await adminPage(SOLO)).toContain("Page 7: Nobody says where the rope came from.");
+  });
+
   it("goes straight on to the pictures where parents don't read the words first either", async () => {
     process.env.STORY_REVIEW = "false";
     resetConfigCache();
@@ -553,6 +570,23 @@ describe("publishing a sample", () => {
     expect((await cover(first.cover.imageUrl!)).status).toBe(404);
     // Nobody wrote about the second one.
     expect(await getStorage().exists(second.cover.imageUrl!.slice(1))).toBe(false);
+  });
+
+  it("asks first when pages are flagged: it says which, and only the next press publishes them as they are", async () => {
+    const book = await made();
+    const flag = (n: number) => db.page.updateMany({ where: { bookId: book.id, storyNumber: n }, data: { imageStatus: "flagged" } });
+    const press = (seen = "") => actions.publishSampleAction(null, form({ story: SOLO, seen }));
+    await flag(3);
+    const first = (await press())!;
+    expect(first).toMatchObject({ ok: false, ask: expect.any(String), message: "The picture on page 3 may be wrong, and nothing is published yet. Look at it first. To publish it as it is, press Publish anyway." });
+    expect(await sampleBook(SOLO)).toBeNull();
+    // Another page flagged meanwhile was never shown to the admin, so the next press asks again.
+    await flag(5);
+    const second = (await press(first.ask))!;
+    expect(second.message).toContain("The pictures on pages 3 and 5 may be wrong");
+    expect(await sampleBook(SOLO)).toBeNull();
+    expect(await press(second.ask)).toEqual({ ok: true, message: "Published." });
+    expect(await sampleBook(SOLO)).not.toBeNull();
   });
 
   it("two presses at once publish one whole version", async () => {

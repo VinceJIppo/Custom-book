@@ -13,6 +13,7 @@ import { z } from "zod";
 import type { StoryContext } from "../providers/story/types";
 import { heroIsPet, isGrandparentWord } from "../schemas/child";
 import type { CharacterBible, CharacterGuide, PagePlan, Scene, SetPlace, SetSheet } from "../schemas/story";
+import { playsBaby } from "../schemas/theme";
 import { mentions } from "./appearance";
 import { familyWord, grownUpCall, hasName, tokens } from "./familyNames";
 import { guideNames } from "./realLooks";
@@ -98,7 +99,7 @@ export function realPeople(ctx: StoryContext) {
   const cast = ctx.cast ?? [];
   const called = (rel: string | null | undefined, call = "") => [beforeNote(rel ?? ""), familyWord(rel)?.word ?? "", call].filter(Boolean);
   return [
-    { who: "hero", names: guideNames({ star: true, member: null }, ctx), called: called(ctx.child.relationship), dressed: !heroIsPet(ctx.child) && !ctx.child.newborn },
+    { who: "hero", names: guideNames({ star: true, member: null }, ctx), called: called(ctx.child.relationship), dressed: !heroIsPet(ctx.child) && !ctx.child.newborn && !playsBaby(ctx) },
     ...cast.map((m) => ({
       who: m.id,
       names: guideNames({ star: false, member: m }, ctx),
@@ -202,13 +203,15 @@ export function wantedReferences(o: {
   pages: BookPage[];
   drawings: Map<string, string>;
   room: (page: BookPage) => number;
+  /** What the book has a shipped picture of already, by place id or name (lib/books/fixedPictures.ts). */
+  fixed?: ReadonlySet<string>;
 }): WantedReferences {
   const { set, pages } = o;
   // The main place always (the land on every other outdoor page matches it), then the busiest.
   const pagesAt = (id: string) => pages.filter((p) => p.scene.place === id).length;
   const places = set.places
     .map((place) => ({ place, main: place.id === set.platePlace, n: pagesAt(place.id) }))
-    .filter((p) => p.main || p.n >= 2)
+    .filter((p) => (p.main || p.n >= 2) && !o.fixed?.has(p.place.id))
     .sort((a, b) => Number(b.main) - Number(a.main) || b.n - a.n)
     .slice(0, MAX_PLACES)
     .map((p) => p.place);
@@ -236,7 +239,7 @@ export function wantedReferences(o: {
   const everyone = o.guide.map((c) => c.name);
   const roomy = pages.filter((p) => o.room(p) > 0);
   const people = o.guide
-    .filter((c) => !isReal(c.name, real) && !faceless(c))
+    .filter((c) => !isReal(c.name, real) && !faceless(c) && !o.fixed?.has(c.name))
     .map((c) => ({ c, n: roomy.filter((p) => madeUpIn([c.name], p.scene, everyone).length > 0).length }))
     .filter((x) => x.n >= 2)
     .sort((a, b) => b.n - a.n)

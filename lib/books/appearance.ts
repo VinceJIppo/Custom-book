@@ -3,8 +3,9 @@ import { db } from "../db";
 import { CharacterBibleSchema, petBibleText, type CharacterBible, type CharacterGuide, type Outline } from "../schemas/story";
 import type { StoryContext } from "../providers/story/types";
 import { hairLengthText, heroIsGrownUp, heroIsPet, heroSpecies, isGrandparent } from "../schemas/child";
-import { babyGrows, babyRides } from "../schemas/theme";
+import { babyGrows, babyRides, playsBaby } from "../schemas/theme";
 import { coStarCall, heroCallName } from "./familyNames";
+import { withFixedLooks } from "./fixedPictures";
 
 /** A character sheet's fixed traits in one plain line, saying "no glasses" when there are none. */
 export function appearanceText(b: CharacterBible): string {
@@ -85,6 +86,9 @@ export const RIDING_NEWBORN_SPECIES = "a newborn baby (always held or lying down
 /** A newborn hero in a story that follows the first year (lib/schemas/theme.ts babyGrows). */
 export const GROWING_BABY_SPECIES = "a baby in the first year (held while tiny; sits up or crawls only as the story says; never walks)";
 
+/** How an older star looks in such a story (playsBaby), whatever the plan wrote from how they look today. */
+export const BABY_AGAIN_LOOK = "a baby, with the hair color, eye color and skin tone of the character sheet, short soft hair and simple baby clothes, no glasses";
+
 /**
  * A look kept within `max` characters, cut after the last whole clause ("; " or ", ") that fits, else
  * after the last whole word, so a long description (a described dog's) never ends mid-word.
@@ -123,7 +127,7 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
    * may list them by their nickname or by their first name ("Rosie" or "Rosalind"), so both are tried.
    */
   const kidNames = grand ? (ctx.cast ?? []).filter((k) => k.kind === "child").flatMap((k) => [k.name, k.nickname]).filter((n): n is string => !!n?.trim()) : [];
-  const lock = (names: Array<string | null | undefined>, species: string, look: string, grownUpLock = false) => {
+  const lock = (names: Array<string | null | undefined>, species: string, look: string, grownUpLock = false, lookToo = false) => {
     const known = names.filter((n): n is string => !!n?.trim());
     if (!known.length) return;
     // A grandparent's book may hold a grandkid named after a grandparent (Rose and Grandma Rose): an exact
@@ -131,11 +135,13 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
     const kidEntry = (i: number) => grownUpLock && i >= 0 && kidNames.some((n) => same(out[i].name, n));
     const exact = grand ? known.map((n) => out.findIndex((c, i) => same(c.name, n) && !kidEntry(i))).find((x) => x >= 0) : undefined;
     const i = exact ?? known.map(find).find((x) => x >= 0 && !kidEntry(x)) ?? -1;
-    if (i >= 0) out[i] = { ...out[i], species };
+    if (i >= 0) out[i] = { ...out[i], species, ...(lookToo ? { look } : {}) };
     else out.push({ name: known[0], species, look: clip(look, 300) });
   };
   const tiny = babyRides(ctx) ? RIDING_NEWBORN_SPECIES : NEWBORN_SPECIES;
   if (ctx.child.newborn) lock([ctx.child.nickname, ctx.child.firstName], babyGrows(ctx) ? GROWING_BABY_SPECIES : tiny, ctx.appearance?.hero ?? "as on the character sheet");
+  // Older now, and the baby of this story: the pictures take only their colors from how they look today.
+  else if (playsBaby(ctx)) lock([ctx.child.nickname, ctx.child.firstName], GROWING_BABY_SPECIES, BABY_AGAIN_LOOK, false, true);
   // A pet star is locked to its kind of animal on every page, as a pet in the cast is.
   else if (heroIsPet(ctx.child)) lock([ctx.child.nickname, ctx.child.firstName], `a ${heroSpecies(ctx.child)} (always this same kind of animal)`.slice(0, 120), ctx.appearance?.hero ?? "the same colors, size and markings on every page");
   // A grandparent star (and each grandparent who stars with them) is a grown-up on every page.
@@ -161,7 +167,7 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
   if (ctx.options.includePet && pet && !has(pet)) {
     out.push({ name: pet, species: `${ctx.child.petType ? `a ${ctx.child.petType}` : "the family pet"} (always this same kind of animal)`, look: "the same colors, size and markings on every page" });
   }
-  return out.slice(0, 20);
+  return withFixedLooks(out, ctx.theme).slice(0, 20);
 }
 
 /** "a grandmother (a grown-up woman)": a grandparent's kind in the character guide. */

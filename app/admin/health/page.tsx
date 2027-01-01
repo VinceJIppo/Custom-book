@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireOnboardedUser } from "@/lib/session";
 import { isAdminEmail } from "@/lib/admin";
 import { getConfig } from "@/lib/config";
+import { db } from "@/lib/db";
 import { getStorage } from "@/lib/storage";
 import { activeProviderNames } from "@/lib/providers/registry";
 import { S3Storage } from "@/lib/storage/s3";
@@ -64,6 +65,14 @@ async function storageChecks(): Promise<Check[]> {
     out.push({ name: "Save, read and delete a test file", ok: false, detail: `${msg.slice(0, 400)} → ${storageHint(msg)}` });
   }
   return out;
+}
+
+/** Books of the last 30 days whose words were finished with something left to look at (lib/jobs/handlers/story.ts). Only their numbers: the words are the family's. */
+async function wordsCheck(): Promise<Check> {
+  const name = "Story words";
+  const jobs = await db.generationJob.findMany({ where: { type: "book.pages", status: "succeeded", finishedAt: { gt: new Date(Date.now() - 30 * 86_400_000) } }, orderBy: { finishedAt: "desc" }, take: 500, select: { bookId: true, result: true } });
+  const books = [...new Set(jobs.filter((j) => (j.result as { left?: number } | null)?.left).map((j) => j.bookId))];
+  return { name, ok: !books.length, detail: books.length ? `${books.length} finished in the last 30 days with something the last reading still asked about. Book ${books.slice(0, 20).join(", ")}${books.length > 20 ? " and more" : ""}.` : "Nothing left to look at in the last 30 days." };
 }
 
 /** "less than a minute", "1 minute", "40 minutes", "3 hours" or "2 days". */
@@ -316,6 +325,7 @@ export default async function AdminHealth({ searchParams }: { searchParams: Prom
     await workerCheck(times),
     await aiServiceCheck(times),
     ...(await storageChecks()),
+    await wordsCheck(),
     { name: "Photo checker (vision)", ok: p.vision !== "mock", detail: `${p.vision}${p.vision === "mock" ? " (photos aren't really checked)" : ""}` },
     { name: "ANTHROPIC_API_KEY", ok: !!c.ANTHROPIC_API_KEY, detail: c.ANTHROPIC_API_KEY ? "set" : "missing" },
     { name: "GEMINI_API_KEY", ok: !!c.GEMINI_API_KEY, detail: c.GEMINI_API_KEY ? "set" : "missing" },

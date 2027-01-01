@@ -128,9 +128,9 @@ export const SAMPLE_PEOPLE: Record<string, SamplePeople> = {
     star: {
       kind: "child",
       name: "Hugo",
-      age: 4,
+      age: 3,
       pronouns: "he",
-      look: "a four-year-old boy with fair skin, blue eyes and shaggy light blond hair, wearing a bright yellow raincoat over a navy striped shirt, gray trousers and red rain boots",
+      look: "a three-year-old boy with fair skin, blue eyes and shaggy light blond hair, wearing a bright yellow raincoat over a navy striped shirt, gray trousers and red rain boots",
     },
     family: [
       {
@@ -479,5 +479,26 @@ export const SAMPLE_PEOPLE: Record<string, SamplePeople> = {
       },
     ],
     dedication: "For Nana Dot who thinks nobody noticed",
+  },
+  // A hidden story, written to rehearse the story gate.
+  "the-mitten-line": {
+    star: {
+      kind: "child",
+      name: "Odile",
+      age: 5,
+      pronouns: "she",
+      look: "a five-year-old girl with dark brown skin, brown eyes and short black twists with two small silver clips, wearing a teal padded coat, gray trousers and brown lace-up boots",
+    },
+    family: [
+      {
+        kind: "grownup",
+        name: "Bertil",
+        nickname: "Grandpa",
+        relationship: "Grandpa",
+        pronouns: "he",
+        look: "an older man with dark brown skin, a short white beard and round glasses, wearing a navy wool coat, a mustard cap and gray trousers",
+      },
+    ],
+    dedication: "For Odile who always stops to look",
   },
 };

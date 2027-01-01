@@ -1,0 +1,41 @@
+{
+  "story": "frosty-winter-evening",
+  "kind": "live",
+  "hash": "313aa2e5eb3e8fd79054026d7e3d4f02dfd8b4d99ccaec1ff597a69407044d35",
+  "result": "parked",
+  "commit": "b9a15a0b8a9a",
+  "date": "2027-01-01",
+  "reason": "Not fully tested, because the money ran out. Real words were read once (9.0) and a fault on page 9 was found. Nothing was painted.",
+  "parts": {
+    "freeChecks": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "planRead": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "words": {
+      "status": "not run",
+      "note": "Not run.",
+      "families": []
+    },
+    "picturePlan": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "hardPages": {
+      "status": "not run",
+      "note": "Not run.",
+      "pages": []
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not run."
+    }
+  }
+}

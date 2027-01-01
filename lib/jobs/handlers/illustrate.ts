@@ -37,9 +37,13 @@ import { loadImage } from "./characters";
 import { snapshotPage } from "../../books/pages";
 import { parentAsked } from "../../books/pictureNotes";
 import type { JobOutcome } from "../types";
-import { VIGNETTE_STYLES, babyGrows, babyRides, type ArtStyle } from "../../schemas/theme";
+import { olderSheetCheck } from "../../providers/image/prompt";
+import { VIGNETTE_STYLES, babyGrows, babyRides, playsBaby, type ArtStyle } from "../../schemas/theme";
+import { newSteps } from "../../books/newSteps";
+import { withCarAsk } from "../../books/car";
 import type { CastLineup, CastRef, EditCastRef, EditRequest, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
-import type { PersonProblem } from "../../providers/vision/types";
+import { failedAsks, type PersonProblem } from "../../providers/vision/types";
+import { hardPagesOf } from "../../providers/anthropic/storyPrompts";
 import { buildLineup, MAX_LINEUP } from "../../images/lineup";
 import type { WithUsage } from "../../providers/types";
 import { hairLengthText, heroIsGrownUp, heroSpecies, isGrandparent, type CastMemberSnapshot } from "../../schemas/child";
@@ -431,6 +435,10 @@ export interface RenderResult {
   qaScore: number | null;
   qaIssues: string[];
   flagged: boolean;
+  /** The page's own questions it still fails, as its notes say them. */
+  failed: string[];
+  /** The picture kept should have been checked, and no check of it came back. */
+  unchecked: boolean;
   usage: Usage;
 }
 
@@ -473,6 +481,10 @@ export interface ArtArgs {
   oneDraw?: boolean;
   /** False: the picture isn't checked (a book's first pages, before it is bought), unless it is a crowded one, where people go missing. */
   check?: boolean;
+  /** The story's own yes or no questions for this picture (asksFor): always checked, and one it fails is painted once more. */
+  ask?: string[];
+  /** How the story's maker says to draw it so that it passes them. */
+  show?: string;
 }
 
 /**
@@ -565,6 +577,7 @@ export async function prepareIllustration(args: ArtArgs) {
   // thing arrived shows the way clear.
   const sketch = args.kind === "set" && !found.sketch && !found.indoor ? await blockedWaySketch(found, aspect) : null;
   const set = sketch ? { ...found, painted: undefined, sketch: { image: sketch.image, ...sketch.info } } : found;
+  const ask = babyRides(ctx) ? withCarAsk(args.ask ?? [], args.scene, set?.plate?.same ? set.place?.name : undefined) : (args.ask ?? []);
   const request = (note?: string): IllustrationRequest => ({
     characterRef: character?.image ?? null,
     ...(heroUsual ? { heroUsual } : {}),
@@ -580,11 +593,14 @@ export async function prepareIllustration(args: ArtArgs) {
     palette: ctx.theme.artDirection.palette,
     label: args.label,
     note,
+    ...(ask.length ? { ask } : {}),
+    ...(ask.length && args.show ? { show: args.show } : {}),
     story: args.story,
     cast,
     ...(lineup ? { lineup } : {}),
-    heroNewborn: ctx.child.newborn || undefined,
-    heroGrows: babyGrows(ctx) || undefined,
+    heroNewborn: ctx.child.newborn || playsBaby(ctx) || undefined,
+    heroGrows: babyGrows(ctx) || playsBaby(ctx) || undefined,
+    heroOlderNow: playsBaby(ctx) || undefined,
     heroRides: babyRides(ctx) || undefined,
     heroSpecies: heroSpecies(ctx.child),
     heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
@@ -593,12 +609,12 @@ export async function prepareIllustration(args: ArtArgs) {
     set,
     fix: args.fix,
   });
-  return { ctx, target, character, heroUsual, childName, request, set, cast, lineup, drawings, editCast, editOthers };
+  return { ctx, target, character, heroUsual, childName, ask, request, set, cast, lineup, drawings, editCast, editOthers };
 }
 
 export async function renderArt(args: ArtArgs): Promise<RenderResult> {
   const { book } = args;
-  const { ctx, target, character, heroUsual, childName, request, set, cast, lineup, drawings, editCast, editOthers } = await prepareIllustration(args);
+  const { ctx, target, character, heroUsual, childName, ask, request, set, cast, lineup, drawings, editCast, editOthers } = await prepareIllustration(args);
   const image = getImageProvider();
   const usages: Usage[] = [];
   let draws = 0;
@@ -638,8 +654,9 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       childName,
       textZone: args.textZone,
       targetPx: target,
-      heroNewborn: ctx.child.newborn || undefined,
-      heroGrows: babyGrows(ctx) || undefined,
+      heroNewborn: ctx.child.newborn || playsBaby(ctx) || undefined,
+      heroGrows: babyGrows(ctx) || playsBaby(ctx) || undefined,
+      heroOlderNow: playsBaby(ctx) || undefined,
       heroRides: babyRides(ctx) || undefined,
       heroSpecies: heroSpecies(ctx.child),
       heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
@@ -670,10 +687,14 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
     let qaScore: number | null = null;
     let qaIssues: string[] = [];
     let flagged = false;
+    let failed: string[] = [];
+    let unchecked = false;
+    /** False: only the page's own questions count (a book's first pages, before it is bought). */
+    const checkAll = args.check !== false || !!lineup;
 
     const heroInScene = heroInPicture(ctx, args.scene, childName);
     const canCheck =
-      getConfig().CONSISTENCY_QA && working.mimeType !== "image/svg+xml" && (args.check !== false || !!lineup);
+      getConfig().CONSISTENCY_QA && working.mimeType !== "image/svg+xml" && (checkAll || ask.length > 0);
     // This page's plan (lib/books/state.ts): each line, and each "not in this picture" line, is answered yes, no or hidden.
     const plan = args.scene.plan;
     const planCheck = plan?.lines.length ? [...plan.lines, ...plan.away.map((a) => `${a.charAt(0).toUpperCase()}${a.slice(1)} is not in this picture.`)] : [];
@@ -697,8 +718,8 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       const vision = getVisionProvider();
       const sheet = heroInScene ? character : null;
       // Each check has its own cost ceiling, like a photo check (lib/cost/ceiling.ts). A crowded page's
-      // check reads every drawing too, so it has twice the room.
-      const checkCap = checkCeilingUsd(vision.model, (VISION_CHECK_USD[vision.name] ?? 0.03) * (people ? 2 : 1));
+      // check reads every drawing too, so it has twice the room, and the page's own questions are a look of their own.
+      const checkCap = checkCeilingUsd(vision.model, (VISION_CHECK_USD[vision.name] ?? 0.03) * ((people ? 2 : 1) + (ask.length ? 1 : 0)));
       const check = async (img: ImageData) => {
         const r = await withCostCeiling("picture.check", checkCap, async () => vision.checkPage({
           page: await toReference(img),
@@ -709,10 +730,11 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           mustShow: args.scene.mustShow ?? [],
           // The picture check also holds every character to the book's guide (species, colors, glasses...),
           // and the picture to the book's land, place and props.
-          continuity: [args.scene.continuity ?? "", ...(args.story?.characters ?? []), setCheckText(set)].filter(Boolean).join(" "),
+          // A star who is older now than in the story is told apart from their sheet first.
+          continuity: [sheet && playsBaby(ctx) ? olderSheetCheck(childName) : "", args.scene.continuity ?? "", ...(args.story?.characters ?? []), setCheckText(set)].filter(Boolean).join(" "),
           // A newborn hero drawn older (standing, walking, sitting up alone) is drift.
-          heroNewborn: ctx.child.newborn || undefined,
-          heroGrows: babyGrows(ctx) || undefined,
+          heroNewborn: ctx.child.newborn || playsBaby(ctx) || undefined,
+          heroGrows: babyGrows(ctx) || playsBaby(ctx) || undefined,
           heroRides: babyRides(ctx) || undefined,
           heroSpecies: heroSpecies(ctx.child),
           heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
@@ -721,6 +743,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           subject: args.kind,
           ...(planCheck.length ? { plan: planCheck, changed: plan?.changed ?? [], spotOrder: spotOrderText(set.place) } : {}),
           ...(people ? { people } : {}),
+          ...(ask.length ? { ask } : {}),
         }));
         usages.push(r.usage);
         return r.value;
@@ -742,16 +765,22 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           return null;
         }
       };
+      const wrongAsks = (c: Awaited<ReturnType<typeof check>>) => failedAsks(c).length;
+      const bad = (c: Awaited<ReturnType<typeof check>>) => (checkAll ? !c.ok : wrongAsks(c) > 0);
       let result = await safeCheck(working);
-      let unchecked = false;
       if (!result) {
+        // Nobody has looked at it, so the parent is asked to: it never stops the book.
         qaIssues = ["Not checked: the picture check was unavailable"];
-      } else if (!result.ok) {
+        unchecked = flagged = newSteps(ctx.theme);
+      } else if (bad(result)) {
         // One automatic redraw, telling the model exactly what was wrong.
         const fixes: string[] = [];
         // Someone missing or drawn like someone else, and nothing else: the fix passes below mend just them.
         const peopleOnly =
-          !!result.people?.length && (!result.likeness || result.likeness.score >= CONSISTENCY_THRESHOLD) && result.story.score >= STORY_MATCH_THRESHOLD && !result.plan?.length;
+          !!result.people?.length && (!result.likeness || result.likeness.score >= CONSISTENCY_THRESHOLD) && result.story.score >= STORY_MATCH_THRESHOLD && !result.plan?.length && !wrongAsks(result);
+        // What the story's own questions found comes first: this is the picture's hard part.
+        if (wrongAsks(result))
+          fixes.push(`Every one of these must be a clear yes, seen in the picture itself: ${failedAsks(result).map((a) => `${a.question}${a.how ? ` (the last picture: ${a.how.replace(/\.$/, "")})` : ""}`).join(" ")}`);
         if (result.likeness && result.likeness.issues.length)
           fixes.push(
             `${childName} must match the character sheet: ${result.likeness.issues.join("; ")}.`,
@@ -762,7 +791,9 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
               ? `${childName} must match the character sheet (breed look, coat colors and markings, size and build), as a real ${heroSpecies(ctx.child)} on four legs.`
               : heroIsGrownUp(ctx.child)
                 ? `${childName} must match the character sheet (face, hair and skin tone), as the grown-up on the sheet.`
-                : `${childName} must match the character sheet (face, hair and skin tone).`,
+                : playsBaby(ctx)
+                  ? `${childName} must be the baby of this story, with the hair color, eye color and skin tone of the character sheet.`
+                  : `${childName} must match the character sheet (face, hair and skin tone).`,
           );
         if (result.story.missing.length)
           fixes.push(
@@ -770,8 +801,10 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           );
         if (result.plan?.length) fixes.push(`The picture must follow this page's plan: ${result.plan.join("; ")}.`);
         // In "flag" mode (the default) the parent decides whether to redraw. The set picture is always
-        // redrawn once: every page copies it, and the parent never sees it. A continuity fix draws once.
-        if ((getConfig().PICTURE_CHECK === "redraw" || args.kind === "set") && !peopleOnly && !args.oneDraw && (args.priorDraws ?? 0) + draws < maxDraws) {
+        // redrawn once: every page copies it, and the parent never sees it. So is a picture that fails one of its
+        // story's own questions, or the car's (lib/books/car.ts). A continuity fix draws once, and a parent's change is never changed again for one.
+        const again = wrongAsks(result) > 0 && !args.editFrom;
+        if ((again || (checkAll && (getConfig().PICTURE_CHECK === "redraw" || args.kind === "set"))) && !peopleOnly && !args.oneDraw && (args.priorDraws ?? 0) + draws < maxDraws) {
           const second = await draw(
             `Important corrections: ${fixes.join(" ")}`,
           );
@@ -779,8 +812,9 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           // A redraw that passes always beats the first picture (which failed). Otherwise the higher score
           // wins, and on a tie the redraw is kept unless it breaks more of the page's plan. With no plan this
           // is exactly as before: there a passing redraw always scores higher than a failing first picture.
+          // Before all of that, the one that fails fewer of its story's own questions wins.
           const better = (b: NonNullable<typeof secondResult>, a: NonNullable<typeof secondResult>) =>
-            (b.ok && !a.ok) || scoreOf(b) > scoreOf(a) || (scoreOf(b) === scoreOf(a) && (b.plan?.length ?? 0) <= (a.plan?.length ?? 0));
+            wrongAsks(b) !== wrongAsks(a) ? wrongAsks(b) < wrongAsks(a) : (b.ok && !a.ok) || scoreOf(b) > scoreOf(a) || (scoreOf(b) === scoreOf(a) && (b.plan?.length ?? 0) <= (a.plan?.length ?? 0));
           if (!secondResult || better(secondResult, result)) {
             working = second;
             if (secondResult) result = secondResult;
@@ -807,6 +841,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           edit: (src, instruction, others) => editOf(src, wishes ? `${instruction} Keep what the parent asked for in this picture: ${wishes}` : instruction, others),
           check: safeCheck,
           noWorse: (a, b) =>
+            wrongAsks(a) <= wrongAsks(b) &&
             (a.likeness?.score ?? 1) >= Math.min(b.likeness?.score ?? 1, CONSISTENCY_THRESHOLD) &&
             a.story.score >= Math.min(b.story.score, STORY_MATCH_THRESHOLD) &&
             (a.plan?.length ?? 0) <= (b.plan?.length ?? 0),
@@ -824,13 +859,15 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       }
       if (result) {
         qaScore = scoreOf(result);
+        failed = failedAsks(result).map((a) => `Question: ${a.question}${a.how ? ` (the picture shows: ${a.how.replace(/\.$/, "")})` : ""}`);
         qaIssues = [
+          ...failed,
           ...(result.likeness?.issues ?? []).map((i) => `Likeness: ${i}`),
           ...result.story.missing.map((m) => `Story: ${m}`),
           ...(result.plan ?? []).map((l) => `Plan: ${l}`),
           ...(result.people ?? []).map((p) => `People: ${p.name} ${p.status === "missing" ? "is missing" : p.status === "twice" ? "is drawn twice" : "looks like someone else"}${p.seen ? ` (${p.seen.replace(/\.$/, "")})` : ""}`),
         ];
-        flagged = !result.ok;
+        flagged = bad(result);
       }
     }
 
@@ -849,6 +886,8 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       qaScore,
       qaIssues,
       flagged,
+      failed,
+      unchecked,
       usage: spent(),
     };
   } catch (err) {
@@ -983,6 +1022,17 @@ export function bookGuide(book: Book, outline?: ReturnType<typeof outlineFor>) {
   }
 }
 
+/**
+ * The story's own yes or no questions for a picture (starter.hardPages; null is the cover). A page whose words
+ * were changed or that moved since the plans were made holds another moment, so it has none.
+ */
+function asksFor(book: Book, page: Pick<Page, "storyNumber" | "text"> | null): { ask?: string[]; show?: string } {
+  const artText = (book.outline as { artText?: Record<string, string> } | null)?.artText;
+  if (page && (page.storyNumber == null || (artText && artText[String(page.storyNumber)] !== page.text))) return {};
+  const hard = hardPagesOf(storyContextFor(book)).find((h) => h.page === (page?.storyNumber ?? 0));
+  return hard ? { ask: hard.ask, ...(hard.show ? { show: hard.show } : {}) } : {};
+}
+
 /** Picture settings for a story page. */
 export async function pageArtArgs(page: Page & { book: Book }, note?: string): Promise<ArtArgs> {
   return {
@@ -996,6 +1046,7 @@ export async function pageArtArgs(page: Page & { book: Book }, note?: string): P
     note,
     story: await storyFor(page.book, page),
     pageNumber: page.storyNumber,
+    ...asksFor(page.book, page),
   };
 }
 
@@ -1023,6 +1074,7 @@ export async function coverArtArgs(book: Book, note?: string): Promise<ArtArgs> 
     story: await storyFor(book, null),
     targetOverride: coverTargetPx(book),
     pageNumber: null,
+    ...asksFor(book, null),
   };
 }
 
@@ -1126,6 +1178,7 @@ export async function editHandler(job: GenerationJob): Promise<JobOutcome> {
     story: await storyFor(page.book, page),
     priorDraws: priorDraws(job),
     pageNumber: page.storyNumber,
+    ...asksFor(page.book, page),
   });
   // From here a failure still carries the picture's cost, so it is charged.
   return afterPaid(r.usage, async () => {
@@ -1155,6 +1208,8 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
   return afterPaid(r.usage, async () => {
     await dropPredrawn(job);
     const ext = extFor(r.print.mimeType);
+    // The cover has no row of its own to flag, so what its check found is kept beside the plans.
+    if (r.flagged) log.warn("A cover didn't pass its picture check", { book: book.id, issues: r.qaIssues.length, unchecked: r.unchecked });
     const outline = (book.outline ?? {}) as { coverVersion?: number };
     // A redraw gets a new file name, so browsers and the print files pick up the new cover.
     const coverVersion = (outline.coverVersion ?? book.version) + (redraw ? 1 : 0);
@@ -1167,7 +1222,7 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
           where: { id: book.id },
           data: {
             coverImageKey: key,
-            outline: { ...((fresh.outline ?? {}) as object), coverFit: "below-title", coverVersion } as unknown as Prisma.InputJsonValue,
+            outline: { ...((fresh.outline ?? {}) as object), coverFit: "below-title", coverVersion, coverCheck: r.flagged ? { issues: r.qaIssues, score: r.qaScore } : null } as unknown as Prisma.InputJsonValue,
           },
         })
       : { count: 0 };
@@ -1179,6 +1234,6 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
     if (fresh.coverImageKey && fresh.coverImageKey !== key && !(await isWrittenAbout(book.id))) await deleteWithScreenCopy(fresh.coverImageKey);
     // This job is still "running" here: it tells the book not to wait for itself.
     await maybeFinalizeBook(book.id, { coverJobId: job.id });
-    return { usage: r.usage, result: { key, qaScore: r.qaScore } };
+    return { usage: r.usage, result: { key, qaScore: r.qaScore, flagged: r.flagged } };
   });
 }

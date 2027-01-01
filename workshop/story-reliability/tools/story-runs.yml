@@ -1,0 +1,129 @@
+# Runs approved test scripts with the real AI services and saves what they made on a results branch that is
+# never merged. It starts only when workshop/story-reliability/next.json changes on a claude/ working branch.
+# This repository is public: anyone can read this run's log and its results. Never put a real family in one.
+name: Story runs
+
+on:
+  push:
+    branches: [claude/story-reliability]
+    paths: [workshop/story-reliability/next.json]
+
+permissions:
+  contents: write # to save the results
+
+concurrency:
+  group: story-runs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 230
+    env:
+      RESULTS: claude/story-results
+      NEXT: workshop/story-reliability/next.json
+      CAP_USD: "38.6" # this job's share. The other $8.40 of the $47 is for what the session paints itself, which this job cannot see
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Free: listing the models costs nothing.
+      - name: Check the keys
+        env:
+          KEY: ${{ secrets.STORYSTAR_ANTHROPIC_API_KEY }}
+          GEMINI: ${{ secrets.STORYSTAR_GEMINI_API_KEY }}
+        run: |
+          key=$(printf %s "$KEY" | tr -d '[:space:]')
+          if [ -z "$key" ]; then echo "::error::Add the secret STORYSTAR_ANTHROPIC_API_KEY."; exit 1; fi
+          code=$(printf 'x-api-key: %s\n' "$key" | curl -sS -o /dev/null -w '%{http_code}' -H @- -H 'anthropic-version: 2023-06-01' https://api.anthropic.com/v1/models) || true
+          if [ "$code" != 200 ]; then echo "::error::Anthropic refused the key ($code). Nothing was spent."; exit 1; fi
+          if jq -e '[.jobs[] | select(.script == "picture-probe" or (.args | index("pictures")) or (.args | index("--paint")))] | length > 0' "$NEXT" > /dev/null; then
+            g=$(printf %s "$GEMINI" | tr -d '[:space:]')
+            if [ -z "$g" ]; then echo "::error::Pictures need the secret STORYSTAR_GEMINI_API_KEY."; exit 1; fi
+            code=$(printf 'x-goog-api-key: %s\n' "$g" | curl -sS -o /dev/null -w '%{http_code}' -H @- https://generativelanguage.googleapis.com/v1beta/models) || true
+            if [ "$code" != 200 ]; then echo "::error::Google refused the key ($code). Nothing was spent."; exit 1; fi
+            echo "PICTURES=yes" >> "$GITHUB_ENV"
+          fi
+          echo "The keys work."
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Install the app
+        run: |
+          npm ci --no-audit --no-fund
+          cp .env.example .env.local
+
+      # Before anything is paid: the number is new, the money fits, and the run's limits are written down. If the
+      # run then dies, its whole limit stays counted as spent.
+      - name: Check the money and set it aside
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          book="$RUNNER_TEMP/book"
+          git clone -q --depth 1 --branch "$RESULTS" "https://github.com/$GITHUB_REPOSITORY.git" "$book" 2>/dev/null || git init -q -b "$RESULTS" "$book"
+          number=$(jq -er '.number | numbers' "$NEXT")
+          if [ -e "$book/run-$number" ]; then echo "::error::Run $number is already done. Use the next number."; exit 1; fi
+          spent=$(cat "$book"/run-*/costs.jsonl 2>/dev/null | jq -s 'map(.usd) | add // 0')
+          asked=$(jq '[.jobs[].max] | add' "$NEXT")
+          echo "Spent or set aside so far: \$$spent. This run may spend \$$asked. The cap is \$$CAP_USD."
+          if [ "$(jq -n "$spent + $asked <= $CAP_USD")" != true ]; then echo "::error::That would go over the cap. Nothing was spent."; exit 1; fi
+          mkdir -p "$book/run-$number"
+          jq -c '.jobs[] | {id, usd: .max, known: false}' "$NEXT" > "$book/run-$number/costs.jsonl"
+          cp "$NEXT" "$book/run-$number/next.json"
+          cd "$book"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Run $number: money set aside"
+          git push -q "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:$RESULTS"
+          echo "NUMBER=$number" >> "$GITHUB_ENV"
+
+      - name: Run the scripts
+        env:
+          KEY: ${{ secrets.STORYSTAR_ANTHROPIC_API_KEY }}
+          GEMINI: ${{ secrets.STORYSTAR_GEMINI_API_KEY }}
+          # Never the practice writer or word check: without a working key these fail instead.
+          STORY_PROVIDER: anthropic
+          MODERATION_PROVIDER: anthropic
+          STORY_REVIEW: "true"
+          AUTO_PRINT_FILES: "false"
+          DAILY_BOOK_CAP: "1000"
+          DAILY_COST_CAP_USD: "1000"
+        run: |
+          ANTHROPIC_API_KEY=$(printf %s "$KEY" | tr -d '[:space:]')
+          GEMINI_API_KEY=$(printf %s "$GEMINI" | tr -d '[:space:]')
+          unset KEY GEMINI
+          export VISION_PROVIDER=anthropic # a words or plans run never asks it anything
+          if [ "${PICTURES:-}" = yes ]; then export GEMINI_API_KEY IMAGE_PROVIDER=gemini; else export IMAGE_PROVIDER=mock; fi
+          export ANTHROPIC_API_KEY
+          out="$RUNNER_TEMP/out"
+          code=0
+          bash workshop/story-reliability/run.sh "$NEXT" "$out" || code=$?
+          cp -r story-lab "$out/story-lab" 2>/dev/null || true
+          exit $code
+
+      - name: Save the results
+        if: always() && env.NUMBER != ''
+        env:
+          TOKEN: ${{ github.token }}
+          KEY: ${{ secrets.STORYSTAR_ANTHROPIC_API_KEY }}
+          GEMINI: ${{ secrets.STORYSTAR_GEMINI_API_KEY }}
+        run: |
+          book="$RUNNER_TEMP/book"
+          if [ ! -d "$RUNNER_TEMP/out" ]; then echo "Nothing to save."; exit 0; fi
+          # GitHub hides keys in this log, not in files: results holding one are not saved, however the run ended.
+          for k in "$KEY" "$GEMINI"; do
+            k=$(printf %s "$k" | tr -d '[:space:]')
+            if [ -n "$k" ] && grep -rqF -- "$k" "$RUNNER_TEMP/out"; then echo "::error::A key was in the results. They were not saved."; exit 1; fi
+          done
+          cp -r "$RUNNER_TEMP/out/." "$book/run-$NUMBER/"
+          cd "$book"
+          git add -A && git commit -qm "Run $NUMBER: results"
+          remote="https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          for try in 1 2 3; do
+            git push -q "$remote" "HEAD:$RESULTS" && exit 0
+            git pull -q --rebase "$remote" "$RESULTS"
+          done
+          exit 1

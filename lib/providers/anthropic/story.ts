@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { continuityProblems, petSpeechProblems } from "../../books/continuity";
 import { heroIsPet, heroSpecies } from "../../schemas/child";
-import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, PlannedStory, StoryContext, StoryIdeasRequest, StoryPlanRequest, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
+import type { ArtDirection, ArtInputPage, CheckedDraft, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, PlannedStory, StoryContext, StoryIdeasRequest, StoryPlanRequest, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
 import type { StoryCard } from "../../schemas/storyMaker";
 import {
   cannotChange,
@@ -34,9 +34,11 @@ import {
   type StorySetup,
   StoryLayoutSchema,
   RawSetSheetSchema,
+  RawStateTrackSchema,
   STATE_ASPECTS,
   FACINGS,
   TextZoneSchema,
+  list,
   validateStoryPages,
   type CharacterBible,
   type EditorReport,
@@ -50,10 +52,12 @@ import { note, phrase } from "../../schemas/story";
 import { OPENING_LAYOUTS, OPENING_PAGES, OpeningSchema, type Opening } from "../../schemas/opening";
 import { isOpeningPage, keepPlan, keepSetup, keepWords } from "../../books/opening";
 import { cleanDashes, cleanStoryText, cleanTitle, proseProblems, tooLongAfterEdit, verseProblems, verseShape } from "../../schemas/storyText";
-import { ART_STYLES, STORY_BEAT_MAX, ThemeConfigSchema, VIGNETTE_STYLES, babyGrows, type ThemeConfig } from "../../schemas/theme";
+import { ART_STYLES, STORY_BEAT_MAX, ThemeConfigSchema, VIGNETTE_STYLES, babyGrows, babyRides, type ThemeConfig } from "../../schemas/theme";
 import type { ProfileSubject } from "../../schemas/child";
 import { addCost, afterPaid, costOf, PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
+import { mendSentences } from "../../books/lastRead";
+import { newSteps } from "../../books/newSteps";
 import { MAX_TOKENS } from "./limits";
 import {
   ART_SYSTEM_PROMPT,
@@ -65,11 +69,23 @@ import {
   SETUP_SYSTEM_PROMPT,
   setupPrompt,
   blindReaderSystemPrompt,
+  chosenStarter,
   blindReadPrompt,
   retellingText,
   fullRewritePrompt,
   versifyPrompt,
+  PLAN_READ_SYSTEM_PROMPT,
   artDirectionPrompt,
+  planReadPrompt,
+  approvedLines,
+  LAST_MEND_SYSTEM_PROMPT,
+  lastMendPrompt,
+  lastReadPrompt,
+  seamPrompt,
+  seamSystemPrompt,
+  whatReadSystemPrompt,
+  whoReadSystemPrompt,
+  planRepairPrompt,
   editorPrompt,
   manuscriptPrompt,
   openingPrompt,
@@ -79,6 +95,9 @@ import {
   rewritePrompt,
   themePrompt,
   openingPagesFor,
+  planWords,
+  LOOKS_RULE,
+  systemFor,
 } from "./storyPrompts";
 import { errorMessage, log } from "../../log";
 import { findProtectedNames } from "../../safety/protectedNames";
@@ -86,7 +105,10 @@ import { setupProblems } from "../../books/setup";
 import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
-import { placeId, planNames, stateProblems } from "../../books/state";
+import { carIsNoPlace, carProblems } from "../../books/car";
+import { bindFixed, fixedPlaces } from "../../books/fixedPictures";
+import { planKept } from "../../books/planKept";
+import { applyPlans, placeId, planNames, stateProblems, type PlanNames } from "../../books/state";
 import { approvedWords, nothingToWrite, withOpeningWords, withWritten, writtenProblems, type BookWords } from "../../books/approvedWords";
 import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, heroCallName, parentNotes } from "../../books/familyNames";
 import { ageAllowance, ageIssues, ageNote, newStatedAge, removesAge } from "../../books/ages";
@@ -204,6 +226,10 @@ const PatchSchema = z.object({
   backCoverBlurb: z.string().max(500),
 });
 type Patch = z.infer<typeof PatchSchema>;
+const WireWords = z.object({ words: z.array(z.object({ page: z.number().int(), sentence: z.string(), word: z.string(), means: z.string(), clear: z.boolean() })) });
+const WireSentences = z.object({ sentences: z.array(z.object({ page: z.number().int(), sentence: z.string(), kind: z.enum(["fine", "explains", "stumbles", "untrue", "stray"]), why: z.string() })) });
+const WireMends = z.object({ mends: z.array(z.object({ page: z.number().int(), sentence: z.string(), better: z.string(), cut: z.boolean() })) });
+const WireSeams = z.object({ sentences: z.array(z.object({ page: z.number().int(), sentence: z.string(), says: z.string(), fits: z.boolean(), better: z.string(), cut: z.boolean() })) });
 const WireEditor = z.object({
   verdict: z.enum(["pass", "revise"]),
   overall: z.string(),
@@ -238,6 +264,14 @@ const WireOpening = z.object({
   promises: z.array(z.string()),
   coverScene: WireScene,
 });
+/** The picture plan read against the words (readPlan), and its one repair. Page 0 is the cover. */
+const WirePlanRead = z.object({ pictures: z.array(z.object({ page: z.number().int(), moment: z.string(), fits: z.boolean(), problem: z.string(), fix: z.string() })) });
+const PlanReadSchema = z.object({ pictures: list(z.object({ page: z.number().int().min(0), moment: note(300), fits: z.boolean(), problem: note(300), fix: note(400) }), 80) });
+
+/** A saved picture plan to read and mend in place of making a new one. Only the story runs set it (lib/samples/storyRun.ts). */
+export const savedPlan: { art: Omit<ArtDirection, "set"> & { set: SetSheet } | null } = { art: null };
+const WirePlanRepair = z.object({ scenes: z.array(z.object({ page: z.number().int(), scene: WireScene })), states: WireSet.shape.states });
+const PlanRepairSchema = z.object({ scenes: list(z.object({ page: z.number().int().min(0), scene: SceneSchema }), 8), states: z.array(RawStateTrackSchema).default([]) });
 const ArtSchema = z.object({
   pages: z.array(z.object({ pageNumber: z.number().int().min(1), scene: SceneSchema, layout: StoryLayoutSchema, textZone: TextZoneSchema })).min(4).max(30),
   storySummary: note(1200, 20),
@@ -246,6 +280,8 @@ const ArtSchema = z.object({
   // Every state track and step is kept here; lib/books/state.ts cuts and logs when the plans are saved.
   set: RawSetSheetSchema.optional(),
 });
+
+type Art = z.infer<typeof ArtSchema>;
 
 /** Page numbers must run 1..n exactly. */
 function numberingProblems(pages: Array<{ pageNumber: number }>, n: number): string[] {
@@ -484,11 +520,18 @@ export class AnthropicStoryProvider implements StoryProvider {
 
   private readonly effort: Effort;
   private readonly stepEffort: StepEffort;
+  private readonly finalRead: boolean;
+  /** One try only, for the reads a book can do without; null when they are off. */
+  private readonly planReader: ClaudeJson | null;
+  private readonly lastReader: ClaudeJson | null;
 
-  constructor(opts: ClaudeOptions & { stepEffort?: StepEffort }) {
+  constructor(opts: ClaudeOptions & { stepEffort?: StepEffort; finalRead?: boolean; planRead?: boolean; lastRead?: boolean }) {
     this.claude = new ClaudeJson(opts);
+    this.planReader = opts.planRead ? new ClaudeJson({ ...opts, maxAttempts: 1 }) : null;
+    this.lastReader = opts.lastRead ? new ClaudeJson({ ...opts, maxAttempts: 1 }) : null;
     this.effort = opts.effort;
     this.stepEffort = opts.stepEffort ?? {};
+    this.finalRead = opts.finalRead ?? true;
   }
 
   /** A step's effort: the STORY_STEP_EFFORT override when there is one, else today's level (undefined = STORY_EFFORT). */
@@ -510,7 +553,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     };
     const res = await this.claude.generate({
       label: "opening",
-      system: STORY_SYSTEM_PROMPT,
+      system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
       build: (p) => openingPrompt(ctx, p),
       wire: WireOpening,
       schema: OpeningSchema,
@@ -544,7 +587,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     const n = ctx.options.length;
     const res = await this.claude.generate({
       label: "outline",
-      system: STORY_SYSTEM_PROMPT,
+      system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
       build: (p) => outlinePrompt(ctx, p),
       // Every plan gets full thinking: a weak plan can't be fixed by later steps.
       effort: this.effortFor("outline"),
@@ -554,12 +597,12 @@ export class AnthropicStoryProvider implements StoryProvider {
         const problems = numberingProblems(o.pages, n);
         if (!o.worldRule.trim() || !o.problem.trim() || !o.goal.trim()) problems.push("Fill in worldRule, problem and goal: the story needs them to make sense.");
         if (o.attempts.length < 1) problems.push("Plan at least one attempt that fails for a clear reason before the solution.");
-        else problems.push(...budgetProblems(o.attempts.length, n, ctx.options.readingLevel));
+        else problems.push(...budgetProblems(o.attempts.length, n, ctx.options.readingLevel, chosenStarter(ctx)?.tries));
         const aud = audienceFor(ctx.options.readingLevel);
         if (o.kidSummary.length < aud.summaryMin) problems.push(`Write kidSummary: the whole story in ${aud.summary} ${aud.listener} could say back.`);
         const missingLinks = o.pages.filter((pg) => pg.pageNumber > 1 && !pg.causeFromPrevious.trim()).map((pg) => pg.pageNumber);
         if (missingLinks.length) problems.push(`Give causeFromPrevious for pages ${missingLinks.join(", ")}: how each follows from the page before.`);
-        const badSetups = o.setups.filter((x) => x.setUpOnPage > x.paysOffOnPage).map((x) => x.item);
+        const badSetups = o.setups.filter((x) => (x.setUpOnPage ?? 0) > (x.paysOffOnPage ?? Infinity)).map((x) => x.item);
         if (badSetups.length) problems.push(`Set these up before they pay off: ${badSetups.join(", ")}.`);
         return problems;
       },
@@ -608,8 +651,12 @@ export class AnthropicStoryProvider implements StoryProvider {
    * 3. after serious problems, the WHOLE story is rewritten (no patched seams), then
    *    read blind and edited again; minor notes get a light polish;
    * 4. rhyming voices: the checked prose is turned into verse, which is read blind
-   *    and edited once more.
-   * Progress is saved after every stage so a retry never starts over.
+   *    and edited once more;
+   * 5. words changed after serious problems are read blind and edited one last time (FINAL_READ), and the
+   *    best draft is kept, not the latest. What is still wrong gets one more targeted rewrite, and a note
+   *    for an admin (wordsNote). Nothing here ever fails the book.
+   * 6. prose is read aloud once more, and single sentences that would make a listener stop are mended (LAST_READ).
+   * Progress is saved after every stage, and after every check, so a retry never pays twice.
    */
   async writeManuscript(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions = {}): Promise<WithUsage<ManuscriptResult>> {
     const usages: Usage[] = [];
@@ -656,7 +703,13 @@ export class AnthropicStoryProvider implements StoryProvider {
     if (approved) return this.keepApprovedWords(approved, ctx, resume, opts, usages, fix, (m) => agesIn(m).map((i) => `${i.problem} ${i.fix}`));
     let manuscript: Manuscript = resume ? { pages: keepWords(resume.pages, ctx.opening), dedication: resume.dedication, backCoverBlurb: resume.backCoverBlurb } : (null as unknown as Manuscript);
     const editorNotes: EditorReport[] = resume ? [...resume.editorNotes] : [];
-    const save = async (stage: DraftCheckpoint["stage"]) => opts.save?.({ stage, ...manuscript, editorNotes });
+    // Every draft an editor has judged, so the best one can be kept (its report has the same round).
+    const finalRead = this.finalRead && newSteps(ctx.theme);
+    const drafts: CheckedDraft[] = finalRead && resume?.drafts ? [...resume.drafts] : [];
+    let wordsNote: string[] = resume?.wordsNote ?? [];
+    // Older checkpoints: "reviewed" was the old name for after the first rewrite.
+    let stage: DraftCheckpoint["stage"] = resume?.stage === "reviewed" ? "rewritten" : (resume?.stage ?? "written");
+    const save = async (at: DraftCheckpoint["stage"]) => opts.save?.({ stage: at, ...manuscript, editorNotes, ...(drafts.length ? { drafts } : {}), ...(wordsNote.length ? { wordsNote } : {}) });
     const numbering = (m: Manuscript) => numberingProblems(m.pages, n);
 
     if (!resume) {
@@ -665,7 +718,7 @@ export class AnthropicStoryProvider implements StoryProvider {
         await run(
           this.claude.generate({
             label: "manuscript",
-            system: STORY_SYSTEM_PROMPT,
+            system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
             build: (p) => [manuscriptPrompt(proseCtx, outline, p), inVerse ? "Write it in clear, warm storytelling prose (no rhyme): it will be put into verse once the story is checked." : ""].filter(Boolean).join("\n"),
             wire: WireManuscript,
             schema: ManuscriptSchema,
@@ -682,11 +735,17 @@ export class AnthropicStoryProvider implements StoryProvider {
     const heroName = heroCallName(ctx.child);
     // Plain-code continuity slips (new glasses mid-adventure, a fox called a puppy) always count as major.
     // A parent called by first name in the telling is a minor issue: it only ever costs a polish.
-    const withSlips = (r: EditorReport): EditorReport => {
+    // So do words the story's page plan can't do without (lib/books/planKept.ts).
+    const mustSay = planWords(ctx);
+    const planSlips = (m: Manuscript) => planKept(mustSay, m.pages, ctx.opening?.pages.length);
+    const slipsIn = (m: Manuscript): EditorReport["issues"] => {
       // A pet star talking in words is a slip too (the story's own rules say it never does).
-      const petTalk = heroIsPet(ctx.child) ? petSpeechProblems(manuscript.pages, heroName, heroSpecies(ctx.child)) : [];
+      const petTalk = heroIsPet(ctx.child) ? petSpeechProblems(m.pages, heroName, heroSpecies(ctx.child)) : [];
       const settled = (x: { page: number }) => isOpeningPage(ctx.opening, x.page);
-      const slips = [...continuityProblems(manuscript.pages, outline, heroName, ctx.appearance?.hero), ...petTalk].filter((x) => !settled(x)).map((x) => ({ ...x, severity: "major" as const }));
+      return [...planSlips(m), ...[...continuityProblems(m.pages, outline, heroName, ctx.appearance?.hero), ...petTalk].filter((x) => !settled(x)).map((x) => ({ ...x, severity: "major" as const }))];
+    };
+    const withSlips = (r: EditorReport): EditorReport => {
+      const slips = slipsIn(manuscript);
       const names = familyNameIssues(open(manuscript.pages), ctx, notes);
       // A stated age ("Lucy, who was three") is a minor issue too: only ever a polish. It comes after the
       // editor's own notes, so a book that says ages on many pages never pushes them out.
@@ -694,8 +753,10 @@ export class AnthropicStoryProvider implements StoryProvider {
       const all = [...slips, ...names];
       return all.length || ages.length ? { ...r, verdict: "revise", issues: [...all, ...r.issues, ...ages].slice(0, 12) } : r;
     };
-    /** A first-time listener retells it, then the editor compares that with the plan. */
-    const check = async (c: StoryContext, round: string): Promise<EditorReport> => {
+    /** A first-time listener retells it, then the editor compares that with the plan. Not asked again when an earlier try of this job paid for it. */
+    const read = async (c: StoryContext, round: string): Promise<EditorReport> => {
+      const paid = editorNotes.find((r) => r.round === round);
+      if (paid) return paid;
       const blind = await run(
         this.claude.generate({
           label: "blind reader",
@@ -710,7 +771,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       const report = await run(
         this.claude.generate({
           label: "editor",
-          system: editorSystemPrompt(c.options.readingLevel),
+          system: editorSystemPrompt(c.options.readingLevel, c.theme),
           build: () => editorPrompt(c, outline, manuscript.pages, blind),
           wire: WireEditor,
           schema: EditorReportSchema,
@@ -720,13 +781,19 @@ export class AnthropicStoryProvider implements StoryProvider {
       );
       const full = withSlips({ ...report, issues: report.issues.filter((i) => !isOpeningPage(ctx.opening, i.page)), retelling: retellingText(blind).slice(0, 2000), round });
       editorNotes.push(full);
+      if (finalRead) drafts.push({ round, ...manuscript });
       return full;
     };
-    const patch = async (report: EditorReport, mode: "rewrite" | "polish", c: StoryContext) => {
+    const check = async (c: StoryContext, round: string): Promise<EditorReport> => {
+      const report = await read(c, round);
+      await save(stage);
+      return report;
+    };
+    const patch = async (report: EditorReport, mode: "rewrite" | "polish", c: StoryContext, effort?: Effort) => {
       const p = await run(
         this.claude.generate({
           label: mode,
-          system: STORY_SYSTEM_PROMPT,
+          system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
           build: (problems) => rewritePrompt(c, outline, manuscript.pages, report.issues, problems, mode),
           wire: WirePatch,
           schema: PatchSchema,
@@ -741,7 +808,7 @@ export class AnthropicStoryProvider implements StoryProvider {
             return [...verse(pages, c), ...familyNameNotes(open(pages).map((pg) => ({ ...pg, text: fix(pg.text) })), ctx, notes), ...agesIn(patched).map((i) => `${i.problem} ${i.fix}`)];
           },
           maxTokens: MAX_TOKENS.patch,
-          effort: this.effortFor(mode, mode === "polish" ? this.lightEffort : undefined),
+          effort: this.effortFor(mode, effort ?? (mode === "polish" ? this.lightEffort : undefined)),
         }),
       );
       manuscript = tidy(applyPatch(manuscript, p));
@@ -751,7 +818,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       const m = await run(
         this.claude.generate({
           label: "full rewrite",
-          system: STORY_SYSTEM_PROMPT,
+          system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
           build: (problems) => fullRewritePrompt(c, outline, manuscript.pages, report.issues, problems),
           wire: WireManuscript,
           schema: RedraftSchema,
@@ -764,10 +831,120 @@ export class AnthropicStoryProvider implements StoryProvider {
       manuscript = tidy({ pages: m.pages, dedication: m.dedication || manuscript.dedication, backCoverBlurb: m.backCoverBlurb || manuscript.backCoverBlurb });
     };
     const needsWork = (r: EditorReport) => r.verdict === "revise" && r.issues.length > 0;
-    const hasMajor = (r: EditorReport) => r.issues.some((i) => i.severity !== "minor");
+    const serious = (r: EditorReport) => (r.verdict === "revise" ? r.issues.filter((i) => i.severity !== "minor") : []);
+    const hasMajor = (r: EditorReport) => serious(r).length > 0;
 
-    // Older checkpoints: "reviewed" was the old name for after the first rewrite.
-    let stage: DraftCheckpoint["stage"] = resume?.stage === "reviewed" ? "rewritten" : (resume?.stage ?? "written");
+    /** The best of these judged drafts: fewest serious problems, then the best retelling, then fewest problems. A later draft wins a tie. */
+    const bestOf = (rounds: string[]): { draft: CheckedDraft; report: EditorReport } | null => {
+      const judged = drafts.flatMap((draft) => {
+        const report = rounds.includes(draft.round) ? editorNotes.find((r) => r.round === draft.round) : undefined;
+        return report ? [{ draft, report }] : [];
+      });
+      const order = (a: EditorReport, b: EditorReport) => serious(a).length - serious(b).length || (b.retellingMatch ?? 0) - (a.retellingMatch ?? 0) || a.issues.length - b.issues.length;
+      return judged.reverse().sort((a, b) => order(a.report, b.report))[0] ?? null;
+    };
+    const noteOf = (i: EditorReport["issues"][number]) => (new RegExp(`^(By )?page ${i.page}\\b`, "i").test(i.problem) ? i.problem : `${i.page ? `Page ${i.page}` : "Whole story"}: ${i.problem}`);
+    const wordsOf = ({ pages, dedication, backCoverBlurb }: Manuscript): Manuscript => ({ pages, dedication, backCoverBlurb });
+    /** An extra step the book can do without: when it fails, the words stay as they are, and what it cost still counts. */
+    const extra = async <T>(what: string, step: () => Promise<T>): Promise<T | null> => {
+      try {
+        return await step();
+      } catch (err) {
+        const cost = costOf(err);
+        if (cost) usages.push(cost);
+        log.warn(`${what} failed, so the words stay as they were`, { err: errorMessage(err) });
+        return null;
+      }
+    };
+    /**
+     * A patch after serious problems was never read by anyone, so the words are read once more, the best draft
+     * is kept, and what is still wrong in it gets one targeted rewrite, held to the free checks only. Everything
+     * this goes by is in the saved reports, so a retry (and a draft saved before this step existed) knows where
+     * it was.
+     */
+    const finish = async (c: StoryContext, rounds: string[]) => {
+      const last = editorNotes.filter((r) => rounds.includes(r.round ?? "")).at(-1);
+      // The report the last patch answered, and the words it was about.
+      const judged = bestOf(rounds) ?? (last ? { draft: null, report: last } : null);
+      if (finalRead && judged && needsWork(judged.report) && (hasMajor(judged.report) || editorNotes.some((r) => r.round === "rewrite"))) {
+        await opts.onStage?.("polishing");
+        const again = await extra("The last reading", () => read(c, "final"));
+        // Saved outside the step that may fail: a book deleted meanwhile still stops here.
+        if (again) await save(stage);
+        const kept = again ? (bestOf([...rounds, "final"]) ?? { draft: null, report: again }) : judged;
+        if (again && kept.draft) manuscript = wordsOf(kept.draft);
+        const before = manuscript;
+        const slips = slipsIn(kept.draft ? wordsOf(kept.draft) : before);
+        if (again && hasMajor(kept.report)) {
+          await extra("The last rewrite", () => patch(kept.report, "rewrite", c, this.lightEffort));
+          // Nobody reads this one: words with more slips than before are not kept.
+          if (slipsIn(manuscript).length > slips.length) manuscript = before;
+        }
+        const text = (m: Manuscript, page: number) => m.pages.filter((p) => !page || p.pageNumber === page).map((p) => p.text).join("\n");
+        wordsNote = serious(kept.report)
+          // What plain code found is looked for again below.
+          .filter((i) => !slips.some((x) => x.problem === i.problem))
+          .map((i) => `${noteOf(i)}${again && text(before, i.page) === text(manuscript, i.page) ? "" : " (Changed since, and not read again.)"}`);
+      }
+      wordsNote = [...wordsNote, ...(finalRead ? slipsIn : planSlips)(manuscript).map(noteOf)];
+      await save("done");
+    };
+    const PROSE = ["draft", "rewrite"];
+    /**
+     * The finished words are read aloud once more by someone who never saw the plan and only says where they stopped.
+     * Then just those sentences are mended, never one the story's maker approved as it sounds. Whatever goes wrong
+     * here leaves the words as they are.
+     */
+    const lastRead = async () => {
+      if (!this.lastReader || !newSteps(ctx.theme)) return;
+      await opts.onStage?.("polishing");
+      const faults = (pages: Manuscript["pages"]) => {
+        const m = { ...manuscript, pages };
+        return slipsIn(m).length + verse(pages, proseCtx).length + familyNameIssues(open(pages), ctx, notes).length + agesIn(m).length;
+      };
+      const ask = <T>(label: string, system: string, content: string, wire: z.ZodType<T>, effort: Effort) =>
+        extra<T>(`The ${label}`, () => run(this.lastReader!.generate({ label, system, build: () => content, wire, schema: wire, maxTokens: MAX_TOKENS.lastRead, effort: this.effortFor("lastRead", effort) })));
+      const words = lastReadPrompt(ctx, manuscript.pages);
+      const [who, what] = await Promise.all([
+        ask("last read (who)", whoReadSystemPrompt(ctx.options.readingLevel), words, WireWords, this.lightEffort),
+        ask("last read (what)", whatReadSystemPrompt(ctx.options.readingLevel), words, WireSentences, this.lightEffort),
+      ]);
+      const unclear = (who?.words ?? []).filter((w) => !w.clear).map((w) => ({ page: w.page, sentence: w.sentence, question: `"${w.word}" isn't clear when it is heard. It seems to mean: ${w.means}.` }));
+      const rough = (what?.sentences ?? []).filter((s) => s.kind !== "fine").map((s) => ({ page: s.page, sentence: s.sentence, question: `It ${s.kind === "stray" ? "is stray" : s.kind === "untrue" ? "isn't true" : s.kind}: ${s.why}` }));
+      const stops = [...rough, ...unclear]
+        .filter((s, i, all) => all.findIndex((x) => x.page === s.page && x.sentence.trim() === s.sentence.trim()) === i)
+        .filter((s) => !isOpeningPage(ctx.opening, s.page) && manuscript.pages.some((p) => p.pageNumber === s.page && p.text.includes(s.sentence.trim())))
+        .slice(0, 14);
+      if (stops.length) {
+        const answer = await ask("last mend", LAST_MEND_SYSTEM_PROMPT, lastMendPrompt(ctx, outline, manuscript.pages, stops), WireMends, this.lightEffort);
+        const mends = stops.flatMap((s) => {
+          const m = answer?.mends.find((x) => x.page === s.page && x.sentence.trim() === s.sentence.trim());
+          return m && (m.cut || m.better.trim()) ? [{ page: s.page, sentence: s.sentence, problem: s.question, better: m.cut ? "" : cleanStoryText(m.better) }] : [];
+        });
+        const { pages, done } = mendSentences(manuscript.pages, mends, (before, after) => faults(after) > faults(before), approvedLines(ctx));
+        const before = manuscript.pages;
+        manuscript = tidy({ ...manuscript, pages });
+        // The mended pages are heard once more as whole pages, and only their own sentences are put right.
+        const changed = manuscript.pages.filter((p) => p.text !== before.find((b) => b.pageNumber === p.pageNumber)?.text).map((p) => p.pageNumber);
+        const heard = changed.length ? await ask("last look", seamSystemPrompt(ctx.options.readingLevel), seamPrompt(before, manuscript.pages, changed), WireSeams, this.lightEffort) : null;
+        const seams = mendSentences(
+          manuscript.pages,
+          (heard?.sentences ?? []).filter((s) => !s.fits && changed.includes(s.page) && (s.cut || s.better.trim())).map((s) => ({ page: s.page, sentence: s.sentence, problem: `It no longer fits its page: ${s.says}`, better: s.cut ? "" : cleanStoryText(s.better) })),
+          (b, after) => faults(after) > faults(b),
+          approvedLines(ctx),
+        );
+        manuscript = tidy({ ...manuscript, pages: seams.pages });
+        // Kept with the editor's notes, for finding causes.
+        editorNotes.push({
+          round: "last",
+          verdict: "revise",
+          overall: `The last read stopped at ${stops.length}, and ${done.length} were mended.`,
+          issues: stops.map((s) => ({ page: s.page, problem: `${s.question} "${s.sentence}"`.slice(0, 400), fix: (done.find((d) => d.page === s.page && d.sentence === s.sentence)?.better ?? "Left as it was.").slice(0, 400) || "Left out.", severity: "minor" as const })).concat(seams.done.map((d) => ({ page: d.page, problem: `${d.problem} "${d.sentence}"`.slice(0, 400), fix: d.better.slice(0, 400) || "Left out.", severity: "minor" as const }))),
+        });
+      }
+      await save("read");
+    };
+
     if (stage === "written") {
       await opts.onStage?.("editing");
       const first = await check(proseCtx, "draft");
@@ -784,20 +961,25 @@ export class AnthropicStoryProvider implements StoryProvider {
       // Every rewrite is read blind and edited again.
       await opts.onStage?.("polishing");
       const second = await check(proseCtx, "rewrite");
-      if (needsWork(second)) await patch(second, hasMajor(second) ? "rewrite" : "polish", proseCtx);
+      // A rewrite that came out worse than the draft it replaced is dropped: that draft is mended instead.
+      const best = bestOf(PROSE);
+      if (best) manuscript = wordsOf(best.draft);
+      const base = best?.report ?? second;
+      if (needsWork(base)) await patch(base, hasMajor(base) ? "rewrite" : "polish", proseCtx);
       stage = "polished";
       await save(stage);
     }
     if (stage === "polished") {
       if (!inVerse) {
-        await save("done");
-        return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix);
+        await finish(proseCtx, PROSE);
+        await lastRead();
+        return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix, wordsNote);
       }
       await opts.onStage?.("polishing");
       const v = await run(
         this.claude.generate({
           label: "verse",
-          system: STORY_SYSTEM_PROMPT,
+          system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
           build: (problems) => versifyPrompt(ctx, outline, manuscript.pages, problems),
           wire: WireManuscript,
           schema: RedraftSchema,
@@ -814,10 +996,16 @@ export class AnthropicStoryProvider implements StoryProvider {
     if (stage === "versified") {
       // The verse is read blind too: rhyme must not have changed what happens.
       const third = await check(ctx, "verse");
-      if (needsWork(third)) await patch(third, hasMajor(third) ? "rewrite" : "polish", ctx);
-      await save("done");
-    }
-    return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix);
+      if (needsWork(third)) {
+        await patch(third, hasMajor(third) ? "rewrite" : "polish", ctx);
+        stage = "verseEdited";
+        await save(stage);
+      }
+      await finish(ctx, ["verse"]);
+    } else if (stage === "verseEdited") await finish(ctx, ["verse"]);
+    // A retry, or words kept from before, that were written and edited but not read for the last time.
+    if (stage === "done" && !inVerse) await lastRead();
+    return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix, wordsNote);
   }
 
   /**
@@ -835,7 +1023,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       const withPatch = (p: Patch): Manuscript => cleanManuscript({ ...applyPatch(base, { ...p, pages: [] }), pages: keepWords(withWritten(words, tidy(p)), ctx.opening) }, fix);
       const out = await this.claude.generate({
         label: "approved words",
-        system: STORY_SYSTEM_PROMPT,
+        system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
         build: (problems) => approvedWordsPrompt(ctx, words, problems),
         wire: WirePatch,
         schema: PatchSchema,
@@ -862,7 +1050,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     // The judges keep a fixed level (never STORY_STEP_EFFORT), so scores stay comparable across runs.
     const blind = await this.claude.generate({ label: "score: blind reader", system: blindReaderSystemPrompt(ctx.options.readingLevel), build: () => blindReadPrompt(ctx, pages), wire: WireBlind, schema: BlindReadSchema, maxTokens: MAX_TOKENS.blindReader, effort: this.lightEffort });
     const report = await afterPaid(blind.usage, () =>
-      this.claude.generate({ label: "score: editor", system: editorSystemPrompt(ctx.options.readingLevel), build: () => editorPrompt(ctx, outline, pages, blind.value), wire: WireEditor, schema: EditorReportSchema, maxTokens: MAX_TOKENS.editor, effort: this.lightEffort }),
+      this.claude.generate({ label: "score: editor", system: editorSystemPrompt(ctx.options.readingLevel, ctx.theme), build: () => editorPrompt(ctx, outline, pages, blind.value), wire: WireEditor, schema: EditorReportSchema, maxTokens: MAX_TOKENS.editor, effort: this.lightEffort }),
     );
     return {
       value: {
@@ -880,9 +1068,9 @@ export class AnthropicStoryProvider implements StoryProvider {
    * The finished words. `fix` (the family-name net) runs once more here because a draft resumed at
    * stage "done" skips every stage above; it is idempotent. The parent's own dedication is never touched.
    */
-  private finishManuscript(ctx: StoryContext, m: Manuscript, editorNotes: EditorReport[], usages: Usage[], fix: (text: string) => string): WithUsage<ManuscriptResult> {
+  private finishManuscript(ctx: StoryContext, m: Manuscript, editorNotes: EditorReport[], usages: Usage[], fix: (text: string) => string, wordsNote: string[] = []): WithUsage<ManuscriptResult> {
     return {
-      value: { pages: keepWords(m.pages.map((p) => ({ ...p, text: fix(p.text) })), ctx.opening), dedication: ctx.options.dedication || fix(m.dedication), backCoverBlurb: fix(m.backCoverBlurb), editorNotes },
+      value: { pages: keepWords(m.pages.map((p) => ({ ...p, text: fix(p.text) })), ctx.opening), dedication: ctx.options.dedication || fix(m.dedication), backCoverBlurb: fix(m.backCoverBlurb), editorNotes, ...(wordsNote.length ? { wordsNote } : {}) },
       usage: sumUsage(this.name, usages),
     };
   }
@@ -911,6 +1099,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           coverScene: { ...art.value.coverScene, place: art.value.coverScene.place ?? "" },
           storySummary: art.value.storySummary,
           editorNotes: written.value.editorNotes,
+          ...(written.value.wordsNote ? { wordsNote: written.value.wordsNote } : {}),
           set: art.value.set,
         },
         usage: sumUsage(this.name, [written.usage, art.usage]),
@@ -934,9 +1123,25 @@ export class AnthropicStoryProvider implements StoryProvider {
       vignette
         ? []
         : misplacedSpreads(pages).map((p) => `The spread on page ${p} would start on a right-hand page and be cut down to one page. Use another layout there, or move the spread to a page where it starts on the left.`);
+    /** What code can see is wrong with a plan. The places that ship with the story are put in first, so nothing is asked about them. */
+    const slipsOf = (raw: Art): string[] => {
+      const a = bindFixed(raw, ctx);
+      return [...new Set([...(babyRides(ctx) ? carProblems(a, fixedPlaces(ctx)) : []), ...earlyPropProblems(open(a.pages), manuscriptPages, a.props), ...setProblems(a, manuscriptPages, kept), ...stateProblems(a.set, a.pages, manuscriptPages, planNames(ctx, outline.characters, a.set), kept)])];
+    };
+    /** Code tidies whatever the one extra try left (unknown places, the set picture's place, when each prop arrives). */
+    const tidy = (raw: Art): Art => {
+      const bound = bindFixed(raw, ctx);
+      return normalizeSet(babyRides(ctx) ? carIsNoPlace(bound, fixedPlaces(ctx)) : bound, manuscriptPages);
+    };
+    const names = (a: Art) => planNames(ctx, outline.characters, a.set);
+    const toRead = { ctx, pages: manuscriptPages, kept: new Set([...kept, ...(ctx.painted?.cover ? [0] : [])]), tidy, slipsOf, names };
+    if (savedPlan.art) {
+      const again = await this.readPlan(tidy({ ...savedPlan.art, props: savedPlan.art.set.props } as Art), toRead);
+      return { usage: sumUsage(this.name, again.usages), value: { pages: settleLayouts(again.value.pages, ctx.options.style), coverScene: again.value.coverScene, storySummary: again.value.storySummary, set: again.value.set } };
+    }
     const res = await this.claude.generate({
       label: "art direction",
-      system: ART_SYSTEM_PROMPT,
+      system: systemFor(ctx.theme, ART_SYSTEM_PROMPT),
       effort: this.effortFor("art", this.lightEffort),
       build: (p) => artDirectionPrompt(ctx, outline, manuscriptPages, p, fixedLayouts),
       wire: WireArt,
@@ -952,13 +1157,70 @@ export class AnthropicStoryProvider implements StoryProvider {
         return problems;
       },
       // The plan's problems share this one extra try; code settles everything else (lib/books/state.ts).
-      softCheck: (a) =>
-        [...new Set([...earlyPropProblems(open(a.pages), manuscriptPages, a.props), ...setProblems(a, manuscriptPages, kept), ...stateProblems(a.set, a.pages, manuscriptPages, planNames(ctx, outline.characters, a.set), kept)])].concat(spreadNotes(a.pages)),
+      softCheck: (raw) => slipsOf(raw).concat(spreadNotes(raw.pages)),
       maxTokens: MAX_TOKENS.artDirection,
     });
-    // Code tidies whatever the one extra try left (unknown places, the set picture's place, when each prop arrives).
-    const art = normalizeSet(res.value, manuscriptPages);
-    return { usage: res.usage, value: { pages: settleLayouts(art.pages, ctx.options.style), coverScene: art.coverScene, storySummary: art.storySummary, set: art.set } };
+    const art = await this.readPlan(tidy(res.value), toRead);
+    return { usage: art.usages.length ? sumUsage(this.name, [res.usage, ...art.usages]) : res.usage, value: { pages: settleLayouts(art.value.pages, ctx.options.style), coverScene: art.value.coverScene, storySummary: art.value.storySummary, set: art.value.set } };
+  }
+
+  /**
+   * The whole picture plan read once against the words before anything is painted (PLAN_READ), and the pages
+   * with a problem mended once. The book never fails because of it: whatever goes wrong, and a mend that
+   * breaks something code can see, leaves the plan as it was. What it cost always counts.
+   */
+  private async readPlan(art: Art, o: { ctx: StoryContext; pages: Array<{ pageNumber: number; text: string }>; kept: ReadonlySet<number>; tidy: (a: Art) => Art; slipsOf: (a: Art) => string[]; names: (a: Art) => PlanNames }): Promise<{ value: Art; usages: Usage[] }> {
+    const reader = newSteps(o.ctx.theme) ? this.planReader : null;
+    const usages: Usage[] = [];
+    if (!reader) return { value: art, usages };
+    try {
+      const effort = this.effortFor("planRead", this.lightEffort);
+      // What each painter will be told from the states, as the app works it out when the plan is saved.
+      const told = new Map(applyPlans(art as Art & { pages: Array<{ pageNumber: number; scene: Scene }>; coverScene: Scene }, o.pages, o.names(art)).pages.map((p) => [p.pageNumber, (p.scene as Scene).plan?.lines ?? []]));
+      const read = await reader.generate({
+        label: "plan read",
+        system: PLAN_READ_SYSTEM_PROMPT,
+        effort,
+        build: () => planReadPrompt(o.ctx, art, o.pages, o.kept, told),
+        wire: WirePlanRead,
+        schema: PlanReadSchema,
+        maxTokens: MAX_TOKENS.planRead,
+      });
+      usages.push(read.usage);
+      // Pictures painted before the book was bought stay as they are (keepPainted in lib/books/preview.ts).
+      const there = new Set([0, ...art.pages.map((p) => p.pageNumber)]);
+      const problems = read.value.pictures.filter((p) => !p.fits && p.problem && there.has(p.page) && !o.kept.has(p.page)).slice(0, 12);
+      if (!problems.length) return { value: art, usages };
+      const repair = await reader.generate({
+        label: "plan repair",
+        system: ART_SYSTEM_PROMPT,
+        effort,
+        build: () => planRepairPrompt(o.ctx, art, o.pages, o.kept, problems, told),
+        wire: WirePlanRepair,
+        schema: PlanRepairSchema,
+        maxTokens: MAX_TOKENS.planRepair,
+      });
+      usages.push(repair.usage);
+      const named = new Set(problems.map((p) => p.page));
+      const mended = new Map(repair.value.scenes.filter((s) => named.has(s.page) && s.scene.mustShow.length > 0).map((s) => [s.page, s.scene]));
+      const sameTrack = (a: { subject: string; aspect: string }, b: { subject: string; aspect: string }) => a.aspect === b.aspect && a.subject.trim().toLowerCase() === b.subject.trim().toLowerCase();
+      // Only tracks the plan already has, with something in them: a mend never takes one away.
+      const tracks = repair.value.states.filter((t) => t.steps.length > 0);
+      const value = o.tidy({
+        ...art,
+        pages: art.pages.map((p) => ({ ...p, scene: mended.get(p.pageNumber) ?? p.scene })),
+        coverScene: mended.get(0) ?? art.coverScene,
+        ...(art.set ? { set: { ...art.set, states: art.set.states.map((t) => tracks.find((x) => sameTrack(x, t)) ?? t) } } : {}),
+      });
+      const worse = o.slipsOf(value).length > o.slipsOf(art).length;
+      log.info("The picture plan was read against the words", { problems: problems.length, mended: worse ? 0 : mended.size });
+      return { value: worse ? art : value, usages };
+    } catch (err) {
+      const cost = costOf(err);
+      if (cost) usages.push(cost);
+      log.warn("Reading the picture plan failed, so it stays as it was", { err: errorMessage(err) });
+      return { value: art, usages };
+    }
   }
 
   /** Rewrites the chosen pages from the parent's note; returns only pages that changed. */
@@ -973,7 +1235,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     const ageAllow = ageAllowance(ctx, { extra: instruction, growingBaby: babyGrows(ctx) });
     const res = await this.claude.generate({
       label: "rewrite pages",
-      system: STORY_SYSTEM_PROMPT,
+      system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
       build: (problems) => rewritePrompt(ctx, outline, pages, [], problems, "parent", edit),
       effort: this.effortFor("revisePages"),
       wire: WirePatch,
@@ -1012,7 +1274,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     const fix = (t: string) => fixFamilyNames(t, ctx, notes);
     const res = await this.claude.generate({
       label: "revise",
-      system: STORY_SYSTEM_PROMPT,
+      system: systemFor(ctx.theme, STORY_SYSTEM_PROMPT),
       build: (p) => revisePrompt(page.text, page.scene?.action ?? null, instruction, ctx, around) + retryNote(p),
       wire: WireRevision,
       schema: z.object({ text: z.string().min(1).max(900) }),
@@ -1033,7 +1295,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     const prompt = subject === "pet" ? DESCRIBE_PET_PROMPT : DESCRIBE_CHARACTER_PROMPT;
     return this.claude.generate({
       label: "describeCharacter",
-      system: STORY_SYSTEM_PROMPT,
+      system: STORY_SYSTEM_PROMPT.replace(LOOKS_RULE, ""),
       build: (p) => [imageBlock(sheet), { type: "text", text: prompt + retryNote(p) }],
       wire: WireBible,
       schema: CharacterBibleSchema,

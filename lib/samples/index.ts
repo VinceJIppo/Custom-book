@@ -12,15 +12,20 @@ import { loadBuiltInThemeFiles } from "../themes";
 
 export const STORY_ID = /^[a-z0-9-]{1,80}$/;
 
+/** Counts the hidden stories in too. Only for the scripts that test a story before parents may see it, never for a page. */
+export interface WithHidden {
+  hidden?: boolean;
+}
+
 /** Every story in these themes that a parent can pick, in the order they are offered, each once. */
-export function storiesIn<T extends ThemeConfig | { config: ThemeConfig; isBuiltIn?: boolean }>(themes: T[]): Array<HouseStory<T>> {
-  const all = [{}, { newborn: true }, { pet: true }, { grandparent: true }].flatMap((who) => houseStories(themes, who));
+export function storiesIn<T extends ThemeConfig | { config: ThemeConfig; isBuiltIn?: boolean }>(themes: T[], { hidden }: WithHidden = {}): Array<HouseStory<T>> {
+  const all = [{}, { newborn: true }, { pet: true }, { grandparent: true }].flatMap((who) => houseStories(themes, { ...who, hidden }));
   return all.filter((s, i) => all.findIndex((o) => o.starter.id === s.starter.id) === i);
 }
 
 export const allStories = (): Array<HouseStory<ThemeConfig>> => storiesIn(loadBuiltInThemeFiles());
 
-export const storyOf = (storyId: string): HouseStory<ThemeConfig> | null => allStories().find((s) => s.starter.id === storyId) ?? null;
+export const storyOf = (storyId: string, opts: WithHidden = {}): HouseStory<ThemeConfig> | null => storiesIn(loadBuiltInThemeFiles(), opts).find((s) => s.starter.id === storyId) ?? null;
 
 /** Where a published picture is served from (app/samples). */
 export const samplePictureUrl = (storyId: string, version: string, file: string) => `/samples/${storyId}/${version}/${file}`;

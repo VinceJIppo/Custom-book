@@ -29,7 +29,8 @@ import { dropReferences } from "./outfitDrawings";
 import { queuePictures } from "./pictures";
 import { referencesOf } from "./references";
 import { settleLayouts } from "./paginate";
-import { keepPainted, paintedFor, paintedOpening, paintedPage } from "./preview";
+import { bindFixed } from "./fixedPictures";
+import { keepPainted, paintedFor, paintedOpening, coverCheckOf, paintedPage } from "./preview";
 import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../spending/spend";
 import { ceilingFor, storyTryUsd, withCostCeiling } from "../cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
@@ -232,7 +233,7 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
   // If saving fails (the book was deleted meanwhile), the error still carries the paid call's cost.
   await afterPaid(res.usage, () => {
     // Every provider's continuity plan is cleaned and each page's lines frozen into its scene (lib/books/state.ts).
-    const art = applyPlans(withEveryGrandkid(res.value, ctx), story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })), planNames(ctx, outline.characters, res.value.set));
+    const art = applyPlans(bindFixed(withEveryGrandkid(res.value, ctx), ctx), story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })), planNames(ctx, outline.characters, res.value.set));
     return db.$transaction(async (tx) => {
       // Every provider's plans get the layouts this book can print (the vignette looks use one layout). A
       // whole-book redraw keeps the layouts and text positions the pages have, and takes only the scenes.
@@ -247,7 +248,7 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
           ...(cover ? { coverImageKey: cover } : {}),
           outline: {
             ...(book.outline as object),
-            ...(cover ? { coverFit: "below-title", coverVersion: book.version } : {}),
+            ...(cover ? { coverFit: "below-title", coverVersion: book.version, coverCheck: coverCheckOf(painted!.opening) } : {}),
             coverScene: cover ? painted!.opening.coverScene : art.coverScene,
             storySummary: art.storySummary,
             artText: Object.fromEntries(story.map((p) => [p.storyNumber, p.text])),

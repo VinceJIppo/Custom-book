@@ -1,0 +1,840 @@
+{
+  "story": "welcome-little-one",
+  "until": "words",
+  "ok": true,
+  "why": "words done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Hmmmm for Ivy",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Ivy",
+      "age": 0,
+      "pronouns": "she",
+      "baby": {
+        "hairAmount": "some",
+        "hairColor": "dark-brown",
+        "hairTexture": "straight",
+        "eyeColor": "dark-brown",
+        "skinTone": "light-olive",
+        "details": "round cheeks and a tiny button nose"
+      },
+      "look": "a newborn baby with some short soft straight dark brown hair, dark brown eyes and light olive skin; round cheeks and a tiny button nose"
+    },
+    "family": [
+      {
+        "kind": "grownup",
+        "name": "Marisol",
+        "nickname": "Mama",
+        "relationship": "Mom",
+        "pronouns": "she",
+        "look": "a grown-up woman with light olive skin, dark brown eyes and long straight dark brown hair, wearing a dusty blue long-sleeved top, gray lounge trousers and cream slippers",
+        "about": "Ivy's mama. Gentle, a little tired and very happy."
+      },
+      {
+        "kind": "child",
+        "name": "Cal",
+        "age": 5,
+        "pronouns": "he",
+        "look": "a five-year-old boy with light olive skin, dark brown eyes and straight dark brown hair, wearing a rust orange sweater, tan corduroy trousers and green socks",
+        "about": "Ivy's big brother. He takes his new job very seriously."
+      }
+    ],
+    "dedication": "For Ivy who was loved long before her first evening home"
+  },
+  "costUsd": 0.3754,
+  "seconds": 134,
+  "opening": null,
+  "editorNotes": [
+    {
+      "verdict": "pass",
+      "overall": "A quiet, gentle draft that follows the approved plan page by page, keeps every newborn rule, and ends with a calm picture of Ivy asleep. The listener's open questions (why the hum soothes, what Cal noticed) are meant to stay open or are answered by the pictures and later pages.",
+      "issues": [
+        {
+          "page": 5,
+          "problem": "\"Nobody looked up. Cal played on the rug.\" adds a small detail, but it does show the kettle hum going unnoticed, which the notes require.",
+          "fix": "Keep it. Optionally trim \"Cal played on the rug\" if the page feels long.",
+          "severity": "minor"
+        },
+        {
+          "page": 13,
+          "problem": "\"Cal stayed beside Ivy\" is a useful safety note, but Cal has not been shown near the crib before; it still reads clearly.",
+          "fix": "No change needed.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.8,
+      "retelling": "Wanted: Not said; Ivy just came home, and Mama and Cal seem to want her to go to sleep.\nWhat went wrong: Ivy was put in the crib but stayed wide awake and would not sleep. Why: Not said directly; maybe she missed the kettle's hum, but the words never say why she was awake.\nTries: Mama laid Ivy in the crib under the felt stars. (failed: Ivy opened her eyes and was wide awake.); Mama rocked Ivy in the rocking chair. (failed: Ivy kept squirming and stayed awake.)\nSolved: Mama and Cal hummed softly like the kettle, Ivy held Mama's finger, and she calmed down.\nEnding: Ivy yawned, smiled, closed her eyes and fell asleep at home.\nConfusing: page 5: Why does it say nobody looked up at the kettle? Why does that matter? | page 5: Who is Cal? Is he a brother? He is never said to be. | page 13: Why did Mama put the kettle on again, and why did she put Ivy down? | page 14: Why did Ivy's feet and fists stop when the kettle hummed? | page 15: Why did Cal look back and forth at Ivy and the kettle? What did he notice? | page 16: Why did Mama take the kettle off the stove when Ivy had gone still at the hum, and why did Ivy's foot wriggle when the hum stopped? | page 17: Why did Mama hum like the kettle? Was the hum what Ivy liked?",
+      "round": "draft"
+    },
+    {
+      "round": "last",
+      "verdict": "revise",
+      "overall": "The last read stopped at 4, and 3 were mended.",
+      "issues": [
+        {
+          "page": 2,
+          "problem": "\"it\" isn't clear when it is heard. It seems to mean: the lamp or the round gold moon of light. \"Ivy looked at it for a long, long time.\"",
+          "fix": "Ivy looked at the gold moon for a long, long time.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "\"Cal\" isn't clear when it is heard. It seems to mean: unknown, not yet said who he is. \"Cal played on the rug.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 6,
+          "problem": "\"It\" isn't clear when it is heard. It seems to mean: Ivy's yawn. \"It was a very big yawn for somebody so small.\"",
+          "fix": "Ivy's yawn was very big for somebody so small.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "\"she\" isn't clear when it is heard. It seems to mean: Mama, though Ivy was just spoken of too. \"Then she sat down in the rocking chair by the window.\"",
+          "fix": "Then Mama sat down in the rocking chair by the window.",
+          "severity": "minor"
+        },
+        {
+          "page": 6,
+          "problem": "It no longer fits its page: the yawn was big, Ivy is tiny \"Ivy's yawn was very big for somebody so small.\"",
+          "fix": "It was a very big yawn for somebody so small.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "It no longer fits its page: after wrapping, Mama sits in the chair \"Then Mama sat down in the rocking chair by the window.\"",
+          "fix": "Then she sat down in the rocking chair by the window.",
+          "severity": "minor"
+        }
+      ]
+    }
+  ],
+  "outline": {
+    "title": "Hmmmm for Ivy",
+    "premise": "On Ivy's first evening at home, her family finds the one soft sound that helps her sleep.",
+    "worldRule": "The kettle hums softly across the room, and Ivy goes still when she hears it. Rocking in the creaky chair does not help because the chair creaks. Nobody holds Ivy near the stove, so Mama and Cal bring the hum to the crib with their own voices.",
+    "problem": "It is Ivy's first evening at home and she is sleepy but wide awake and wriggly in the crib, because everything is new.",
+    "goal": "Mama and Cal want Ivy to feel safe and settle to sleep.",
+    "attempts": [
+      {
+        "attempt": "Mama rocks Ivy in the rocking chair by the window.",
+        "whyItFails": "The chair creaks with every rock, so Ivy squirms and stays awake."
+      }
+    ],
+    "turningPoint": "The kettle hums again and Ivy lies still with wide eyes. Cal notices, and Mama hums the same soft hum.",
+    "resolution": "Mama and Cal hum the kettle's hum beside the crib. Ivy's hand curls around Mama's finger. She yawns, smiles and falls asleep under the felt stars.",
+    "kidSummary": [
+      "Ivy is home for the first time, but she is wide awake in her crib.",
+      "Mama and Cal want her to sleep, so Mama tries the rocking chair, but it creaks and Ivy squirms.",
+      "Then the kettle hums and Ivy goes still, so Mama and Cal hum the same hum.",
+      "Ivy holds Mama's finger and falls asleep."
+    ],
+    "lessonShown": "Mama and Cal notice what Ivy loves and make that sound for her, so Ivy feels she belongs in her new home.",
+    "setups": [
+      {
+        "item": "The kettle's soft Hmmmm hum, which nobody notices at first",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 14
+      },
+      {
+        "item": "Kettle hum copied by Mama and Cal",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "The knitted blanket",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 10
+      },
+      {
+        "item": "The creaky rocking chair by the window",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 11
+      },
+      {
+        "item": "Mama's cup of tea",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 12
+      },
+      {
+        "item": "The felt stars with one crooked star",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "The round gold lamp moon on the ceiling",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 20
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "It rains gently outside the window and the streetlamp glows, on every page.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "The kettle sits on the stove in the kitchen corner, far across the room from the crib, and nobody holds Ivy near it.",
+        "fromPage": 5,
+        "toPage": 16
+      },
+      {
+        "fact": "In the crib Ivy lies on her back in a pale cream sleepsuit with nothing else in the crib.",
+        "fromPage": 7,
+        "toPage": 20
+      },
+      {
+        "fact": "The sage green knitted blanket is only around Ivy in arms or over the rocking chair, never in the crib.",
+        "fromPage": 1,
+        "toPage": 13
+      },
+      {
+        "fact": "One felt star is crooked and goes round with the others.",
+        "fromPage": 4,
+        "toPage": 20
+      },
+      {
+        "fact": "Ivy is never left alone: Cal stays beside the crib when Mama goes to the stove.",
+        "fromPage": 13,
+        "toPage": 16
+      }
+    ],
+    "characters": [
+      {
+        "name": "Ivy",
+        "species": "a newborn baby (always held or lying down)",
+        "look": "short soft straight dark brown hair, dark brown eyes, light olive skin, round cheeks, tiny button nose, pale cream sleepsuit, no glasses, tiny compared to everyone"
+      },
+      {
+        "name": "Mama",
+        "species": "a grown-up woman",
+        "look": "long straight dark brown hair, dark brown eyes, light olive skin, dusty blue long-sleeved top, gray lounge trousers, cream slippers, no glasses, tall next to Ivy and Cal"
+      },
+      {
+        "name": "Cal",
+        "species": "a young boy",
+        "look": "straight dark brown hair, dark brown eyes, light olive skin, rust orange sweater, tan corduroy trousers, green socks, no glasses, much bigger than Ivy and shorter than Mama"
+      }
+    ],
+    "endingEcho": "The last page returns to the rain, the lamp and the felt stars with the crooked one, and Ivy is at home, asleep.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Coming home",
+        "summary": "It was a rainy evening, and Ivy came home for the very first time. Mama carried her in. The door opened on a warm gold light.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Ivy",
+          "Mama",
+          "Cal"
+        ],
+        "visualState": "Rainy dusk at the front door. Mama holds Ivy wrapped in a sage green knitted blanket. Cal holds the door open. Warm gold light spills out."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "The lamp",
+        "summary": "Here is the lamp. It makes a round gold moon on the ceiling. Ivy looked at it for a long, long time.",
+        "causeFromPrevious": "Because they came inside, Ivy sees the room and its lamp.",
+        "characters": [
+          "Ivy",
+          "Mama"
+        ],
+        "visualState": "Cozy room. Mama holds Ivy in the knitted blanket. A lamp glows with a round gold moon of light on the ceiling. Rain outside."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "The window",
+        "summary": "Here is the window, with the rocking chair beside it. Rain tapped on the glass. Tip, tap. Tip, tap. Ivy listened.",
+        "causeFromPrevious": "Mama carries Ivy on round the room to the window.",
+        "characters": [
+          "Ivy",
+          "Mama"
+        ],
+        "visualState": "Wooden rocking chair beside a rainy window with a glowing streetlamp outside. Mama holds Ivy near the window."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "The crib and stars",
+        "summary": "Here is the crib. Over it hung the felt stars, going slowly round. One star was a bit crooked. It went round with the others.",
+        "causeFromPrevious": "Mama turns to show Ivy the next thing in the room.",
+        "characters": [
+          "Ivy",
+          "Mama"
+        ],
+        "visualState": "Little wooden crib, empty, with a mobile of felt stars above it. One star hangs a bit crooked. Mama holds Ivy in the blanket beside it."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "The kettle hums",
+        "summary": "Across the room, on the stove, the kettle hummed. Hmmmm. It was soft and low. Nobody looked up. Soon there was a cup of tea.",
+        "causeFromPrevious": "Mama pauses by the crib, and the room's small sounds go on around them.",
+        "characters": [
+          "Ivy",
+          "Mama",
+          "Cal"
+        ],
+        "visualState": "Wide view. Mama holds Ivy near the crib. Far across the room the kettle steams on the stove in the kitchen corner. A cup of tea sits on a small table by the rocking chair. Cal plays on the rug, and nobody looks at the kettle."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "Hello in a whisper",
+        "summary": "Mama and Cal said hello to Ivy, in a whisper. Ivy yawned. It was a very big yawn for somebody so small.",
+        "causeFromPrevious": "Now the tour is done, so everyone welcomes Ivy.",
+        "characters": [
+          "Ivy",
+          "Mama",
+          "Cal"
+        ],
+        "visualState": "Close and warm. Cal leans in to whisper. Mama holds Ivy in the blanket. Ivy yawns a wide yawn."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "Into the crib",
+        "summary": "Cal laid the knitted blanket over the rocking chair. Mama laid Ivy in the crib, under the felt stars. Goodnight, Ivy.",
+        "causeFromPrevious": "Because Ivy yawned, it is time for bed.",
+        "characters": [
+          "Ivy",
+          "Mama",
+          "Cal"
+        ],
+        "visualState": "Ivy lies on her back in the crib in her cream sleepsuit with nothing else in it. The knitted blanket hangs over the rocking chair. Felt stars above."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "Wide awake",
+        "summary": "Under the felt stars, one eye opened. Then the other one. Ivy was wide awake.",
+        "causeFromPrevious": "But Ivy is not sleepy after all.",
+        "characters": [
+          "Ivy"
+        ],
+        "visualState": "Close on Ivy in the crib, both dark eyes open, looking up at the felt stars."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "Wriggles",
+        "summary": "Two feet wriggled. Two fists waved. Round went the felt stars. Nobody in the crib was asleep.",
+        "causeFromPrevious": "Because Ivy is wide awake, she wriggles.",
+        "characters": [
+          "Ivy"
+        ],
+        "visualState": "Ivy wriggles on her back in the crib, feet kicking, fists in the air. The stars turn above her."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "To the rocking chair",
+        "summary": "Mama picked Ivy up and wrapped the knitted blanket around her. Then she sat down in the rocking chair by the window.",
+        "causeFromPrevious": "So Mama tries to settle Ivy by rocking her.",
+        "characters": [
+          "Ivy",
+          "Mama"
+        ],
+        "visualState": "Mama sits in the rocking chair by the rainy window holding Ivy wrapped in the sage green blanket. The tea on the table by the chair is still there."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "Creak, squirm",
+        "summary": "Back and forth. Creak, went the chair. Squirm, went Ivy. Creak. Squirm. Creak. Squirm.",
+        "causeFromPrevious": "Mama rocks, but the chair is creaky.",
+        "characters": [
+          "Ivy",
+          "Mama"
+        ],
+        "visualState": "Mama rocks gently. Ivy squirms in the blanket, eyes open. Rain at the window."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "Cold tea",
+        "summary": "The chair stopped. The rain tapped. Ivy was still wide awake. Mama's tea had gone quite cold, and she had not had one sip.",
+        "causeFromPrevious": "Because the rocking did not work, Mama stops.",
+        "characters": [
+          "Ivy",
+          "Mama"
+        ],
+        "visualState": "Mama sits still in the chair with Ivy. On the small table is a full cup of tea with no steam. Rain taps the window."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "Kettle on again",
+        "summary": "Mama laid Ivy back in the crib and the blanket back over the chair. Then she crossed the room and put the kettle on again.",
+        "causeFromPrevious": "Because the tea is cold, Mama wants a fresh cup.",
+        "characters": [
+          "Ivy",
+          "Mama",
+          "Cal"
+        ],
+        "visualState": "Ivy lies on her back in the crib with nothing else in it. The blanket is over the chair. Cal stands beside the crib. Far across the room Mama lifts the kettle onto the stove. Ivy is not near the stove."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Ivy goes still",
+        "summary": "The kettle hummed. Hmmmm. In the crib, two feet stopped. Two fists stopped. Ivy lay quite still, with wide open eyes.",
+        "causeFromPrevious": "Because the kettle is on, it hums, and Ivy hears it.",
+        "characters": [
+          "Ivy",
+          "Cal",
+          "Mama"
+        ],
+        "visualState": "Ivy lies calm and still in the crib, eyes wide. Cal beside the crib. Mama small at the stove far away, kettle steaming."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "Cal notices",
+        "summary": "Cal noticed. He looked at Ivy. He looked at the kettle. He looked at Ivy again.",
+        "causeFromPrevious": "Because Ivy went still, Cal, who is beside the crib, sees it.",
+        "characters": [
+          "Cal",
+          "Ivy",
+          "Mama"
+        ],
+        "visualState": "Cal, by the crib, turns his head from Ivy to the kettle across the room and back. Ivy is still. Mama at the stove."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "The hum stops",
+        "summary": "Mama took the kettle off the stove, and the hum stopped. In the crib, one foot began to wriggle.",
+        "causeFromPrevious": "The kettle is ready, so Mama takes it off, and without the hum Ivy stirs.",
+        "characters": [
+          "Mama",
+          "Ivy",
+          "Cal"
+        ],
+        "visualState": "Mama lifts the kettle off the stove, far from the crib. In the crib, one of Ivy's feet wriggles. Cal watches."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "Mama hums",
+        "summary": "So Mama leaned over the crib and hummed, soft and low, just like the kettle. Hmmmm. The foot stopped.",
+        "causeFromPrevious": "Because Ivy goes still for the hum, Mama makes the hum herself.",
+        "characters": [
+          "Mama",
+          "Ivy",
+          "Cal"
+        ],
+        "visualState": "Mama leans over the crib, face gentle, humming to Ivy. Ivy's foot is still. Cal beside her."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "Humming together",
+        "summary": "Cal hummed too. Hmmmm. Ivy's tiny hand curled around Mama's finger, and it stayed there.",
+        "causeFromPrevious": "Because the hum works, Cal joins in.",
+        "characters": [
+          "Ivy",
+          "Mama",
+          "Cal"
+        ],
+        "visualState": "Close on Ivy's tiny hand curled around Mama's finger. Cal's head leans over the crib edge, humming. The felt stars turn above."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "Yawn and smile",
+        "summary": "Ivy yawned the very big yawn again. Then came a very small smile. One eye closed. Then the other one.",
+        "causeFromPrevious": "Because the humming is soft and warm, Ivy grows sleepy.",
+        "characters": [
+          "Ivy",
+          "Mama"
+        ],
+        "visualState": "Close on Ivy in the crib. A wide yawn, a tiny smile, eyes closing. Mama's finger in her hand."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "Asleep at home",
+        "summary": "The rain tapped. The lamp was low. Round went the felt stars, and the crooked one too. And under them, at home, Ivy was asleep.",
+        "causeFromPrevious": "Because she is calm and content, Ivy falls asleep.",
+        "characters": [
+          "Ivy",
+          "Mama",
+          "Cal"
+        ],
+        "visualState": "Lamp low, round gold moon on the ceiling, rain on the window, streetlamp glowing. The felt stars turn, the crooked one too. Ivy sleeps on her back in the empty crib. Mama and Cal watch softly nearby."
+      }
+    ],
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "pass",
+        "overall": "A quiet, gentle draft that follows the approved plan page by page, keeps every newborn rule, and ends with a calm picture of Ivy asleep. The listener's open questions (why the hum soothes, what Cal noticed) are meant to stay open or are answered by the pictures and later pages.",
+        "issues": [
+          {
+            "page": 5,
+            "problem": "\"Nobody looked up. Cal played on the rug.\" adds a small detail, but it does show the kettle hum going unnoticed, which the notes require.",
+            "fix": "Keep it. Optionally trim \"Cal played on the rug\" if the page feels long.",
+            "severity": "minor"
+          },
+          {
+            "page": 13,
+            "problem": "\"Cal stayed beside Ivy\" is a useful safety note, but Cal has not been shown near the crib before; it still reads clearly.",
+            "fix": "No change needed.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.8,
+        "retelling": "Wanted: Not said; Ivy just came home, and Mama and Cal seem to want her to go to sleep.\nWhat went wrong: Ivy was put in the crib but stayed wide awake and would not sleep. Why: Not said directly; maybe she missed the kettle's hum, but the words never say why she was awake.\nTries: Mama laid Ivy in the crib under the felt stars. (failed: Ivy opened her eyes and was wide awake.); Mama rocked Ivy in the rocking chair. (failed: Ivy kept squirming and stayed awake.)\nSolved: Mama and Cal hummed softly like the kettle, Ivy held Mama's finger, and she calmed down.\nEnding: Ivy yawned, smiled, closed her eyes and fell asleep at home.\nConfusing: page 5: Why does it say nobody looked up at the kettle? Why does that matter? | page 5: Who is Cal? Is he a brother? He is never said to be. | page 13: Why did Mama put the kettle on again, and why did she put Ivy down? | page 14: Why did Ivy's feet and fists stop when the kettle hummed? | page 15: Why did Cal look back and forth at Ivy and the kettle? What did he notice? | page 16: Why did Mama take the kettle off the stove when Ivy had gone still at the hum, and why did Ivy's foot wriggle when the hum stopped? | page 17: Why did Mama hum like the kettle? Was the hum what Ivy liked?",
+        "round": "draft"
+      },
+      {
+        "round": "last",
+        "verdict": "revise",
+        "overall": "The last read stopped at 4, and 3 were mended.",
+        "issues": [
+          {
+            "page": 2,
+            "problem": "\"it\" isn't clear when it is heard. It seems to mean: the lamp or the round gold moon of light. \"Ivy looked at it for a long, long time.\"",
+            "fix": "Ivy looked at the gold moon for a long, long time.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "\"Cal\" isn't clear when it is heard. It seems to mean: unknown, not yet said who he is. \"Cal played on the rug.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 6,
+            "problem": "\"It\" isn't clear when it is heard. It seems to mean: Ivy's yawn. \"It was a very big yawn for somebody so small.\"",
+            "fix": "Ivy's yawn was very big for somebody so small.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "\"she\" isn't clear when it is heard. It seems to mean: Mama, though Ivy was just spoken of too. \"Then she sat down in the rocking chair by the window.\"",
+            "fix": "Then Mama sat down in the rocking chair by the window.",
+            "severity": "minor"
+          },
+          {
+            "page": 6,
+            "problem": "It no longer fits its page: the yawn was big, Ivy is tiny \"Ivy's yawn was very big for somebody so small.\"",
+            "fix": "It was a very big yawn for somebody so small.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "It no longer fits its page: after wrapping, Mama sits in the chair \"Then Mama sat down in the rocking chair by the window.\"",
+            "fix": "Then she sat down in the rocking chair by the window.",
+            "severity": "minor"
+          }
+        ]
+      }
+    ],
+    "wordsNote": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "It was a rainy evening, and Ivy came home for the very first time. Mama carried her, wrapped in a knitted blanket. The door opened on warm gold light.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "Here was the lamp. It made a round gold moon on the ceiling. Ivy looked at the gold moon for a long, long time.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "Here was the window, with the rocking chair beside it. Rain tapped on the glass. Tip, tap. Tip, tap. Ivy listened.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "Here was the crib. Over it hung the felt stars, going slowly round. One star was a bit crooked. It went round with the others.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "Across the room, on the stove, the kettle hummed. Hmmmm. Soft and low. Nobody looked up. Cal played on the rug. Soon there was a cup of tea.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "Mama and Cal said hello to Ivy, in a whisper. Ivy yawned. It was a very big yawn for somebody so small.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "Cal laid the knitted blanket over the rocking chair. Mama laid Ivy in the crib, under the felt stars. Goodnight, Ivy.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "Under the felt stars, one eye opened. Then the other one. Ivy was wide awake.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "Two feet wriggled. Two fists waved. Round went the felt stars. Nobody in the crib was asleep.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "Mama picked Ivy up and wrapped the knitted blanket around her. Then she sat down in the rocking chair by the window.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "Back and forth. Creak, went the chair. Squirm, went Ivy. Creak. Squirm. Creak. Squirm.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "The chair stopped. The rain tapped. Ivy was still wide awake. Mama's tea had gone quite cold, and she had not had one sip.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "Mama laid Ivy back in the crib, and the blanket back over the chair. Cal stayed beside Ivy. Mama crossed the room and put the kettle on again.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "The kettle hummed. Hmmmm. In the crib, two feet stopped. Two fists stopped. Ivy lay quite still, with wide open eyes.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Cal noticed. He looked at Ivy. He looked at the kettle. He looked at Ivy again.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Mama took the kettle off the stove, and the hum stopped. In the crib, one foot began to wriggle.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "So Mama leaned over the crib and hummed, soft and low, just like the kettle. Hmmmm. The foot stopped.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "Cal hummed too. Hmmmm. Ivy's tiny hand curled around Mama's finger, and stayed there.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "Ivy yawned the very big yawn again. Then came a very small smile. One eye closed. Then the other one.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "The rain tapped. The lamp was low. Round went the felt stars, and the crooked one too. And under them, at home, Ivy was asleep.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.00199,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.116798,
+      "seconds": 60,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.25666,
+      "seconds": 73,
+      "error": null
+    }
+  ]
+}

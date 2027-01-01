@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { BREAK_KINDS, type BookCheck, type BookCheckInput, type PageCheck, type PageCheckInput, type PeopleCheckInput, type PhotoCheck, type PhotoSubject, type VisionProvider } from "../vision/types";
-import type { ImageData, WithUsage } from "../types";
+import { BREAK_KINDS, type AskedQuestion, type BookCheck, type BookCheckInput, type PageCheck, type PageCheckInput, type PeopleCheckInput, type PhotoCheck, type PhotoSubject, type VisionProvider } from "../vision/types";
+import { addCost, sumUsage, type ImageData, type WithUsage } from "../types";
 import { list, note, petBibleText } from "../../schemas/story";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
 import { MAX_TOKENS } from "./limits";
+import { CAR_CHECK } from "../../books/car";
 
 /**
  * Room for a check's answer and its thinking (MAX_TOKENS.check). Only what is used is billed. The
@@ -60,6 +61,20 @@ const PagePeopleSchema = PageSchema.extend({
   children: z.number().int().min(0),
   people: list(z.object({ name: note(80), status: z.enum(PERSON_ANSWERS), seen: note(200) }), 24).default([]),
 });
+
+// A page with questions of its own (starter.hardPages) is looked at once more for those alone: mixed in with everything
+// the page check asks, 14 of 15 right car seats were called wrong. It is asked for a short reason, never for the steps it
+// took: the AI service declines a request to write its reasoning out.
+const ASK_ANSWERS = ["yes", "no", "cannot tell"] as const;
+const WireAsked = z.object({ asked: z.array(z.object({ question: z.number().int(), how: z.string(), answer: z.enum(ASK_ANSWERS) })) });
+const AskedSchema = z.object({ asked: list(z.object({ question: z.number().int().min(1), how: note(240), answer: z.enum(ASK_ANSWERS) }), 6) });
+
+/** The questions the story's maker wrote for this page, as somebody who knows nothing of the story is asked them. */
+const askText = (ask: string[], parentNote?: string) =>
+  `The image is one picture from a children's picture book. Nobody has told you what should be in it. Look at the whole picture, then answer each question below from the picture alone, never from what would be likely.
+For each question give: question, its number; how, one short sentence on what in the picture shows it; answer: "yes" when the picture clearly shows it, "no" when it shows something else, "cannot tell" when it is hidden, outside the picture or too muddled to be sure.
+Directions, sides and positions are told by the fixed things in the picture: see where each one really is before you answer, and do not take the question's word for it. Numbers are counted one by one.${parentNote ? `\nThe child's parent asked for this change to the picture: "${parentNote}". A question about something it changes is "yes".` : ""}
+${ask.map((q, i) => `Question ${i + 1}: ${q}`).join("\n")}`;
 
 /** The crowded-page question: who is here, missing, or drawn like someone else. */
 function peopleItem(roster: PeopleCheckInput["roster"]): string {
@@ -248,6 +263,7 @@ mainAnimal: the whole main animal (the largest, sharpest, most central one; with
         : "";
     // A crowded page: everyone's drawings come after the hero's sheet, then the page itself.
     const crowd = input.people && input.subject !== "set" ? input.people : null;
+    const ask = input.ask ?? [];
     const refs = crowd?.refs ?? [];
     const firstRef = withSheet ? 2 : 1;
     const pageAt = firstRef + refs.length;
@@ -265,6 +281,7 @@ mainAnimal: the whole main animal (the largest, sharpest, most central one; with
           : withSheet
             ? `Image 1 is the approved character sheet for the hero, ${input.childName}. Image 2 is a page illustration.`
             : `The image is a page illustration. The hero is ${input.childName}.`;
+    const looks = ask.length ? this.answer(input.page, ask, input.parentNote).catch((err) => ({ err })) : null;
     const res = await this.claude.generate({
       label: "checkPage",
       system: VISION_SYSTEM,
@@ -281,7 +298,7 @@ The picture must show: ${input.mustShow.length ? input.mustShow.map((m) => `"${m
 It must also stay consistent with: ${input.continuity || "(nothing special)"}${planBlock(input)}${input.parentNote ? `\nThe parent asked for this on this picture, so it is not a mistake: ${input.parentNote}` : ""}
 
 1. ${withSheet ? `likenessScore (0 to 1): is ${input.childName} drawn as the same character as in the sheet? 1 = clearly the same; below 0.7 = drift a parent would notice (${input.heroSpecies ? "different coat colors or markings, breed look, size, ears or tail" : "different hair color or style, skin tone, glasses, face or age"}). Outfit changes the scene calls for are fine. If the hero is missing, score 0. ${petDrift}${input.heroNewborn ? (input.heroGrows ? `${input.childName} is a baby in the first year, growing over this book: drawn as a toddler, standing or walking is drift; sitting up or crawling is fine where this page's words or scene call for it. ` : `${input.childName} is a newborn baby: drawn older (a toddler, standing, walking, crawling or sitting up alone) is drift${input.heroRides ? "; buckled in and leaning back in a baby car seat is fine" : ""}. `) : ""}${bible} likenessIssues: only real drifts, as short phrases (never something that matches or that the scene calls for).` : "likenessScore: return 1 and no likenessIssues (no sheet to compare)."}
-2. storyScore (0 to 1): does the picture show what the words say? 1 = a reader would see everything the words describe; below 0.7 = something the words describe is missing, contradicted (for example the words say a hat is on his head but the picture shows it on his toes) or the lasting world state is not visible, or a recurring character is drawn differently from how it is described above (a different kind of animal, different colors, or glasses, a hat or clothes it should not have, or missing ones it should; clothes or gear that the words or the details above call for, such as pajamas or a helmet, are fine, but added glasses never are), or the land, a place or an object described above is drawn differently (a different ground color, plants or season; an object of a different color or clearly different size, or in the wrong position, such as a small rock beside an open trail where it must fill the trail; things on the wrong side of the path). Judge as a parent turning the pages would: small differences nobody would notice from the words (exact heights and distances, a pose, which way a face turns, the order of people standing together, a detail the words don't mention) are not mistakes and don't lower the score.${hasPlan ? " The plan lines are answered in 3, not here." : ""} missing: each real mistake, as a short phrase saying what the picture should show instead. Never list something that is right, fine or called for by the scene, and never ask a question; an empty list when nothing is wrong.
+2. storyScore (0 to 1): does the picture show what the words say? 1 = a reader would see everything the words describe; below 0.7 = something the words describe is missing, contradicted (for example the words say a hat is on his head but the picture shows it on his toes) or the lasting world state is not visible, or a recurring character is drawn differently from how it is described above (a different kind of animal, different colors, or glasses, a hat or clothes it should not have, or missing ones it should; clothes or gear that the words or the details above call for, such as pajamas or a helmet, are fine, but added glasses never are), or the land, a place or an object described above is drawn differently (a different ground color, plants or season; an object of a different color or clearly different size, or in the wrong position, such as a small rock beside an open trail where it must fill the trail; things on the wrong side of the path). Judge as a parent turning the pages would: small differences nobody would notice from the words (exact heights and distances, a pose, which way a face turns, the order of people standing together, a detail the words don't mention) are not mistakes and don't lower the score.${hasPlan ? " The plan lines are answered in 3, not here." : ""}${input.heroRides && input.subject !== "set" ? CAR_CHECK : ""} missing: each real mistake, as a short phrase saying what the picture should show instead. Never list something that is right, fine or called for by the scene, and never ask a question; an empty list when nothing is wrong.
 ${hasPlan ? PLAN_ITEM : "3. plan: this page has no plan, so return an empty list."}${crowd ? `\n${peopleItem(crowd.roster)}` : ""}
 Ignore art style and any blank space left for text.${retryNote(p)}`,
         },
@@ -290,6 +307,9 @@ Ignore art style and any blank space left for text.${retryNote(p)}`,
       schema: crowd ? PagePeopleSchema : PageSchema,
       maxTokens: CHECK_MAX_TOKENS,
       lowerEffortOnCutOff: false,
+    }).catch(async (err) => {
+      const spent = await looks;
+      throw addCost(err, spent && !("err" in spent) ? [spent.usage] : undefined);
     });
     const v = res.value as z.infer<typeof PageSchema> & Partial<Pick<z.infer<typeof PagePeopleSchema>, "people" | "grownUps" | "children">>;
     // Who is missing or drawn like someone else: only names on the roster, never the hero (likeness covers the hero).
@@ -311,9 +331,31 @@ Ignore art style and any blank space left for text.${retryNote(p)}`,
       const a = v.plan.find((x) => x.line === i + 1);
       return a?.holds === "no" ? [`${line.replace(/\.$/, "")} (the picture shows: ${a.seen.trim() || "something else"})`] : [];
     });
-    const ok = (!likeness || likeness.score >= CONSISTENCY_THRESHOLD) && v.storyScore >= STORY_MATCH_THRESHOLD && broken.length === 0 && !people?.length;
+    const own = await looks;
+    if (own && "err" in own) throw addCost(own.err, [res.usage]);
+    const asked = own?.value ?? [];
+    const ok = asked.every((a) => a.answer === "yes") && (!likeness || likeness.score >= CONSISTENCY_THRESHOLD) && v.storyScore >= STORY_MATCH_THRESHOLD && broken.length === 0 && !people?.length;
     // A page with no plan answers exactly as before.
-    return { value: { likeness, story: { score: v.storyScore, missing: realProblems(v.missing) }, ...(hasPlan ? { plan: broken } : {}), ...(people ? { people } : {}), ok }, usage: res.usage };
+    return { value: { likeness, story: { score: v.storyScore, missing: realProblems(v.missing) }, ...(hasPlan ? { plan: broken } : {}), ...(people ? { people } : {}), ...(ask.length ? { asked } : {}), ok }, usage: own ? sumUsage(this.name, [res.usage, own.usage]) : res.usage };
+  }
+
+  /** A page's own questions, asked about the picture with nothing else to think about. One left unanswered is as good as "cannot tell". */
+  private async answer(page: ImageData, ask: string[], parentNote?: string): Promise<WithUsage<AskedQuestion[]>> {
+    const res = await this.claude.generate({
+      label: "checkPage.asked",
+      system: VISION_SYSTEM,
+      build: (p) => [imageBlock(page), { type: "text" as const, text: `${askText(ask, parentNote)}${retryNote(p)}` }],
+      wire: WireAsked,
+      schema: AskedSchema,
+      maxTokens: CHECK_MAX_TOKENS,
+      effort: "high",
+      lowerEffortOnCutOff: false,
+    });
+    const value = ask.map((question, i) => {
+      const a = res.value.asked.find((x) => x.question === i + 1);
+      return { question, answer: a?.answer ?? ("cannot tell" as const), how: a?.how.trim() ?? "" };
+    });
+    return { value, usage: res.usage };
   }
 
   /**

@@ -3,9 +3,9 @@ import { EDITOR_SYSTEM_PROMPT, STORY_JUDGE_VERSION, blindReadPrompt, blindReader
 import { describe, expect, it } from "vitest";
 import { budgetProblems, budgetText, storyBudget } from "@/lib/books/budget";
 import { applySetup, setupProblems } from "@/lib/books/setup";
-import { outlinePrompt, manuscriptPrompt, STORY_SYSTEM_PROMPT } from "@/lib/providers/anthropic/storyPrompts";
+import { approvedPlan, outlinePrompt, manuscriptPrompt, STORY_SYSTEM_PROMPT } from "@/lib/providers/anthropic/storyPrompts";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
-import { helperProblems, madeUpCharacters } from "@/lib/providers/anthropic/story";
+import { AnthropicStoryProvider, helperProblems, madeUpCharacters } from "@/lib/providers/anthropic/story";
 import type { StorySetup } from "@/lib/schemas/story";
 import { sampleChild, sampleOptions, superhero } from "./helpers";
 
@@ -108,6 +108,41 @@ describe("the plan follows the story budget", () => {
     expect(outlinePrompt(at(24, "4-6"))).toContain("attempts: 2 or 3 tries that fail");
     expect(outlinePrompt(at(16, "4-6"))).not.toMatch(/two or three tries/);
     expect(outlinePrompt(at(16, "4-6"))).toMatch(/Do not list the try that works/);
+  });
+
+  it("a story may set its own number of failed tries, and everything agrees on it; the youngest still get one", () => {
+    const plan = { pages: Array.from({ length: 20 }, (_, i) => `The child does thing ${i + 1}.`), samples: [], notes: [] };
+    for (const tries of [1, 2, 3]) {
+      const theme = { ...superhero(), starters: [{ id: "seat", title: "The Seat", idea: "One try to be noticed, and then the seat is found where nobody looked.", tries, plan }] };
+      for (const level of ["2-4", "4-6", "6-8"] as const) {
+        const c = { ...at(20, level), theme, options: { ...at(20, level).options, starterId: "seat" } };
+        const n = level === "2-4" ? 1 : tries;
+        expect(storyBudget(20, level, tries).attempts, level).toEqual([n, n]);
+        expect(budgetProblems(n, 20, level, tries)).toEqual([]);
+        expect(budgetProblems(n + 1, 20, level, tries)).toHaveLength(1);
+        expect(budgetText(20, level, tries)).toContain(`exactly ${n} failed ${n === 1 ? "try" : "tries"}`);
+        const prompt = outlinePrompt(c);
+        expect(prompt).toContain(`- exactly ${n} failed`);
+        expect(prompt).toContain(`attempts: exactly ${n} `);
+        expect(approvedPlan(c, "write")).toContain(`counts the failed tries: exactly ${n}.`);
+        if (level === "6-8") expect(audienceText(level, tries)).toContain(["", "One try that fails", "Two tries that fail", "Three tries that fail"][tries]);
+        if (level === "6-8" && tries === 1) expect(prompt).not.toMatch(/two tries/i);
+      }
+    }
+    // Nothing else of the budget moves, and a story that says nothing has the age's number.
+    expect(storyBudget(20, "6-8", 1)).toEqual({ ...storyBudget(20, "6-8"), attempts: [1, 1] });
+    expect(audienceText("6-8", 2)).toBe(audienceText("6-8"));
+  });
+
+  it("the planner's answer is checked against the story's own number", async () => {
+    const theme = { ...superhero(), starters: [{ id: "seat", title: "The Seat", idea: "One try to be noticed, and then the seat is found where nobody looked.", tries: 1 }] };
+    const c = { ...at(20, "6-8"), theme, options: { ...at(20, "6-8").options, starterId: "seat" } };
+    const mock = (await new MockStoryProvider().generateOutline(c)).value;
+    const outline = { ...mock, worldRule: "Seats are saved by sitting.", problem: "No seat.", goal: "A seat.", kidSummary: ["A.b.c", "Two.", "Three.", "Four.", "Five."], attempts: [{ attempt: "Waves", whyItFails: "Nobody looks up" }], pages: mock.pages.map((p) => ({ ...p, causeFromPrevious: p.pageNumber > 1 ? "So" : "" })) };
+    let calls = 0;
+    const provider = new AnthropicStoryProvider({ model: "claude-sonnet-5-5", effort: "high", fallbacks: true, caller: async () => (calls++, { text: JSON.stringify(outline), stopReason: "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 1, output_tokens: 1 } }) });
+    await provider.generateOutline(c);
+    expect(calls).toBe(1);
   });
 
   it("a chosen story idea gives way to the budget and the age guide", () => {

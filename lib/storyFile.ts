@@ -1,7 +1,8 @@
 /**
  * Handing a story to parents: the finished file a saved story becomes (themes/<id>.json), and what is still
- * left before parents can pick it. Nothing here publishes anything: a finished story joins the parents' list
- * through a reviewed update, with the steps in README.md ("Add a story made in the story maker").
+ * wrong with its names and wording. Nothing here publishes anything: the file starts hidden, and the story joins
+ * the parents' list once the story gate has passed it, with the steps in README.md ("Add a story made in the
+ * story maker").
  * Pure: no database and no provider imports.
  */
 import { titleSlug } from "./books/storyMerge";
@@ -11,13 +12,16 @@ import { onlyStory } from "./storyEdit";
 
 /** The order of the fields in the files in themes/. The database gives them back in an order of its own. */
 const FIELDS = {
-  theme: ["id", "name", "genre", "ageRange", "pitch", "setting", "supportingCast", "storyBeats", "powerIdeas", "artDirection", "contentRules", "familyParts", "starters", "newbornGrows", "familyDog", "forNewborns", "needsGrownUp", "carRide", "forPets", "forGrandparents", "maxCast", "journey", "licensed"],
+  theme: ["id", "name", "genre", "ageRange", "pitch", "setting", "supportingCast", "storyBeats", "powerIdeas", "artDirection", "contentRules", "familyParts", "starters", "fixedPictures", "hidden", "newbornGrows", "familyDog", "forNewborns", "needsGrownUp", "carRide", "forPets", "forGrandparents", "maxCast", "journey", "licensed"],
   character: ["name", "role", "look"],
   art: ["defaultStyle", "palette", "mood"],
   familyParts: ["partner", "grownUp", "youngerChild", "olderChild", "withoutGrownUp"],
-  starter: ["id", "title", "summary", "trait", "whimsy", "voice", "idea", "openingPages", "length", "plan", "words"],
-  plan: ["pages", "samples", "notes"],
+  starter: ["id", "title", "summary", "trait", "whimsy", "voice", "idea", "openingPages", "length", "tries", "plan", "hardPages", "words"],
+  plan: ["pages", "samples", "notes", "mustSay"],
   sample: ["page", "text"],
+  mustSay: ["page", "any", "when"],
+  hardPage: ["page", "ask", "show"],
+  fixedPicture: ["id", "kind", "name", "file", "look", "indoor", "pages", "spots"],
 } as const;
 
 /** The same object with its fields in this order. One the order doesn't name is kept, after the rest. */
@@ -34,7 +38,8 @@ function inFileOrder(config: ThemeConfig): ThemeConfig {
       supportingCast: config.supportingCast.map((c) => ordered(c, FIELDS.character)),
       artDirection: ordered(config.artDirection, FIELDS.art),
       familyParts: config.familyParts && ordered(config.familyParts, FIELDS.familyParts),
-      starters: config.starters?.map((s) => ordered({ ...s, plan: s.plan && ordered({ ...s.plan, samples: s.plan.samples.map((x) => ordered(x, FIELDS.sample)) }, FIELDS.plan) }, FIELDS.starter)),
+      starters: config.starters?.map((s) => ordered({ ...s, plan: s.plan && ordered({ ...s.plan, samples: s.plan.samples.map((x) => ordered(x, FIELDS.sample)), mustSay: s.plan.mustSay?.map((x) => ordered(x, FIELDS.mustSay)) }, FIELDS.plan), hardPages: s.hardPages?.map((x) => ordered(x, FIELDS.hardPage)) }, FIELDS.starter)),
+      fixedPictures: config.fixedPictures?.map((x) => ordered({ ...x, spots: x.spots?.map((s) => ordered(s, ["id", "at"])) }, FIELDS.fixedPicture)),
     },
     FIELDS.theme,
   );
@@ -63,16 +68,16 @@ export interface FinishedStory {
 /**
  * A saved story as its finished file, checked against the stories parents can pick today. The file is the
  * story exactly as it was saved, except for what the app decides: a short name of its own (for the theme and
- * its story), never licensed, never hidden, and no place in the parents' list (the README's steps give it one).
+ * its story), never licensed, hidden until the story gate has passed it, and no place in the parents' list (the
+ * README's steps give it one).
  * Null for a theme without exactly one ready-made story. `builtIn`: every built-in theme, the hidden ones too.
  */
 export function finishedStory(config: ThemeConfig, builtIn: ThemeConfig[]): FinishedStory | null {
   const story = onlyStory(config);
   if (!story) return null;
   const id = newShortName(story.title, builtIn);
-  const file: ThemeConfig = { ...config, id, starters: [{ ...story, id }], licensed: false };
+  const file: ThemeConfig = { ...config, id, starters: [{ ...story, id }], hidden: true, licensed: false };
   delete file.houseOrder;
-  delete file.hidden;
   const listed = builtIn.filter((t) => t.houseOrder !== undefined && !t.hidden);
   // The same sentence can come up twice (two characters another story has): shown once.
   const left = [...new Set(storyProblems(file, listed))];

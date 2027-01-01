@@ -6,6 +6,7 @@
  * provider, and freezes them into scene.plan, so the picture prompt, the page check and the book
  * check all read the same words. A page whose words changed since then ignores its plan (freshScene).
  */
+import { newSteps } from "./newSteps";
 import crypto from "node:crypto";
 import type { Book } from "@prisma/client";
 import { completeGuide, mentions } from "./appearance";
@@ -46,6 +47,8 @@ export interface PlanNames {
    * grandparent's book (ten of them would each need a spot on every page, and the plan would never fit).
    */
   crowd?: string[];
+  /** A story without the steps of 2027 (lib/books/newSteps.ts): names and values are told as they always were. */
+  asBefore?: boolean;
 }
 
 const filled = (x: string | null | undefined): x is string => !!x && !!x.trim();
@@ -73,10 +76,13 @@ export function planNames(
     })
     .filter(filled);
   const crowd = heroIsGrownUp(ctx.child) ? (ctx.cast ?? []).filter((m) => m.kind === "child").flatMap((m) => [m.name, m.nickname]).filter(filled) : undefined;
-  return { hero, people: [...new Set([...hero, ...cast, ...guide])], things: (set?.props ?? []).map((p) => p.name).filter(filled), ...(crowd?.length ? { crowd } : {}) };
+  return { hero, people: [...new Set([...hero, ...cast, ...guide])], things: (set?.props ?? []).map((p) => p.name).filter(filled), ...(crowd?.length ? { crowd } : {}), ...(newSteps(ctx.theme) ? {} : { asBefore: true }) };
 }
 
-const everyName = (names: PlanNames) => [...new Set([...names.hero, ...names.people, ...names.things])];
+/** Every name in the plan, and whether they are told apart as they were before (PlanNames asBefore). */
+type AllNames = string[] & { asBefore?: boolean };
+const allNames = (names: string[], asBefore?: boolean): AllNames => Object.assign([...new Set(names)], asBefore ? { asBefore } : {});
+const everyName = (names: PlanNames) => allNames([...names.hero, ...names.people, ...names.things], names.asBefore);
 
 const ARTICLE = /^(the|a|an)\s+/i;
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -86,18 +92,27 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
  * by a description ("the small grey bird", "the water bag") is matched by the whole phrase or its last
  * word ("bird", "bag"), never by an adjective that would match half the book ("small", "grey").
  */
-export function refersTo(text: string, subject: string, all: string[] = []): boolean {
+export function refersTo(text: string, subject: string, all: AllNames = []): boolean {
   const name = subject.trim();
   if (!ARTICLE.test(name)) return mentions(text, name, all);
   const bare = name.replace(ARTICLE, "").toLowerCase();
-  const head = bare.split(/\s+/).pop() ?? bare;
+  // "the snails on the wall" are snails: naming the wall does not name them.
+  const coreOf = (x: string) => x.trim().replace(ARTICLE, "").toLowerCase().split(/\s+(?:on|in|of|at|by|under|beside|behind|with|from|between)\s+/)[0].split(/\s+/);
+  const core = all.asBefore ? bare.split(/\s+/) : coreOf(name);
+  const head = core[core.length - 1] ?? bare;
   const hay = text.toLowerCase();
   const word = (w: string) => new RegExp(`(^|[^\\p{L}])${escapeRe(w)}(s|es)?($|[^\\p{L}])`, "u").test(hay);
-  return word(bare) || (head.length >= 3 && word(head));
+  if (word(bare)) return true;
+  if (head.length < 3 || !word(head)) return false;
+  if (all.asBefore) return true;
+  // Two things that share their last word ("the windowsill row", "the treasure row") need one more word of their own.
+  const twins = all.filter((x) => ARTICLE.test(x.trim()) && x.trim().toLowerCase() !== name.toLowerCase()).map(coreOf).filter((x) => x[x.length - 1] === head);
+  const own = core.slice(0, -1).filter((w) => w.length >= 3 && !twins.some((x) => x.includes(w)));
+  return !twins.length || !own.length || own.some(word);
 }
 
 /** True when two names are the same character or thing ("Dad" and "Dad", "the round rock" and "round rock"). */
-function sameName(a: string, b: string, all: string[]) {
+function sameName(a: string, b: string, all: AllNames) {
   return refersTo(a, b, all) || refersTo(b, a, all);
 }
 
@@ -199,7 +214,7 @@ export function normalizeStates(set: SetSheet, n: number, manuscript: Array<{ pa
   };
   const all = everyName(names);
   const manuscriptText = manuscript.map((p) => p.text).join(" ");
-  const known = (subject: string) => subject === "the sky" || all.some((nm) => sameName(subject, nm, all)) || refersTo(manuscriptText, subject);
+  const known = (subject: string) => subject === "the sky" || all.some((nm) => sameName(subject, nm, all)) || refersTo(manuscriptText, subject, allNames([], names.asBefore));
 
   const merged = new Map<string, StateTrack & { steps: StateStep[] }>();
   let skySeen = false;
@@ -252,7 +267,7 @@ export function stateProblems(
 ): string[] {
   if (!set) return [];
   const out: string[] = [];
-  const all = [...new Set([...everyName(names), ...set.states.map((t) => t.subject)])];
+  const all = allNames([...everyName(names), ...set.states.map((t) => t.subject)], names.asBefore);
   const tracks = set.states.map((t) => ({ ...t, steps: [...t.steps].sort((a, b) => a.page - b.page) }));
   const words = new Map(manuscript.map((p) => [p.pageNumber, p.text]));
 
@@ -386,13 +401,13 @@ interface Subject {
 }
 interface PlanContext {
   set: SetSheet;
-  all: string[];
+  all: AllNames;
   subjects: Subject[];
   resolve: (spot: string) => Resolved | null;
 }
 
 function planContext(set: SetSheet, names: PlanNames): PlanContext {
-  const all = [...new Set([...everyName(names), ...set.states.map((t) => t.subject)])];
+  const all = allNames([...everyName(names), ...set.states.map((t) => t.subject)], names.asBefore);
   const subjects = new Map<string, Subject>();
   for (const t of set.states) {
     const sky = t.aspect === "sky";
@@ -429,6 +444,9 @@ function planContext(set: SetSheet, names: PlanNames): PlanContext {
 const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const present = (p: Presence | undefined): p is Exclude<Presence, "away"> => !!p && p !== "away";
 
+/** A where that says in words what "away" is for ("inside at the window, out of this picture"). */
+const OUT_OF_IT = /\b(?:out of|outside|not in) (?:this|the) picture$/i;
+
 /** Who is in the picture on one page, and whether their where part applies there. */
 function presenceOn(c: PlanContext, p: number, scene: Scene): Map<string, Presence> {
   const res = new Map<string, Presence>();
@@ -442,7 +460,7 @@ function presenceOn(c: PlanContext, p: number, scene: Scene): Map<string, Presen
     }
     const listed = refersTo(chars, s.name, c.all);
     const w = s.tracks.where ? stepAt(s.tracks.where, p) : null;
-    if (w?.spot === AWAY) {
+    if (w && (w.spot === AWAY || (!c.all.asBefore && !w.spot && OUT_OF_IT.test(noEndDot(w.value))))) {
       res.set(s.key, "away");
       continue;
     }
@@ -487,6 +505,27 @@ function whereText(c: PlanContext, w: StateStep): string {
   return w.facing ? (text ? `${text}, facing ${w.facing}` : `facing ${w.facing}`) : text;
 }
 
+/** What stays true of a body until something undoes it. A mood, a look or a yawn does not. */
+const LASTING = /\b(wet|dry|damp|soaked|dripping|mud|muddy|dirty|dusty|sandy|snowy|sticky|messy|clean|flour\w*|paint\w*|tiny|huge|giant|shrunk\w*|grown|taller|smaller|bigger|bandage\w*|plaster|hurt|lost|missing|invisible|glowing)\b/i;
+const PUT_DOWN = /^(?:setting|putting|laying|placing)\b.*\bdown$/i;
+/** Ways of being somewhere, which last. Any other "-ing" that opens a clause is something done once. */
+const POSTURE = /^(standing|sitting|seated|lying|kneeling|crouching|perching|hanging(?! up\b)|leaning back|riding|walking|waiting|resting)\b/i;
+const PASSING = /^(\p{L}+ing)\b|\b(asleep|awake|eyes|smil\w+)\b|^(one|both|two|a|his|her|their)?\s*(hand|hands|arm|arms|nose|head|paw|paws)\b/iu;
+
+/**
+ * A value on a page after the one it was written for. What somebody did only then ("nosing her pockets", "asleep
+ * with eyes closed", "carrying the baby past the hooks") is left out: told again on the next page, it was painted
+ * there too, against that page's words. Where they are, what they hold and how things stand goes on.
+ */
+export function carriedOn(aspect: StateAspect, value: string, person: boolean): string {
+  if (!person || (aspect !== "state" && aspect !== "where" && aspect !== "holds")) return value;
+  const clauses = noEndDot(value).split(/\s*[,;]\s*/);
+  if (aspect === "state") return clauses.filter((x) => LASTING.test(x)).join(", ");
+  // Put down on that page: on the next the hands are empty.
+  if (aspect === "holds" && clauses.slice(1).some((x) => PUT_DOWN.test(x))) return "nothing";
+  return clauses.filter((x, i) => (aspect === "holds" && i === 0) || POSTURE.test(x) || !PASSING.test(x)).join(", ");
+}
+
 const PART_ORDER: StateAspect[] = ["moves", "holds", "wears", "state", "count"];
 
 /** The subjects in line order: the hero, then the scene's characters in order, then the rest in track order, the sky last. */
@@ -523,6 +562,34 @@ function skyAt(s: Subject, p: number): string {
   return t ? noEndDot((stepAt(t, p) ?? t.steps[0])?.value ?? "") : "";
 }
 
+const BESIDE = /\s*\b(?:(?:just|right|close)\s+)?(?:left of|right of|beside|next to|behind|in front of|near|between)\s+/iu;
+
+/**
+ * A where of an earlier page, without "just left of Nia" once Nia has gone somewhere else (or isn't here). Told again
+ * then, it put a toadstool beside her on the other side of the meadow.
+ */
+function besideThoseStillThere(c: PlanContext, self: Subject, value: string, from: number, p: number, here: Map<string, Presence>): string {
+  const spotOn = (o: Subject, n: number) => (o.tracks.where ? stepAt(o.tracks.where, n)?.spot : undefined) ?? "";
+  // With no spot to tell by, a step of their own since then that no longer names the one they sat beside.
+  const apart = (o: Subject, n: number, to: number) => {
+    const then = o.tracks.where && stepAt(o.tracks.where, n);
+    const now = o.tracks.where && stepAt(o.tracks.where, to);
+    return !!then && !!now && then.page !== now.page && !now.spot && !refersTo(now.value, self.name, c.all);
+  };
+  return value
+    .split(/\s*,\s*/)
+    .map((clause) => {
+      const at = BESIDE.exec(clause);
+      if (!at) return clause;
+      const named = c.subjects.filter((o) => o !== self && o.person && refersTo(clause.slice(at.index + at[0].length), o.name, c.all));
+      const went = (o: Subject) => !present(here.get(o.key)) || (spotOn(o, from) !== spotOn(o, p) && spotOn(o, p) !== spotOn(self, p)) || apart(o, from, p);
+      const moved = named.some(went);
+      return moved ? clause.slice(0, at.index).trim() : clause;
+    })
+    .filter(Boolean)
+    .join(", ");
+}
+
 function pagePlan(c: PlanContext, page: { pageNumber: number; text?: string; scene: Scene }, here: Map<string, Presence>, before: Map<string, Presence> | null): PagePlan {
   const p = page.pageNumber;
   const lines: string[] = [];
@@ -538,12 +605,13 @@ function pagePlan(c: PlanContext, page: { pageNumber: number; text?: string; sce
     const parts: string[] = [];
     const w = s.tracks.where ? stepAt(s.tracks.where, p) : null;
     if (pres.where && w) {
-      const t = whereText(c, w);
+      const t = whereText(c, w.page < p && !c.all.asBefore ? { ...w, value: besideThoseStillThere(c, s, carriedOn("where", w.value, s.person), w.page, p, here) } : w);
       if (t) parts.push(t);
     }
     for (const a of PART_ORDER) {
       const st = s.tracks[a] ? stepAt(s.tracks[a]!, p) : null;
-      if (st?.value) parts.push(noEndDot(st.value));
+      const v = st && (st.page < p && !c.all.asBefore ? carriedOn(a, st.value, s.person) : st.value);
+      if (v) parts.push(noEndDot(v));
     }
     if (parts.length) lines.push(`${capFirst(s.name)}: ${parts.join("; ")}.`);
   }

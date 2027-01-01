@@ -37,6 +37,7 @@ describe("a base story's own settings", () => {
     expect(prompt).toMatch(/Plan the opening: pages 1 to 6\./);
     expect(prompt).toMatch(/opens slowly on purpose/);
     const giant = ctxFor("giant-who-flipped-the-board");
+    delete giant.theme.starters![0].openingPages; // a story that names no slow opening
     expect(openingPagesFor(giant)).toBe(5); // a quarter of 20 pages
     expect(setupPrompt(giant, (await new MockStoryProvider().generateOutline(giant)).value)).not.toMatch(/opens slowly on purpose/);
   });

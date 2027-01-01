@@ -10,7 +10,7 @@ import { Landing } from "@/components/Landing";
 import { SimpleBookForm, type StoryCard } from "@/components/SimpleBookForm";
 import { db } from "@/lib/db";
 import { placeholderBook } from "@/lib/samplePlaceholders";
-import { allStories, forgetSamples, hasSample, sampleBook, sampleHref, sampleHrefs, sampleStories } from "@/lib/samples";
+import { allStories, forgetSamples, hasSample, sampleBook, sampleHref, sampleHrefs, sampleStories, storyOf } from "@/lib/samples";
 import { sampleStar } from "@/lib/samples/about";
 import { SAMPLES_EMAIL } from "@/lib/samples/account";
 import { peopleIn, SAMPLE_PEOPLE } from "@/lib/samples/people";
@@ -193,8 +193,9 @@ describe("the made-up people", () => {
     expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
   });
   it.each(Object.entries(SAMPLE_PEOPLE))("%s: people the story can use, with no name it already has", (id, plan) => {
-    const story = stories.find((s) => s.starter.id === id);
-    expect(story, "the story is offered").toBeTruthy();
+    // A hidden story has its people too, so it can be tested before parents may see it.
+    const story = storyOf(id, { hidden: true });
+    expect(story, "there is such a story").toBeTruthy();
     const { theme, starter } = story!;
     // The star its story is made for: a child, or a newborn, a pet or a grandparent.
     expect([plan.star.kind, !!plan.star.baby]).toEqual(theme.forPets ? ["pet", false] : theme.forGrandparents ? ["grownup", false] : ["child", !!theme.forNewborns || !!theme.newbornGrows]);

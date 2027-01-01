@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CAR_ASK } from "@/lib/books/car";
 import sharp from "sharp";
 import { db } from "@/lib/db";
-import { createChild, deleteChildEverything } from "@/lib/children/service";
+import { createChild, createGrownUp, deleteChildEverything } from "@/lib/children/service";
 import { getStorage, keys } from "@/lib/storage";
 import { createAndStartBook } from "@/lib/books/service";
 import { approveStory } from "@/lib/books/pictures";
@@ -291,7 +292,7 @@ describe("cost savers", () => {
     resetProviders({ image: images, vision, upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
     const bookId = await newBook();
     const pages = await db.page.findMany({ where: { bookId, kind: "story" } });
-    expect(pages.every((p) => p.imageStatus === "ready")).toBe(true);
+    expect(pages.every((p) => p.imageStatus === "flagged")).toBe(true);
     expect(pages[0].qaIssues).toEqual(["Not checked: the picture check was unavailable"]);
     expect(vision.checks).toBe(13);
     const pictureJobs = await db.generationJob.findMany({ where: { bookId, type: { in: ["page.illustrate", "book.cover"] } } });
@@ -318,6 +319,44 @@ describe("cost savers", () => {
     expect(pages[0].qaIssues).toEqual(["Story: the hat"]);
     expect(images.singles).toBe(13);
     expect(vision.checks).toBe(13);
+  });
+
+  it("flag mode: a car with the baby's seat the wrong way round is drawn once more at once, and only that page", async () => {
+    setEnv({ PICTURE_CHECK: "flag", STORY_REVIEW: "false" });
+    const fixes: string[] = [];
+    images.generateIllustration = async (req) => {
+      images.singles++;
+      if (req.note) fixes.push(req.note);
+      const w = 200;
+      const h = Math.round(200 / req.aspect);
+      const data = await sharp({ create: { width: w, height: h, channels: 3, background: "#abcdef" } }).png().toBuffer();
+      return { value: { data, mimeType: "image/png", width: w, height: h }, usage: { provider: "fake", costUsd: 0.05, imageCalls: 1 } };
+    };
+    const vision = failingVision();
+    const seen = new Map<string, number>();
+    vision.checkPage = async (input: PageCheckInput) => {
+      const times = (seen.get(input.pageText) ?? 0) + 1;
+      seen.set(input.pageText, times);
+      const asked = (input.ask ?? []).map((question) => ({ question, how: "the feet point to the driver", answer: question === CAR_ASK && input.pageText.includes("buckled you into your car seat") && times === 1 ? ("no" as const) : ("yes" as const) }));
+      const wrong = input.pageText.includes("whole row of empty hooks") ? ["the green hat"] : [];
+      return { value: { likeness: null, story: { score: wrong.length ? 0.4 : 1, missing: wrong }, asked, ok: !wrong.length && asked.every((a) => a.answer === "yes") }, usage: { provider: "fake", costUsd: 0.01 } };
+    };
+    resetProviders({ image: images, vision, upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
+    const baby = await createChild(userId, { ...childInput, firstName: "Rosie", nickname: undefined, age: 0, newborn: true, babyLook: { hairAmount: "fuzz", hairColor: "brown", eyeColor: "brown", skinTone: "fair" }, pronouns: "she" });
+    const mama = await createGrownUp(userId, { firstName: "Jess", nickname: "Mama", relationship: "Mom", pronouns: "she", about: "Laughs easily", look: "shoulder-length black curls, a plum coat" });
+    if (!baby.ok || !mama.ok) throw new Error("family");
+    const hat = (await listThemesForUser(userId)).find((t) => t.slug === "littlest-hat")!.id;
+    const res = await createAndStartBook(userId, { childId: baby.id, themeId: hat, options: { ...options, length: 20, readingLevel: "2-4", style: "painted-whimsy", starterId: "littlest-hat", cast: [{ profileId: mama.id }] } });
+    if (!res.ok) throw new Error(res.message);
+    await drainQueue();
+    const pages = await db.page.findMany({ where: { bookId: res.bookId, kind: "story" }, orderBy: { storyNumber: "asc" } });
+    const draws = pages.map((p) => seen.get(p.text));
+    expect(draws[2]).toBe(2);
+    expect(draws.filter((n) => n === 2)).toHaveLength(1);
+    expect(pages[2]).toMatchObject({ imageStatus: "ready" });
+    expect(fixes).toEqual([expect.stringContaining(CAR_ASK)]);
+    // Anything else the check finds is still only flagged, for the parent to decide.
+    expect(pages[19]).toMatchObject({ imageStatus: "flagged", qaIssues: ["Story: the green hat"] });
   });
 });
 

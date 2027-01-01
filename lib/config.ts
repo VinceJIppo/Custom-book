@@ -80,6 +80,42 @@ const EnvSchema = z.object({
       }
     }),
   STORY_FALLBACKS: bool.default(true),
+  /**
+   * Who gets the writing and painting steps of 2027 (lib/books/newSteps.ts). "tested": only the stories tested with
+   * them. "all": every book, which may only be the default once five different stories have passed every test.
+   */
+  STORY_STEPS: z.enum(["tested", "all"]).default("tested"),
+  /**
+   * Read the finished words once more when they were changed after serious problems, keep the best draft
+   * instead of the latest, mend what is still wrong once, and leave an admin a note. About $0.07 to $0.12
+   * for a book that needs it. Off: the last changes are never read, as before 2027.
+   */
+  FINAL_READ: bool.default(true),
+  /**
+   * Show the story's own idea to every step that writes or edits, when it has no page plan or approved words
+   * (ideaText in lib/providers/anthropic/storyPrompts.ts), and move the plan's page numbers along when the
+   * opening is planned again (lib/books/setup.ts). Off: only the first step sees the idea.
+   */
+  HOLD_TO_IDEA: bool.default(true),
+  /**
+   * The editor's note for the quiet wisdom voice (lib/schemas/voices.ts), and the rule for the editor and
+   * every rewrite that the story's own rules are never said in the story (unsaidRules in
+   * lib/providers/anthropic/storyPrompts.ts). Off: neither is told.
+   */
+  GENTLE_EDITOR: bool.default(true),
+  /**
+   * Read the whole picture plan against the words once before anything is painted, and mend the pages that
+   * don't fit, once (readPlan in lib/providers/anthropic/story.ts). Worked out at $0.04 to $0.10 a book. Off: the
+   * plan is held only to what code can check.
+   */
+  PLAN_READ: bool.default(true),
+  /**
+   * Someone who never saw the plan reads the finished words once more, and only the sentences they stopped at are
+   * mended (lib/books/lastRead.ts). Measured at $0.07 to $0.16 and up to a minute a book. Never for approved words or
+   * rhyme. Like the others here, only for the stories STORY_STEPS gives it to: in its last test (run 20) it was right to
+   * leave two stories alone, and two of its nine mends in two others made a page worse.
+   */
+  LAST_READ: bool.default(true),
 
   IMAGE_PROVIDER: z.enum(["auto", "mock", "gemini", "openai"]).default("auto"),
   GEMINI_API_KEY: z.string().optional(),

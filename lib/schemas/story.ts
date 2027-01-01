@@ -96,7 +96,8 @@ export const SetPlaceSchema = z.object({
   id: note(40, 1),
   name: note(60, 2),
   indoor: z.boolean().default(false),
-  layout: note(700, 10),
+  /** As long as a shipped picture's own words (FixedPictureSchema look). */
+  layout: note(900, 10),
   /** Left to right in the place's viewpoint. Older places have none. */
   spots: list(SetSpotSchema, 6).default([]),
 });
@@ -146,14 +147,15 @@ export const SetPropSchema = z.object({
  */
 export const SetSheetSchema = z.object({
   world: note(500, 10),
-  places: list(SetPlaceSchema, 4).default([]),
+  /** The planner's own 4 at most, and the ones that ship with the story (lib/books/fixedPictures.ts). */
+  places: list(SetPlaceSchema, 10).default([]),
   props: list(SetPropSchema, 4).default([]),
   platePlace: z.string().max(40).default(""),
   /** The book's continuity plan (lib/books/state.ts). Older sets have none. */
   states: list(StateTrackSchema, MAX_STATE_TRACKS).default([]),
 });
 /** The set as the art director returned it: every state track and step kept, so lib/books/state.ts can log what it cuts. */
-export const RawSetSheetSchema = SetSheetSchema.extend({ states: z.array(RawStateTrackSchema).default([]) });
+export const RawSetSheetSchema = SetSheetSchema.extend({ places: list(SetPlaceSchema, 4).default([]), states: z.array(RawStateTrackSchema).default([]) });
 export type SetPlace = z.infer<typeof SetPlaceSchema>;
 export type SetSpot = z.infer<typeof SetSpotSchema>;
 export type SetProp = z.infer<typeof SetPropSchema>;
@@ -172,14 +174,15 @@ export const OutlineBeatSchema = z.object({
 
 export const SetupPayoffSchema = z.object({
   item: note(120, 2),
-  setUpOnPage: z.number().int().min(1),
-  paysOffOnPage: z.number().int().min(1),
+  // Left out once the pages were planned again and it can't be told where it went (lib/books/setup.ts).
+  setUpOnPage: z.number().int().min(1).optional(),
+  paysOffOnPage: z.number().int().min(1).optional(),
 });
 
 export const ContinuityFactSchema = z.object({
   fact: note(240, 3),
-  fromPage: z.number().int().min(1),
-  toPage: z.number().int().min(1),
+  fromPage: z.number().int().min(1).optional(),
+  toPage: z.number().int().min(1).optional(),
 });
 
 /**
@@ -328,7 +331,9 @@ export const StoryPagesResultSchema = z.object({
   /** The whole story in a short paragraph, given to the illustrator for every page. */
   storySummary: note(1200).default(""),
   /** What the editor pass found (kept for Story Lab and debugging). */
-  editorNotes: list(EditorReportSchema, 3).default([]),
+  editorNotes: list(EditorReportSchema, 4).default([]),
+  /** What may still be wrong with the finished words, for an admin (Book.outline.wordsNote). */
+  wordsNote: z.array(z.string()).optional(),
   /** The book's set (world, places, props, set picture place), made with the picture plans. */
   set: SetSheetSchema.optional(),
 });

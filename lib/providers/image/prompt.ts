@@ -6,6 +6,7 @@ import { VIGNETTE_STYLES, type ArtStyle } from "../../schemas/theme";
 import { petBibleText, type CharacterBible, type TextZone } from "../../schemas/story";
 import type { CharacterSheetRequest, IllustrationRequest, SceneSet } from "./types";
 import { HAIR_LENGTHS, type HairLength } from "../../schemas/child";
+import { carPaintRule, mentionsCar, showsTheCar } from "../../books/car";
 
 export const STYLE_DESCRIPTIONS: Record<ArtStyle, string> = {
   "watercolor-storybook":
@@ -91,6 +92,14 @@ const newbornRule = (name: string, rides = false) =>
 const growingBabyRule = (name: string) =>
   `${name} is a baby in the first year, drawn from the character sheet as a newborn and growing as this page's scene says: a tiny baby held close or lying down unless the scene has ${name} sitting up (propped or in a high chair) or crawling; never standing or walking; always dressed; the same face, hair, eye and skin color as on the sheet.`;
 
+/** The same for a star who is older now, and on the sheet, than in the story (playsBaby). */
+const olderNowRule = (name: string) =>
+  `${name} is a baby in the first year all through this story, though the character sheet shows ${name} older: a tiny baby held close or lying down unless this page's scene has ${name} sitting up (propped or in a high chair) or crawling; never standing or walking, never as old or as big as on the sheet; always dressed, in simple baby clothes; the hair color, eye color and skin tone of the sheet, with a baby's round face and short soft hair, and no glasses.`;
+
+/** What the picture check is told of them: the sheet is for their colors, not their age. */
+export const olderSheetCheck = (name: string) =>
+  `The character sheet shows ${name} as old as ${name} is now, but in this story ${name} is a baby in the first year. Looking younger and smaller than the sheet, with a rounder face, shorter hair, baby clothes and no glasses, is right and never a difference: compare only hair color, eye color and skin tone. ${name} drawn as old as on the sheet is a real mistake.`;
+
 /** A pet star on every page: the real animal of its sheet, never a person in an animal suit. */
 const heroPetRule = (name: string, species: string) =>
   `${name} is always a real ${species} with natural animal anatomy on every page: on four legs, never standing upright like a person, never holding things in paws like hands, the same size next to everyone as on the sheet; no clothes unless this page's scene says so.`;
@@ -100,14 +109,22 @@ const heroGrownUpRule = (name: string) =>
   `${name} is a grown-up grandparent on every page: adult height and build, taller than every child, with the same age, face and hair as on the sheet; never drawn as a child or a teenager.`;
 
 /** The hero's baby rule (or a pet star's real-animal rule, or a grandparent star's grown-up rule), or "". */
-const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows?: boolean; heroRides?: boolean; heroSpecies?: string; heroGrownUp?: boolean }) =>
-  req.heroNewborn
-    ? (req.heroGrows ? growingBabyRule(req.childName) : newbornRule(req.childName, req.heroRides))
-    : req.heroSpecies
-      ? heroPetRule(req.childName, req.heroSpecies)
-      : req.heroGrownUp
-        ? heroGrownUpRule(req.childName)
-        : "";
+const heroBabyRule = (req: { childName: string; heroNewborn?: boolean; heroGrows?: boolean; heroOlderNow?: boolean; heroRides?: boolean; heroSpecies?: string; heroGrownUp?: boolean }) =>
+  req.heroOlderNow
+    ? olderNowRule(req.childName)
+    : req.heroNewborn
+      ? (req.heroGrows ? growingBabyRule(req.childName) : newbornRule(req.childName, req.heroRides))
+      : req.heroSpecies
+        ? heroPetRule(req.childName, req.heroSpecies)
+        : req.heroGrownUp
+          ? heroGrownUpRule(req.childName)
+          : "";
+
+/** The babies in a picture: the hero, and any baby in the cast. */
+const babiesIn = (req: { childName: string; cast?: Array<{ name: string; newborn?: boolean }> }) => [req.childName, ...(req.cast ?? []).filter((c) => c.newborn).map((c) => c.name)];
+
+/** The place picture this page copies exactly, which may be one of the car (theme.fixedPictures). */
+const carCopied = (req: IllustrationRequest) => (req.set?.plate?.same ? req.set.place?.name : undefined);
 
 /** True when this page has plan lines (lib/books/state.ts). Pages without them keep today's prompt word for word. */
 const hasPlan = (req: IllustrationRequest) => !!req.scene.plan?.lines.length;
@@ -273,12 +290,16 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     `Illustration for one page of a children's picture book. Art style: ${STYLE_DESCRIPTIONS[req.style]}.`,
     worldLine(req.set),
     req.characterRef
-      ? req.heroSpecies
+      ? req.heroOlderNow
+        ? `The first attached image is the approved character sheet for ${req.childName}, who is older there than in this story. Draw ${req.childName} as the baby this child once was: take only the hair color, eye color and skin tone from that sheet, and its art style, never its age, size, hair length, glasses or clothes.`
+        : req.heroSpecies
         ? `The first attached image is the approved character sheet for ${req.childName}, the family's ${req.heroSpecies}. Draw ${req.childName} as exactly the same animal as in that sheet: the same breed look, size and build, coat colors and markings in the same places, ears, tail and eye color, in the same art style. ${req.childName} wears only what the sheet shows (a collar or nothing) unless this page's ${withPlan ? "plan or scene" : "scene"} says otherwise.`
         : `The first attached image is the approved character sheet for ${req.childName}. Draw ${req.childName} with exactly the same face, hair, skin tone and proportions as in that sheet, in the same art style. ${req.childName} wears the sheet's outfit unless this page's ${withPlan ? "plan or scene" : "scene"} says otherwise (for example pajamas, a coat and mittens, or a helmet).`
       : "",
     req.bible
-      ? req.heroSpecies
+      ? req.heroOlderNow
+        ? `${req.childName} (the hero, a baby in this story) has hair of this color: ${req.bible.hair} (only the color, never the length or style); eyes: ${req.bible.eyes}; skin tone: ${req.bible.skinTone}.`
+        : req.heroSpecies
         ? `${req.childName} (the hero, a real ${req.heroSpecies}) must look exactly like the animal in the reference image: ${petBibleText(req.bible)}.`
         : req.heroNewborn
           ? describeBible(req.childName, req.bible, "the hero, a newborn baby")
@@ -304,6 +325,10 @@ export function buildIllustrationPrompt(req: IllustrationRequest): string {
     `Characters present: ${req.scene.characters.join(", ") || req.childName}.`,
     `Setting: ${req.scene.setting}.`,
     `Mood: ${req.scene.mood}. Camera: ${req.scene.framing}.`,
+    // After the scene, so it wins over a plan that still sees the car from the side.
+    req.heroRides && (showsTheCar(req.scene) || mentionsCar(carCopied(req) ?? "")) ? carPaintRule(babiesIn(req), req.scene, carCopied(req)) : "",
+    // What the story's maker says goes wrong on this page (starter.hardPages).
+    req.ask?.length ? `The hard part of this picture. Someone who has only the picture will be asked ${req.ask.length === 1 ? "this, and the answer" : "these, and every answer"} must be a clear yes, with nothing that decides it hidden or outside the picture: ${req.ask.join(" ")}${req.show ? ` So draw it this way, even where a line above says something else: ${req.show}` : ""}` : "",
     req.palette.length ? `Color palette leaning on ${req.palette.join(", ")}.` : "",
     spaceLine(req),
     // A whole-book check's correction (lib/jobs/handlers/bookCheck.ts), kept apart from the parent's note.
@@ -534,13 +559,13 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
     .join("\n");
 }
 
-export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroRides?: boolean; heroSpecies?: string; heroGrownUp?: boolean; keep?: string; heroUsual?: unknown; cast?: Array<{ name: string; label: string; kind?: "child" | "grownup" | "pet"; newborn?: boolean; species?: string; image?: unknown; usual?: unknown }>; others?: Array<{ name: string; usualOutfit: string }> }): string {
+export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; childName: string; hasCharacterRef: boolean; textZone: TextZone | null; heroNewborn?: boolean; heroGrows?: boolean; heroOlderNow?: boolean; heroRides?: boolean; heroSpecies?: string; heroGrownUp?: boolean; keep?: string; heroUsual?: unknown; cast?: Array<{ name: string; label: string; kind?: "child" | "grownup" | "pet"; newborn?: boolean; species?: string; image?: unknown; usual?: unknown }>; others?: Array<{ name: string; usualOutfit: string }> }): string {
   // Other people's drawings come after the picture and the hero's sheet.
   const first = opts.hasCharacterRef ? 2 : 1;
   const cast = opts.cast ?? [];
   return [
     "Edit the first attached image (a children's picture book illustration) as requested, keeping everything else the same: composition, art style, colors and characters.",
-    opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it${opts.heroUsual ? " (the same face, hair, skin tone, eye color, glasses and age; the clothes go by what is said below)" : ""}.` : "",
+    opts.hasCharacterRef && opts.heroOlderNow ? `The second attached image is the character sheet for ${opts.childName}, who is older there than in this story: take only the hair color, eye color and skin tone from it.` : opts.hasCharacterRef ? `The second attached image is the character sheet for ${opts.childName}; keep ${opts.childName} looking exactly like it${opts.heroUsual ? " (the same face, hair, skin tone, eye color, glasses and age; the clothes go by what is said below)" : ""}.` : "",
     ...cast.map((c, i) => {
       const at = `The ${ordinal(first + i)} attached image is the approved character drawing of ${c.name}, ${c.label}. Wherever the requested change adds ${c.name} or changes how ${c.name} looks, draw ${c.name} exactly like that drawing`;
       // Pets stay real animals and babies stay babies, as in a new picture (castLines).
@@ -555,6 +580,7 @@ export function buildEditPrompt(opts: { instruction: string; style: ArtStyle; ch
     opts.keep ? `Keep the place and the land exactly as they are in the first image unless the requested change is about them: ${noEndDot(opts.keep)}.` : "",
     // Whatever the change asks for, a newborn hero stays a newborn.
     heroBabyRule(opts),
+    opts.heroRides && mentionsCar(opts.instruction) ? carPaintRule(babiesIn(opts)) : "",
     `Art style: ${techniqueOf(opts.style)}.`,
     // Same choice as the first drawing: vignette pages print the words above the picture, never on it.
     VIGNETTE_STYLES.has(opts.style)

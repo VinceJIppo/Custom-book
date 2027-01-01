@@ -4,7 +4,7 @@
  * happens to the book. Nothing of the book's ids or storage keys is in it.
  */
 import crypto from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import type { Page, Prisma } from "@prisma/client";
 import { buildBookView } from "../books/view";
 import type { BookView } from "../books/viewTypes";
 import { db } from "../db";
@@ -59,11 +59,29 @@ async function dropVersion(storyId: string, version: string) {
   if (!(await isSampleCopied(prefix).catch(() => true))) await dropFiles(prefix);
 }
 
-export async function publishSample(storyId: string): Promise<SampleResult> {
+/** What the form sends back once the admin was told which pages are flagged: the pages, and which pictures they had. */
+const seenMark = (flagged: Page[]) => flagged.map((p) => `${p.storyNumber}:${p.imageKey}`).join(",");
+
+/** "page 3", "pages 3 and 9", "pages 3, 9 and 12" */
+function pagesSaid(numbers: Array<number | null>): string {
+  const said = numbers.length > 1 ? `${numbers.slice(0, -1).join(", ")} and ${numbers.at(-1)}` : `${numbers[0]}`;
+  return `${numbers.length > 1 ? "pages" : "page"} ${said}`;
+}
+
+/**
+ * Publishes the book as it is now. With pages its checks weren't sure of, it asks first: the answer names them and
+ * brings `ask`, and only a second press that sends it back as `seen` publishes. A page flagged since asks again.
+ */
+export async function publishSample(storyId: string, seen = ""): Promise<SampleResult & { ask?: string }> {
   const state = await sampleState(storyId);
   const { book } = state;
   if (state.at !== "finished" || !book) return { ok: false, message: "There is no finished sample to publish yet." };
   if (redrawing(state)) return { ok: false, message: "A picture is still being drawn. Publish once it is done." };
+  const flagged = book.pages.filter((p) => p.kind === "story" && p.imageStatus === "flagged");
+  if (flagged.length && seen !== seenMark(flagged)) {
+    const one = flagged.length === 1;
+    return { ok: false, ask: seenMark(flagged), message: `The ${one ? "picture" : "pictures"} on ${pagesSaid(flagged.map((p) => p.storyNumber))} may be wrong, and nothing is published yet. Look at ${one ? "it" : "them"} first. To publish ${one ? "it" : "them"} as ${one ? "it is" : "they are"}, press Publish anyway.` };
+  }
   const before = await db.sampleBook.findUnique({ where: { storyId }, select: { version: true } });
   const version = `${Date.now().toString(36)}${crypto.randomBytes(6).toString("hex")}`;
   const prefix = samplePicturePrefix(storyId, version);

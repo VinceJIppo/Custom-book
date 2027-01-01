@@ -755,6 +755,20 @@ describe("the drawings every page copies, made once before the pages", () => {
     expect(buildIllustrationPrompt(onPage(6))).toContain("- Mr. Hale is a tall old train conductor on every page");
   });
 
+  it("a place that fails its check twice is left out, and its pages go by the words", async () => {
+    let looks = 0;
+    wrong = (c) => c.subject === "set" && (looks++, true);
+    await drainQueue();
+    const b = await book();
+    expect(b.status).toBe("ready");
+    expect(referencesOf(b).places).toEqual([]);
+    expect(referencesOf(b).skipped.every((x) => x.id.startsWith("place:"))).toBe(true);
+    expect(looks).toBe(2 * referencesOf(b).skipped.length);
+    expect(plateOf(b)).toEqual({ failed: true });
+    for (const r of images.pages) expect(r.set?.plate).toBeUndefined();
+    expect(onPage(6).set?.place?.layout).toBeTruthy();
+  });
+
   it("a drawing that doesn't look like them is drawn once more with what was wrong, then left out", async () => {
     wrong = (c) => c.subject === "sheet" && c.mustShow.join().includes("raincoat");
     await drainQueue();

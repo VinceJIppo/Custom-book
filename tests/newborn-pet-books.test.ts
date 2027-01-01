@@ -7,8 +7,9 @@ import { db } from "@/lib/db";
 import { createChild, createGrownUp, createPet } from "@/lib/children/service";
 import { createAndStartBook } from "@/lib/books/service";
 import { outlineFor, storyContextFor } from "@/lib/books/context";
-import { completeGuide, GROWING_BABY_SPECIES, NEWBORN_SPECIES } from "@/lib/books/appearance";
+import { BABY_AGAIN_LOOK, completeGuide, GROWING_BABY_SPECIES, NEWBORN_SPECIES } from "@/lib/books/appearance";
 import { drainQueue } from "@/lib/jobs/runner";
+import { getStorage } from "@/lib/storage";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
 import { resetProviders } from "@/lib/providers/registry";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
@@ -16,9 +17,10 @@ import { MockImageProvider } from "@/lib/providers/image/mock";
 import { MockUpscaler } from "@/lib/providers/upscale/mock";
 import { MockModerationProvider } from "@/lib/providers/moderation/mock";
 import { artDirectionPrompt, blindReadPrompt, describeContext, editorPrompt, manuscriptPrompt, outlinePrompt, revisePrompt, rewritePrompt, whoTheyAre } from "@/lib/providers/anthropic/storyPrompts";
-import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
+import { buildEditPrompt, buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import { castRefsFor } from "@/lib/jobs/handlers/illustrate";
-import { familyPartFor, familyPartLabels, HOUSE_STYLE, NEWBORN_PART } from "@/lib/schemas/theme";
+import { familyPartFor, familyPartLabels, HOUSE_STYLE, NEWBORN_PART, playsBaby } from "@/lib/schemas/theme";
+import type { ThemeConfig } from "@/lib/schemas/theme";
 import { notAGrandparent, type CastMemberSnapshot } from "@/lib/schemas/child";
 import type { StoryContext } from "@/lib/providers/story/types";
 import type { IllustrationRequest } from "@/lib/providers/image/types";
@@ -363,6 +365,55 @@ describe("pets and newborns in books", () => {
     const prompt = buildIllustrationPrompt(reqs[0]);
     expect(prompt).toContain("Rosie is a baby in the first year, drawn from the character sheet as a newborn and growing as this page's scene says");
     expect(prompt).not.toContain("Rosie is a tiny newborn baby on every page");
+  });
+
+  it("First Year at Home with an older star: they are the baby of the story in the plans, the pictures and the checks", async () => {
+    const reqs: IllustrationRequest[] = [];
+    const checks: PageCheckInput[] = [];
+    const image = new MockImageProvider();
+    const png = () => sharp({ create: { width: 100, height: 100, channels: 3, background: "#abcdef" } }).png().toBuffer();
+    image.generateIllustration = async (req) => (reqs.push(req), { value: { data: await png(), mimeType: "image/png", width: 100, height: 100 }, usage: { provider: "fake", costUsd: 0, imageCalls: 1 } });
+    const vision: VisionProvider = {
+      name: "fake",
+      model: "fake",
+      checkPhoto: async () => ({ value: { faces: 1, ok: true, problems: [] }, usage: { provider: "fake", costUsd: 0 } }),
+      checkPage: async (input) => (checks.push(input), { value: { likeness: null, story: { score: 1, missing: [] }, ok: true }, usage: { provider: "fake", costUsd: 0 } }),
+    };
+    resetProviders({ story: new MockStoryProvider(), image, vision, upscaler: new MockUpscaler(), moderation: new MockModerationProvider() });
+    // Oliver is five, and his approved drawing shows him so.
+    const key = `users/${userId}/children/${oliverId}/sheets/oliver.png`;
+    await getStorage().put(key, await png(), "image/png");
+    const bible = { hair: "long red curls to the shoulders", eyes: "green", skinTone: "fair", faceShape: "oval", glasses: "round blue glasses", freckles: "many", signatureOutfit: "a striped shirt and jeans", otherDetails: "" };
+    await db.characterSheet.create({ data: { childId: oliverId, style: HOUSE_STYLE, status: "approved", imageKeys: [key], selectedIndex: 0, approvedAt: new Date(), bibleStatus: "ready", bible } });
+    const firstYear = (await listThemesForUser(userId)).find((t) => t.slug === "best-seat-in-the-house")!.id;
+    const made = await createAndStartBook(userId, { childId: oliverId, themeId: firstYear, options: { length: 12, readingLevel: "4-6", style: HOUSE_STYLE, trimSize: "square-8.5", includePet: false, includeFriend: false } });
+    if (!made.ok) throw new Error(made.message);
+    // As the story is once its hard pages are tested: only then is an older star the baby in it (lib/books/newSteps.ts).
+    const theme = (await db.book.findUniqueOrThrow({ where: { id: made.bookId } })).themeSnapshot as unknown as ThemeConfig;
+    await db.book.update({ where: { id: made.bookId }, data: { themeSnapshot: { ...theme, starters: theme.starters!.map((s) => ({ ...s, hardPages: s.hardPages ?? [{ page: 11, ask: ["Is the baby in the picture held by someone?"] }] })) } as object } });
+    await drainQueue();
+    const book = await db.book.findUniqueOrThrow({ where: { id: made.bookId } });
+    expect(book.status).toBe("ready");
+    const ctx = storyContextFor(book);
+    const art = artDirectionPrompt(ctx, outlineFor(book)!, [{ pageNumber: 1, text: "Oliver came home." }]);
+    expect(art).toContain("The hero: Oliver, a baby in this story.");
+    expect(art).toContain("Oliver is 5 now, but in this story Oliver is the baby, all through.");
+    expect(art).toContain("And a coverScene: Oliver, a baby, snug and content, held close");
+    expect(completeGuide([{ name: "Oliver", species: "a five-year-old boy", look: "round blue glasses" }], ctx)[0]).toMatchObject({ species: GROWING_BABY_SPECIES, look: BABY_AGAIN_LOOK });
+    expect(reqs.every((r) => r.heroNewborn && r.heroGrows && r.heroOlderNow)).toBe(true);
+    const painted = buildIllustrationPrompt(reqs.find((r) => r.bible)!);
+    expect(painted).toContain("who is older there than in this story. Draw Oliver as the baby this child once was");
+    expect(painted).toContain("never as old or as big as on the sheet");
+    expect(painted).toContain("long red curls to the shoulders (only the color, never the length or style)");
+    expect(painted).not.toMatch(/round blue glasses|striped shirt|exactly the same face/);
+    const edit = buildEditPrompt({ instruction: "make the blanket blue", style: HOUSE_STYLE, childName: "Oliver", hasCharacterRef: true, textZone: null, heroNewborn: true, heroGrows: true, heroOlderNow: true });
+    expect(edit).toContain("take only the hair color, eye color and skin tone from it");
+    expect(edit).not.toContain("looking exactly like it");
+    expect(checks.every((c) => c.heroNewborn && c.heroGrows)).toBe(true);
+    expect(checks.find((c) => c.sheet)!.continuity).toContain("Looking younger and smaller than the sheet");
+    // Nobody else is a baby again: the same child in another story, a newborn in this one, a pet or a grandparent.
+    expect(playsBaby({ child: ctx.child, theme: superhero() })).toBe(false);
+    for (const child of [{ ...ctx.child, newborn: true }, { ...ctx.child, kind: "pet" }, { ...ctx.child, kind: "grownup" }]) expect(playsBaby({ child, theme: ctx.theme })).toBe(false);
   });
 
   it("a newborn whose description can't be read gets a message to fix it, not an error", async () => {

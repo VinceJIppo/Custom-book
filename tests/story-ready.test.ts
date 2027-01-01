@@ -53,8 +53,8 @@ function shuffled<T>(v: T): T {
   if (!v || typeof v !== "object") return v;
   return Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.length - b.length || (a < b ? -1 : 1)).map(([k, x]) => [k, shuffled(x)])) as T;
 }
-/** The built-in themes as the app loads them, with this file beside them at a place in the list. */
-const loadedWith = (story: { path: string; text: string }, houseOrder: number) => loadBuiltInThemeFiles({ ...BUILT_IN_THEME_FILES, [story.path.replace("themes/", "")]: { ...JSON.parse(story.text), houseOrder } });
+/** The built-in themes as the app loads them, with this file beside them as it is once it has passed the gate: shown, at a place in the list. */
+const loadedWith = (story: { path: string; text: string }, houseOrder: number) => loadBuiltInThemeFiles({ ...BUILT_IN_THEME_FILES, [story.path.replace("themes/", "")]: { ...JSON.parse(story.text), hidden: undefined, houseOrder } });
 
 describe("the finished story file", () => {
   it("is laid out like the files in themes/, whatever order the database gave the fields back in", () => {
@@ -65,8 +65,10 @@ describe("the finished story file", () => {
       const story = finish(shuffled(t));
       const id = /^themes\/([a-z0-9-]+)\.json$/.exec(story.path)![1];
       const raw = JSON.parse(fs.readFileSync(`themes/${t.id}.json`, "utf8"));
-      const expected = { ...raw, id, starters: raw.starters.map((s: object) => ({ ...s, id })) };
-      delete expected.houseOrder;
+      const renamed = { ...raw, id, starters: raw.starters.map((s: object) => ({ ...s, id })) };
+      delete renamed.houseOrder;
+      // Hidden, right after the story and its pictures.
+      const expected = Object.fromEntries(Object.entries(renamed).flatMap((e) => (e[0] === ("fixedPictures" in renamed ? "fixedPictures" : "starters") ? [e, ["hidden", true]] : [e])));
       if (own.includes(t.id)) expect(JSON.parse(story.text), t.id).toEqual(expected);
       else expect(story.text, t.id).toBe(`${JSON.stringify(expected, null, 2)}\n`);
     }
@@ -75,8 +77,8 @@ describe("the finished story file", () => {
   it("gives the approved outline back word for word, apart from what it shares with the story it came from", () => {
     const story = finish(shuffled(planned));
     expect(story.path).toBe("themes/telling-the-moon-2.json");
-    expect(story.text).toBe(`${fs.readFileSync(OUTLINE, "utf8").trimEnd().replaceAll('"id": "telling-the-moon-planned"', '"id": "telling-the-moon-2"')}\n`);
-    expect(ThemeConfigSchema.parse(JSON.parse(story.text))).toEqual(withStory({ ...planned, id: "telling-the-moon-2" }, { id: "telling-the-moon-2" }));
+    expect(story.text).toBe(`${fs.readFileSync(OUTLINE, "utf8").trimEnd().replaceAll('"id": "telling-the-moon-planned"', '"id": "telling-the-moon-2"').replace(/\n  \],\n(?=  "licensed")/, '\n  ],\n  "hidden": true,\n')}\n`);
+    expect(ThemeConfigSchema.parse(JSON.parse(story.text))).toEqual(withStory({ ...planned, id: "telling-the-moon-2", hidden: true }, { id: "telling-the-moon-2" }));
     // Its title and its trait are all it shares.
     expect(story.left).toEqual(["Gratitude is already used by Telling the Moon.", "Another story is already called Telling the Moon."]);
     expect(story.settled).toEqual([]);
@@ -102,8 +104,9 @@ describe("the finished story file", () => {
       // As tests/base-stories.test.ts asks: no story breaks a rule, the new one and the old ones.
       for (const t of listed) expect(storyProblems(t, listed), `${title}: ${t.id}`).toEqual([]);
       expect(houseStories(all).map((s) => s.starter.title)).toContain(title);
-      // The file itself says nothing about the parents' list.
-      expect(config.houseOrder).toBeUndefined();
+      // The file itself is hidden, and says nothing about a place in the parents' list.
+      expect([config.hidden, config.houseOrder]).toEqual([true, undefined]);
+      expect(houseStories([...files, { ...config, houseOrder: 13 }]).map((s) => s.starter.title)).not.toContain(title);
       expect(houseStories([...files, config]).map((s) => s.starter.title)).not.toContain(title);
     }
   });
@@ -130,11 +133,11 @@ describe("the finished story file", () => {
   });
 
   it("leaves out what the app decides, and keeps everything else, a field it doesn't know included", () => {
-    const saved = { ...ready, hidden: true, houseOrder: 3, licensed: true, journey: true, maxCast: 5, somethingNew: "kept" } as ThemeConfig;
+    const saved = { ...ready, hidden: false, houseOrder: 3, licensed: true, journey: true, maxCast: 5, somethingNew: "kept" } as ThemeConfig;
     const file = JSON.parse(finish(saved).text);
-    expect(file).toEqual({ ...ready, id: "the-waving-window", starters: [{ ...ready.starters![0], id: "the-waving-window" }], licensed: false, journey: true, maxCast: 5, somethingNew: "kept" });
+    expect(file).toEqual({ ...ready, id: "the-waving-window", starters: [{ ...ready.starters![0], id: "the-waving-window" }], hidden: true, licensed: false, journey: true, maxCast: 5, somethingNew: "kept" });
     // The saved story itself is not touched.
-    expect(saved).toMatchObject({ id: "window", hidden: true, houseOrder: 3, licensed: true });
+    expect(saved).toMatchObject({ id: "window", hidden: false, houseOrder: 3, licensed: true });
   });
 
   it("is only for a theme with exactly one story", () => {
@@ -196,7 +199,7 @@ describe("the story's page (/themes/<id>)", () => {
   const open = (id: string, sp: Record<string, string> = {}) => EditTheme({ params: Promise.resolve({ id }), searchParams: Promise.resolve(sp) }).then(renderToStaticMarkup);
   const plain = (v: string) => v.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   const words = (html: string) => plain(html.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
-  /** The Ready for parents section without the finished file in it. */
+  /** The Before parents see it section without the finished file in it. */
   const section = (html: string) => /<section[^>]*data-testid="ready-for-parents"[\s\S]*?(?=<details)/.exec(html)![0];
   const listIn = (html: string, testId: string) => [...(new RegExp(`data-testid="${testId}"[\\s\\S]*?</ul>`).exec(html)?.[0] ?? "").matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => plain(m[1]));
   const headings = (html: string) => [...html.matchAll(/<h([1-6])[^>]*>([^<]*)<\/h\1>/g)].map((m) => [Number(m[1]), plain(m[2])] as const);
@@ -217,11 +220,11 @@ describe("the story's page (/themes/<id>)", () => {
     expect(html).toMatch(/<button[^>]*ss-btn--primary[^>]*>Save theme<\/button>/);
   }
 
-  it("says a story with nothing left is ready and how it reaches parents, and lists nothing", async () => {
+  it("says honestly that only names and wording were checked, and that the story stays hidden until it has passed the gate", async () => {
     const html = await open(await store(ready));
-    expect(words(section(html))).toBe("Ready for parents Your story is ready for parents, and it joins their list through a reviewed update, not from here.");
-    expect(headings(html)).toContainEqual([2, "Ready for parents"]);
-    for (const absent of ["Before parents can pick it", "Fixed when it joins the app", "still something on the list"]) expect(html).not.toContain(absent);
+    expect(words(section(html))).toBe("Before parents see it Its names and wording keep the house rules. This page checks only names and wording. How the story reads and how its pictures turn out are tested at the story gate, and the story stays hidden from parents until it has passed.");
+    expect(headings(html)).toContainEqual([2, "Before parents see it"]);
+    for (const absent of ["Names and wording to fix", "Fixed when it joins the app", "still something on the list"]) expect(html).not.toContain(absent);
     expectHouseRules(html);
   });
 
@@ -232,8 +235,9 @@ describe("the story's page (/themes/<id>)", () => {
     expect(left).toContain("Another story is already called The Giant Who Flipped the Board.");
     expect(left.join(" ")).not.toContain("short name");
     expect(listIn(html, "settled-later")).toEqual(["Board Game Valley already uses this story's short name (giant-who-flipped-the-board)."]);
-    expect(headings(section(html))).toEqual([[2, "Ready for parents"], [3, "Before parents can pick it"], [3, "Fixed when it joins the app"]]);
+    expect(headings(section(html))).toEqual([[2, "Before parents see it"], [3, "Names and wording to fix"], [3, "Fixed when it joins the app"]]);
     expect(words(section(html))).toContain("None of it stops you from saving or making a test book.");
+    expect(words(section(html))).toContain("stays hidden from parents until it has passed");
     expect(words(html)).toContain("There is still something on the list above. Fix it and save first, then copy the file.");
     expectHouseRules(html);
     // A pet's story can't be made into a test book, so nothing is said about one.
@@ -242,16 +246,16 @@ describe("the story's page (/themes/<id>)", () => {
     expect(words(section(pets))).not.toContain("test book");
   });
 
-  it("calls a story ready when only its short name is taken, because the finished file already has a new one", async () => {
+  it("has nothing left to fix when only the short name is taken, because the finished file already has a new one", async () => {
     const html = await open(await store(withStory(ready, { id: "telling-the-moon" })));
     expect(html).toContain('data-testid="story-ready"');
-    expect(html).not.toContain("Before parents can pick it");
+    expect(html).not.toContain("Names and wording to fix");
     expect(listIn(html, "settled-later")).toEqual(["Telling the Moon already uses this story's short name (telling-the-moon)."]);
     expect(words(section(html))).toContain("There is nothing for you to do about this.");
     expectHouseRules(html);
   });
 
-  it("only lists what the editor has a box for: a story that breaks every rule is ready after one save", async () => {
+  it("only lists what the editor has a box for: a story that breaks every rule has nothing left after one save", async () => {
     const plan = planned.starters![0].plan!;
     const giant = files.find((t) => t.id === "giant-who-flipped-the-board")!;
     const { trait } = giant.starters![0];

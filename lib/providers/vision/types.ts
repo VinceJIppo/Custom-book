@@ -71,6 +71,16 @@ export interface PageCheckInput {
    * check can say who is missing, or drawn unlike their drawing (often two people blended into one).
    */
   people?: PeopleCheckInput;
+  /** The story's own yes or no questions for this page (starter.hardPages): anything but "yes" fails the picture. */
+  ask?: string[];
+}
+
+/** One of those questions, answered from the picture alone. "cannot tell" is as bad as "no". */
+export interface AskedQuestion {
+  question: string;
+  answer: "yes" | "no" | "cannot tell";
+  /** What in the picture says so, written before the answer. */
+  how: string;
 }
 
 export interface PeopleCheckInput {
@@ -97,8 +107,13 @@ export interface PageCheck {
   plan?: string[];
   /** A crowded page: who is missing or drawn unlike their drawing (never the hero, whose likeness is checked above). Asked only with `people`. */
   people?: PersonProblem[];
+  /** The page's own questions, each answered, in the order they were asked. Only with `ask`. */
+  asked?: AskedQuestion[];
   ok: boolean;
 }
+
+/** The page's own questions this picture did not pass. */
+export const failedAsks = (check: Pick<PageCheck, "asked">): AskedQuestion[] => (check.asked ?? []).filter((a) => a.answer !== "yes");
 
 /** What a whole-book check can find wrong with a page. */
 export const BREAK_KINDS = ["where", "heading", "present", "moves", "holds", "count", "size", "wears", "state", "sky"] as const;

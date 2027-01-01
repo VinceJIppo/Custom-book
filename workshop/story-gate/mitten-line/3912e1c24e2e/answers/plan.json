@@ -1,0 +1,36 @@
+{
+  "for": "ed2df91c49ae90aab513edd5669ba315f4ce7725c30deb454dba5a9ecfa09771",
+  "answers": [
+    {
+      "story": "story-8c5e29",
+      "judge": 1,
+      "score": 9,
+      "why": "Each page leads to the next, the pegs and waving socks of the first page pay off in a fix the child works out alone, and the blue glove gives the ending a warm extra turn.",
+      "stops": [],
+      "rules": []
+    },
+    {
+      "story": "story-8c5e29",
+      "judge": 2,
+      "score": 9,
+      "why": "Every page leads to the next, the pegs, scarf and wind are all set up early, the child solves it alone with a reason a small listener can see, and the waving line at the end echoes the first page.",
+      "stops": [],
+      "rules": []
+    },
+    {
+      "story": "story-8c5e29",
+      "judge": 3,
+      "score": 9,
+      "why": "Each page leads to the next, the pegs and scarf are fairly set up before they solve the problem, the child works it out alone, and the waving line at the end echoes the first page, with only one slightly ambiguous sentence on the last page.",
+      "stops": [
+        {
+          "page": 20,
+          "sentence": "The child ties a good long string between the trees and puts the red scarf back on.",
+          "why": "For a moment it is unclear whether the scarf goes back on the child's neck or back on the trees or string.",
+          "size": "small"
+        }
+      ],
+      "rules": []
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "story": "breezy-autumn-street",
+  "kind": "live",
+  "hash": "89410d43ee01581f7fb67d9e6bfc973d032c076919d6c9c695d7eb1966899ea0",
+  "result": "passed",
+  "commit": "b9a15a0b8a9a",
+  "date": "2027-01-01",
+  "reason": "Every part it needs has passed.",
+  "parts": {
+    "freeChecks": {
+      "status": "passed",
+      "note": "The file agrees with itself and with the house rules, its people are chosen, and its pictures are there."
+    },
+    "planRead": {
+      "status": "passed",
+      "note": "Three readers gave the page plan 9 on average.",
+      "scores": [
+        9,
+        9,
+        9
+      ]
+    },
+    "words": {
+      "status": "passed",
+      "note": "Real words, third set (run 16), read by three judges. The last read was made better and run again on the same draft in between, so a book written in one go was not scored. The finished last read left every sentence alone (run 20).",
+      "families": [
+        {
+          "star": "Ezra",
+          "scores": [
+            9,
+            9,
+            9
+          ]
+        }
+      ]
+    },
+    "picturePlan": {
+      "status": "passed",
+      "note": "Two judges read the real plan of run 19 against the words, and neither said no to any question."
+    },
+    "hardPages": {
+      "status": "passed",
+      "note": "Two judges said yes to every question about pages 10 and 18 in both paintings, in the third round, once the gap between the houses was a fixed picture.",
+      "pages": [
+        {
+          "page": 10,
+          "paintings": 2,
+          "judges": 2
+        },
+        {
+          "page": 18,
+          "paintings": 2,
+          "judges": 2
+        }
+      ]
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not run."
+    }
+  }
+}

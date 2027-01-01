@@ -144,7 +144,7 @@ export function making(r: BookRecord, when: (iso: string) => string): Making {
   const beats = [...list(setup.pages), ...list(setup.openingPages), ...list(p.pages)];
   const check = obj(p.bookCheck);
   const scenes = obj(p);
-  const ROUND: Record<string, string> = { draft: "First draft", rewrite: "Second draft", verse: "In rhyme" };
+  const ROUND: Record<string, string> = { draft: "First draft", rewrite: "Second draft", verse: "In rhyme", final: "Last reading" };
   // The story's checks go by the numbers the pages were written as, and the check of the pictures by the ones they had that day.
   const now = new Map(r.pages.flatMap((x) => (x.wasNumber && x.number ? [[x.wasNumber, x.number] as const] : [])));
   const pageOf = (n: unknown) => (typeof n === "number" ? (now.get(n) ?? n) : 0);
@@ -207,7 +207,7 @@ export function making(r: BookRecord, when: (iso: string) => string): Making {
       ["Dedication", r.dedication],
       ["Back cover", r.backBlurb],
     ]),
-    checks: list(p.editorNotes).map((raw) => {
+    checks: [...list(p.editorNotes).map((raw) => {
       const c = obj(raw);
       const issues = list(c.issues).map(obj);
       const line = (i: Loose) => `${at(pageOf(i.page))}${say(i.problem)}${i.fix ? ` Fix: ${say(i.fix)}` : ""}`;
@@ -218,7 +218,7 @@ export function making(r: BookRecord, when: (iso: string) => string): Making {
         retelling: say(c.retelling),
         issues: [...issues.filter((i) => i.severity !== "minor").map((i) => `${line(i)} (serious)`), ...issues.filter((i) => i.severity === "minor").map(line)],
       };
-    }),
+    }), ...(list(p.wordsNote).length ? [{ name: "Left for an admin to look at", match: "", overall: "", retelling: "", issues: list(p.wordsNote).map(say) }] : [])],
     pictureCheck: [
       ...(check.failed ? [`The check didn't finish: ${say(check.reason)}`] : []),
       ...list(check.breaks).map((b) => {

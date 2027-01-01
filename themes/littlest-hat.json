@@ -35,12 +35,12 @@
   "contentRules": [
     "the baby never sits up, walks, talks, eats, holds things or smiles on purpose: only yawns, sneezes, sighs, smacks lips, waves a hand, looks, cries and sleeps",
     "in the car the baby is always buckled in a car seat on the back seat, facing backward and leaning back, straps snug, no coat, blanket or toy around them",
-    "on pages 12 to 14 the car is parked at the curb, and the baby stays buckled in, gripping one finger on page 14",
+    "pages 4, 11 and 15 look out through the car's windows; on pages 12 to 14 the car is parked at the curb, the baby still buckled in, holding one finger on page 14",
     "a page with a Maybe shows the daydream itself, not the car: a grown-up of the family stands still, holding the baby, head supported and face clear",
     "in each daydream the little green hat has turned into that dream's own hat, resting on the head: never a helmet, a mask, a feather or loose parts",
     "daydream hats: a straw hat among strawberries, a plain folded paper hat for a writer, a silver one with a gold star for the moon",
     "the baby stays a tiny newborn in every daydream, never older and never grown up",
-    "everywhere else it is the same small plain green knitted hat, on from page 2 until it comes off on page 17; on page 20 it hangs on a hook",
+    "everywhere else it is the same small green knitted hat, plain and round on top, on from page 2 until it comes off on page 17; on page 20 it hangs on a hook",
     "by the front door there is one long row of plain wooden hooks: one hat for each grown-up in the car, and all the other hooks empty",
     "the duck on pages 4 and 15 is the same small brown duck: walking on the sidewalk, then sitting on the front step",
     "from page 16 on the baby is always in someone's arms. Page 17 shows the hat being lifted off, and page 19 is the one big clear picture of the baby's face",
@@ -61,6 +61,33 @@
       "whimsy": 2,
       "voice": "big-hearted",
       "idea": "The family brings the baby home for the very first time, driving so slowly that a duck on foot goes past. Every small thing the baby does (a yawn, a sneeze, a wave) starts a guess: maybe a singer, a baker, a writer, a sea captain, maybe all the way to the moon. In the pictures the baby's little green hat turns into the hat for each guess. Near home the baby cries, and a song does not help. One finger to hold on to does. At home the hat comes off, and under it is only the baby, called by name. The hat goes on the first of a long row of empty hooks.",
+      "hardPages": [
+        {
+          "page": 3,
+          "ask": [
+            "Do the baby's feet point away from the front seats of the car?",
+            "Is the baby's car seat on the back seat of the car, and not on a front seat?",
+            "Is the car whole, with an open door and nothing cut away to show the inside?"
+          ]
+        },
+        {
+          "page": 15,
+          "ask": [
+            "Do the baby's feet point away from the front seats of the car?",
+            "Are we inside the car, looking out through its windows, with nothing cut away?",
+            "Is the baby's hand around a grown-up's finger, or is the baby asleep?"
+          ]
+        },
+        {
+          "page": 20,
+          "ask": [
+            "Is a little green knitted hat hanging on a wooden hook?",
+            "Is the hook right beside the little green hat taken by a grown-up's hat?",
+            "Are most of the hooks in that row empty?"
+          ],
+          "show": "The little green hat already hangs on its hook, and the grown-up's hat hangs on the very next hook. Both hooks and both hats are in full view side by side, with no head, arm or body in front of them or between them. Everyone stands below and to one side."
+        }
+      ],
       "words": {
         "title": "{child} and the Littlest Hat",
         "dedication": "For {child}, who can be anything at all, and is already somebody.",
@@ -319,6 +346,35 @@
           "listPage": 18
         }
       }
+    }
+  ],
+  "fixedPictures": [
+    {
+      "id": "car-back-seat",
+      "kind": "place",
+      "name": "the back of the car, seen from its rear window",
+      "file": "littlest-hat-back-seat.jpg",
+      "look": "The inside of a small round family car, seen from its rear window, looking forward. Across the bottom is the cream back seat, nearest us. On its right half a rear-facing baby car seat is strapped in, behind the front passenger seat: its tall curved back leans against the back of that seat, its open hollow side faces us, and its low foot end is nearest us, so we look straight into it, at its pale green and cream checked lining and its flat straps. The left half of the back seat, behind the driver's seat, is free for a grown-up. Beyond are the backs of the two cream front seats with their headrests, the steering wheel on the left, the dashboard, and the big windscreen with the road going away from us. Side windows left and right, sage green doors and roof lining.",
+      "indoor": true,
+      "pages": [
+        4,
+        11,
+        12,
+        13,
+        14,
+        15
+      ]
+    },
+    {
+      "id": "car-open-door",
+      "kind": "place",
+      "name": "the car through its open back door",
+      "file": "littlest-hat-open-door.jpg",
+      "look": "A small round sage green family car, parked, seen from the sidewalk on its right side, looking in through its one open back door. The front of the car is to the right, with the steering wheel and the hood, and the rear window is to the left. Nearest us on the cream back seat is a rear-facing baby car seat, seen from its side: its tall curved back is on the right, against the back of the front passenger seat, and its low foot end is on the left, toward the rear window, with a pale green and cream checked lining and flat straps. Beyond it the far half of the same back seat is free for a grown-up, with the closed far door and its window behind. The car is whole, and the open door stands to the right of the opening.",
+      "indoor": true,
+      "pages": [
+        3
+      ]
     }
   ],
   "houseOrder": 19,

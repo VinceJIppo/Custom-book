@@ -1,0 +1,14 @@
+[info] Job sample.make smp_62d6e05c66929f51_0 done in 32ms
+[info] Job character.bible cmycmn6qd000a5aiad7xzbiup done in 6ms
+[info] Job sample.make smp_62d6e05c66929f51_1 done in 22ms
+[info] Job character.bible cmycmn6ro000c5aiamajqwwbp done in 4ms
+[info] Job sample.make smp_62d6e05c66929f51_2 done in 1065ms
+[info] Job book.outline cmycmn7m0000j5aiafuqx92ua done in 105238ms
+[warn] full rewrite: quality problems, trying again {"attempt":1,"problems":["Page 1 has 46 words; keep it to 40 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] rewrite: quality problems, trying again {"attempt":1,"problems":["Page 20 has 42 words; keep it to 40 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] A story was finished with something an admin should look at {"bookId":"cmycmn7lz000h5aiamrlzwj8j","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: the-mitten-line {"storyId":"the-mitten-line"}
+[info] Job book.pages cmycmpgtr000m5aia6lpkiojm done in 143481ms
+[info] The picture plan was read against the words {"problems":5,"mended":0}
+[info] Job book.artdirect cmycmsjkc001e5aiam5fdb2e5 done in 165272ms
+the-mitten-line: plans done, 20 pages, $1.145, 415s

@@ -68,7 +68,7 @@ const idOf = (r: { ok: boolean; id?: string }) => {
 const newChild = async (user: User, input: object = kid) => idOf(await createChild(user.id, input));
 /** One of the user's own stories: Telling the Moon under another name, with changes. */
 async function ownStory(user: User, patch: Partial<ThemeConfig> = {}, starter: object = { plan: PLAN }, slug = "lantern-hill") {
-  const config = { ...asCustomTheme(moon.config, { id: slug, name: "Lantern Hill" }), starters: [{ ...moon.config.starters![0], id: slug, title: "Lantern Hill", ...starter }], ...patch };
+  const config = { ...asCustomTheme(moon.config, { id: slug, name: "Lantern Hill" }), starters: [{ ...moon.config.starters![0], plan: undefined, hardPages: undefined, id: slug, title: "Lantern Hill", ...starter }], ...patch };
   return (await db.theme.create({ data: { slug, name: "Lantern Hill", config: config as unknown as Prisma.InputJsonValue, ownerId: user.id, isBuiltIn: false } })).id;
 }
 const newBookPage = (user: User, sp: { childId?: string; advanced?: string; story?: string | string[] }) => {
@@ -428,7 +428,7 @@ describe("the planned lines on the review screen", () => {
   });
 
   it("are left out for a story with no plan, or a plan for another number of pages", async () => {
-    for (const id of [await reviewed(admin, { theme: moon.id }), await reviewed(admin, { length: 12 })]) {
+    for (const id of [await reviewed(admin, { theme: await ownStory(admin, {}, {}, "no-plan-either") }), await reviewed(admin, { length: 12 })]) {
       const html = renderToStaticMarkup(await bookPage(admin, id));
       expect(html).toContain('data-testid="review-page-12"');
       expect(html).not.toMatch(/data-testid="planned-|Planned lines/);

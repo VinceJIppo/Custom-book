@@ -1,0 +1,55 @@
+{
+  "story": "mitten-line",
+  "kind": "new",
+  "hash": "3912e1c24e2eabe138924aa202e641bda462bf1e4858a0d3361d87a6aa6890a9",
+  "result": "partial",
+  "commit": "f0390e59f593",
+  "date": "2027-01-01",
+  "reason": "It failed at the picture plan read against the words: The picture plan of page 2: Is everyone this page's words put there in the picture, and nobody the words of the book rule out? judge 1 says no (Odile and Grandpa are there, but the tall man in the green coat is also listed. The words put only Odile and Grandpa here; he first comes by in the park on page 18.); judge 2 says no (Odile and Grandpa are there, but the list also puts the tall man in the green coat in their back garden. The words have only Odile and Grandpa here, and he first comes by in the park on page 18.) Still to pass: real words read by the word judges: not run; the picture plan read against the words: failed; the hard pages painted and judged: not run; the card pictures judged: not run; one whole book: not run.",
+  "parts": {
+    "freeChecks": {
+      "status": "passed",
+      "note": "The file agrees with itself and with the house rules, its people are chosen, and its pictures are there."
+    },
+    "planRead": {
+      "status": "passed",
+      "note": "Three readers gave it 9 on average.",
+      "scores": [
+        9,
+        9,
+        9
+      ]
+    },
+    "words": {
+      "status": "not run",
+      "note": "1 of 3 families passed, with 9 for Odile.",
+      "families": [
+        {
+          "star": "Odile",
+          "scores": [
+            9,
+            9,
+            9
+          ]
+        }
+      ]
+    },
+    "picturePlan": {
+      "status": "failed",
+      "note": "The picture plan of page 2: Is everyone this page's words put there in the picture, and nobody the words of the book rule out? judge 1 says no (Odile and Grandpa are there, but the tall man in the green coat is also listed. The words put only Odile and Grandpa here; he first comes by in the park on page 18.); judge 2 says no (Odile and Grandpa are there, but the list also puts the tall man in the green coat in their back garden. The words have only Odile and Grandpa here, and he first comes by in the park on page 18.) The picture plan of page 12: Is everyone this page's words put there in t..."
+    },
+    "hardPages": {
+      "status": "not run",
+      "note": "Not reached yet.",
+      "pages": []
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not reached yet."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not reached yet."
+    }
+  }
+}

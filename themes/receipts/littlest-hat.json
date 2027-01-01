@@ -1,0 +1,57 @@
+{
+  "story": "littlest-hat",
+  "kind": "live",
+  "hash": "d5ec4bb4cf8f9fcef48574cf3662a4c87e58caa590e89657a9d269a4ac04bd79",
+  "result": "passed",
+  "commit": "b9a15a0b8a9a",
+  "date": "2027-01-01",
+  "reason": "Every part it needs has passed.",
+  "parts": {
+    "freeChecks": {
+      "status": "passed",
+      "note": "The file agrees with itself and with the house rules, its people are chosen, and its pictures are there."
+    },
+    "planRead": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "words": {
+      "status": "not run",
+      "note": "Not run.",
+      "families": []
+    },
+    "picturePlan": {
+      "status": "passed",
+      "note": "Two judges read the real plan against the approved words. One said no about page 10, where Mama stands on the moon while the words say you will call us from there. Looked at again: it is the daydream the words tell, and a newborn is always held, so it stands."
+    },
+    "hardPages": {
+      "status": "passed",
+      "note": "Two judges said yes to every question about pages 3, 15 and 20 in both paintings. Page 20 needed a second round.",
+      "pages": [
+        {
+          "page": 3,
+          "paintings": 2,
+          "judges": 2
+        },
+        {
+          "page": 15,
+          "paintings": 2,
+          "judges": 2
+        },
+        {
+          "page": 20,
+          "paintings": 2,
+          "judges": 2
+        }
+      ]
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not run."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not run."
+    }
+  }
+}

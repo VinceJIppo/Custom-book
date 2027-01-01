@@ -221,7 +221,10 @@ A story is written like a real picture book, in stages (`lib/providers/anthropic
    scores how much came through (`retellingMatch`). After serious problems the **whole story is
    rewritten** (no page-by-page patching), read blind and edited again; wording notes get a light
    **polish**. Rhyming books are then **put into verse** from the checked prose, and the verse is
-   read blind and edited once more.
+   read blind and edited once more. Words that were changed after serious problems get one **last
+   reading** (`FINAL_READ`): the best draft is kept, not the latest, what is still wrong in it gets one
+   more targeted rewrite, and anything left is noted for an admin (`Book.outline.wordsNote`, shown on
+   the sample's page, in a feedback record and, for customers' books, as a number in System check).
 
    Printed words never contain long dashes, and rhyming verse has a word limit per line (8 for
    ages 2 to 4, 10 for ages 4 to 6; `lib/schemas/storyText.ts`). In every other voice a page for
@@ -350,16 +353,80 @@ no lesson from the parent, the story builds the trait shown on its card.
 ## Add a story made in the story maker
 
 A story an admin makes, or a copy they edit, never reaches parents by itself. Its page
-(`/themes/<id>`) says under **Ready for parents** what is still left, and holds the finished file to
-copy (`lib/storyFile.ts`). When nothing is left, add it like this:
+(`/themes/<id>`) says under **Before parents see it** which names and wording are still to fix, and holds
+the finished file to copy (`lib/storyFile.ts`). That page checks nothing else. The file starts
+`"hidden": true`, and the story stays hidden until it has passed the story gate, which tests how it reads
+and how its pictures turn out.
 
-1. **Save the file** under the name the page gives, `themes/<id>.json`. The name must match the `id`
-   inside, or the app stops with an error. Every book's title page says "A `name` story" (a leading
-   "The" is left out), so take anything like "(my version)" out of `name`.
+Testing a new story in full costs about $8. It needs a coding session to run the judges, and the GitHub job's
+cap (`CAP_USD` in `.github/workflows/story-runs.yml`) must be raised by that much once the owner agrees.
+
+**Put the story in the app, hidden**
+
+1. **Save the file** under the name the page gives, `themes/<id>.json`, and leave `"hidden": true` in it.
+   The name must match the `id` inside, or the app stops with an error. Every book's title page says "A
+   `name` story" (a leading "The" is left out), so take anything like "(my version)" out of `name`.
 2. **Register it** in `themes/index.ts`: one `import`, and one line in `BUILT_IN_THEME_FILES`. The
    database copy is made by the app (`syncBuiltInThemes`).
-3. **Give it a place in the parents' list:** add `"houseOrder": <number>` after `starters`. The four
-   original stories (`wishing-garden`, `sunny-classroom`, `cottage-hens`, `first-big-snow`) stay last.
+3. **Give it a plan, with what must be said and its hard pages.** In the story's `starters` entry:
+   - `plan` says what happens on every page. Its `mustSay` lists the few words a page can't do without.
+   - `hardPages` names at least two pages (0 is the cover) whose pictures are easiest to get wrong, each with
+     yes or no questions for the picture judges. "Yes" must be the right answer to every one.
+
+   The limits are in `lib/schemas/theme.ts`.
+4. **Choose three made-up families:** the first in `SAMPLE_PEOPLE` (`lib/samples/people.ts`), which is also the
+   family of its sample book, and two more in `MORE_FAMILIES` (`lib/samples/gateFamilies.ts`). Never use a
+   real family. Use names no other sample and no character in the story has, and make the three differ, as the
+   comment in `gateFamilies.ts` says.
+5. **Paint its card pictures:** `npm run theme-samples -- <id>` paints three (two of its world and one
+   for its story card) into `public/theme-samples/<id>/`, for about $0.03 each. It needs
+   `GEMINI_API_KEY` in `.env.local`. Look at them.
+6. **Commit and push all of it** before the gate, because the GitHub job uses the pushed file.
+
+**Run the gate**
+
+```bash
+npm run story-gate -- <id> --max-usd 10
+```
+
+Run the same command again after every step: it goes on from where it was. It stops at the first thing that
+fails, and before a run that could take the story over `--max-usd`, which counts every run so far. It takes the
+story through these stages in this order:
+
+1. **Free checks:** the file, its plan, the house rules, the three families, and the pictures on disk.
+2. **The plan**, read by three word judges.
+3. **The words** for the three families, read by three judges each. The first family's must pass before the
+   other two are paid for.
+4. **The picture plan**, read against the words.
+5. **The hard pages**, each painted twice, and every question answered "yes" for both by two judges.
+6. **The card pictures**, checked by two judges.
+7. **One whole book.**
+
+When it stops, it says what to do next:
+
+- **"The judges are next":** in a coding session, run the script it names (`judge-words.js` or
+  `judge-pictures.js` in `workshop/story-reliability/judges/`) with the file it names, save what comes back, and
+  add `--answers <that file>`. This costs nothing extra.
+- **The keys don't work from here:** it prints what to put in `workshop/story-reliability/next.json`. Push that,
+  let the GitHub job run, fetch the branch `claude/story-results`, and add `--results <its run folder>`.
+- **Something needs a second look:** only one judge marked it. Look, and add `--rule-ok "<why it is fine>"` or
+  `--look-ok "<why it is fine>"`, or change the story.
+- **It failed:** change the story and run it again. A changed file is tested from the start. After a fix
+  outside the file, `--again words`, `--again pictures` or `--again book` makes those results again.
+
+`--practice` goes through the same steps for free with the stand-ins and never counts.
+
+The gate writes the story's receipt, `themes/receipts/<id>.json`, which says what passed. Commit it together
+with `workshop/story-gate/<id>/`, which keeps every result so nothing is paid for twice. A receipt holds only
+for the file as it was tested. Every build starts by checking the receipts (`scripts/check-receipts.ts`) and
+stops if parents could see a story without one that passed. Only the 20 stories from before the gate may have
+one that says "parked". After a change to one of those 20, `npm run story-receipt -- --refresh` parks it again.
+
+**Show it to parents**
+
+1. **Take out `"hidden": true` and add `"houseOrder": <number>`** after `starters`. The receipt still holds,
+   because neither changes a book. The four original stories (`wishing-garden`, `sunny-classroom`,
+   `cottage-hens`, `first-big-snow`) stay last.
    A Big-hearted adventures story goes just before them, and a Quiet wisdom story just before
    `giant-who-flipped-the-board`. Then add 1 to the `houseOrder` of every children's story after the
    new one. No test looks for two stories with the same number, so check that yourself. The highest
@@ -367,23 +434,14 @@ copy (`lib/storyFile.ts`). When nothing is left, add it like this:
    in the app now use 1 to 16, so there is room for 4 more before that limit must be raised. The
    stories made only for newborns, pets and grandparents (`welcome-little-one`, `hearthlight` and
    `kettle-lane`) have lists of their own, so leave their numbers as they are.
-4. **Update the pinned lists:**
+2. **Update the pinned lists:**
    - `tests/base-stories.test.ts`: a Big-hearted adventures story's id goes in the `bigHearted` list. In
      the test "are offered after the quiet wisdom stories and before the four original stories...", it
      also goes at the end of the expected list, with `slice(-10, -4)` and `ids.length - 11` each
      reaching one further back (`-11` and `12`). A Quiet wisdom story takes the place of
      `puddle-full-of-sky` there, and nothing else in the file changes.
-   - `tests/story-plan.test.ts`, only for the first story added with a page plan: "changes nothing for
-     a story without one..." expects no built-in story to have a plan. Skip the ones that do, by
-     putting `if (s.plan) continue;` in place of its `toBeUndefined()` line.
    - `e2e/book.spec.ts`: the number of story cards (`toHaveCount(16)`) and the comment above it.
-5. **Choose the people in its sample book:** add the story's id to `SAMPLE_PEOPLE` in
-   `lib/samples/people.ts`, with a made-up star, the family its parts are for, and a dedication. Use names
-   no other sample and no character in the story has. `tests/samples.test.ts` fails until it is there.
-6. **Paint its sample pictures:** `npm run theme-samples -- <id>` paints three (two of its world and one
-   for its story card) into `public/theme-samples/<id>/`, for about $0.03 each. It needs
-   `GEMINI_API_KEY` in `.env.local`. Look at them, then commit them with the story.
-7. **Run the tests:** `npm test`, `npm run typecheck`, `npm run lint` and `npm run test:e2e`.
+3. **Run the tests:** `npm test`, `npm run typecheck`, `npm run lint` and `npm run test:e2e`.
    `tests/base-stories.test.ts` holds the story to the same rules as its page did
    (`lib/schemas/storyRules.ts`). Then have it reviewed and deploy it.
 
@@ -411,6 +469,8 @@ the approved words is a change to the test that holds them word for word (`tests
 | `npm run render:pdfs -- <bookId> [productId]` | Render a book's print PDFs and preflight from the command line (to `exports/`) |
 | `npm run lulu:check [-- <exportId> \| --quote ZIP STATE \| --webhook URL]` | Check Lulu keys and cover sizes; validate an export; show real prices; subscribe order webhooks |
 | `npm run story:lab -- --theme <id> --name <name> --age <n>` | Write a story only (no images, no database) to `story-lab/` for review |
+| `npm run story-gate -- <id> --max-usd 10` | Test a new story before parents may see it (see "Add a story made in the story maker") |
+| `npm run story-receipt -- --refresh` | Bring the receipts up to date: one that still fits is kept, and a changed story from before the gate is parked |
 
 ## How it fits together
 

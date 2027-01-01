@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { VOICE_IDS } from "./voices";
-import { isGrandparent } from "./child";
+import { heroIsGrownUp, heroIsPet, isGrandparent } from "./child";
 
 export const ART_STYLES = [
   "watercolor-storybook",
@@ -69,8 +69,45 @@ export const StoryPlanSchema = z.object({
   pages: z.array(z.string().min(2).max(200)).min(12).max(24),
   samples: z.array(z.object({ page: z.number().int().min(1).max(24), text: z.string().min(2).max(400) })).max(3).default([]),
   notes: z.array(z.string().min(2).max(160)).max(4).default([]),
+  /**
+   * Words the finished book can't do without, checked for free once it is written (lib/books/planKept.ts):
+   * one of `any` is said on that page ("on"), or there or earlier ("by": what solves the problem is named in
+   * time). A word also counts with an ending on it ("draw" finds "drawing").
+   */
+  mustSay: z.array(z.object({ page: z.number().int().min(1).max(24), any: z.array(z.string().min(2).max(60)).min(1).max(8), when: z.enum(["by", "on"]) })).max(8).optional(),
 });
 export type StoryPlan = z.infer<typeof StoryPlanSchema>;
+
+/**
+ * A page whose picture is hard to get right, with the yes or no questions its picture must pass: every one
+ * must be "yes", and "cannot tell" is no. Page 0 is the cover. The planner and the painter are told them too.
+ * show: one way to draw it that makes every answer a yes, for when the questions alone leave the painter guessing.
+ */
+export const HardPageSchema = z.object({
+  page: z.number().int().min(0).max(24),
+  ask: z.array(z.string().min(8).max(200).regex(/\?$/, "A question ends in a question mark")).min(1).max(3),
+  show: z.string().min(8).max(300).optional(),
+});
+export type HardPage = z.infer<typeof HardPageSchema>;
+
+/**
+ * A picture that ships with the story, in public/story-pictures: a place with nobody in it, or a character the
+ * story made up. Every book copies it instead of painting its own from words (lib/books/fixedPictures.ts).
+ * look: the place from left to right, or the character, in the words the painter gets beside it. pages: for a
+ * place, the pages that happen in it (0 is the cover); for a character, left out. spots: where people stand in a
+ * place they move through, left to right, like the planner's own places.
+ */
+export const FixedPictureSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/).min(2).max(40),
+  kind: z.enum(["place", "character"]),
+  name: z.string().min(2).max(60),
+  file: z.string().regex(/^[a-z0-9-]+\.(jpg|png)$/, "A JPEG or PNG in public/story-pictures"),
+  look: z.string().min(10).max(900),
+  indoor: z.boolean().optional(),
+  pages: z.array(z.number().int().min(0).max(24)).max(25).optional(),
+  spots: z.array(z.object({ id: z.string().regex(/^[a-z0-9-]+$/).min(2).max(40), at: z.string().min(3).max(120) })).max(6).optional(),
+});
+export type FixedPicture = z.infer<typeof FixedPictureSchema>;
 
 const approvedPages = z.array(z.string().min(2).max(400)).min(12).max(24);
 /** Lines added to the end of a page, for people who may or may not be in the book. */
@@ -163,6 +200,10 @@ export const ThemeConfigSchema = z
           openingPages: z.number().int().min(2).max(8).optional(),
           /** The approved page plan the book follows, when the story has one. */
           plan: StoryPlanSchema.optional(),
+          /** How many things are tried and fail before the one that works, when this story needs its own number (else by pages and age). */
+          tries: z.number().int().min(1).max(3).optional(),
+          /** The pages whose pictures are hard, with their questions. */
+          hardPages: z.array(HardPageSchema).max(8).optional(),
           /** The finished words every book keeps, when the maker approved the story as it is written. */
           words: ApprovedWordsSchema.optional(),
         }),
@@ -187,6 +228,8 @@ export const ThemeConfigSchema = z
         withoutGrownUp: z.string().min(10).max(220).optional(),
       })
       .optional(),
+    /** Pictures that ship with the story, for what must look right on every page. */
+    fixedPictures: z.array(FixedPictureSchema).max(6).optional(),
     /** Hidden themes aren't offered for new books (books already made with them keep working). */
     hidden: z.boolean().optional(),
     /** Set on the base stories parents pick from: their position in the list (1 first). */
@@ -300,18 +343,19 @@ export interface HouseStory<T = ThemeConfig> {
  * (a listing with isBuiltIn false: an admin's draft or copy) is never one of them, whatever its
  * config says, so a copy saved before copies dropped houseOrder stays out too. A newborn
  * hero gets only the stories made for newborns; everyone else never sees those. A pet star gets
- * only the stories made for pets, and a child never sees those.
+ * only the stories made for pets, and a child never sees those. `hidden` adds the hidden stories: only
+ * for the scripts that test a story before parents may see it, never for a page.
  */
 export function houseStories<T extends ThemeConfig | { config: ThemeConfig; isBuiltIn?: boolean }>(
   themes: T[],
-  { newborn = false, pet = false, grandparent = false }: { newborn?: boolean; pet?: boolean; grandparent?: boolean } = {},
+  { newborn = false, pet = false, grandparent = false, hidden = false }: { newborn?: boolean; pet?: boolean; grandparent?: boolean; hidden?: boolean } = {},
 ): Array<HouseStory<T>> {
   const cfg = (t: T): ThemeConfig => ("config" in t ? t.config : t) as ThemeConfig;
   const custom = (t: T) => "config" in t && t.isBuiltIn === false;
   const forHero = (c: ThemeConfig) =>
     grandparent ? !!c.forGrandparents : pet ? !!c.forPets : !c.forPets && !c.forGrandparents && (newborn ? !!c.forNewborns || !!c.newbornGrows : !c.forNewborns);
   return themes
-    .filter((t) => !custom(t) && cfg(t).houseOrder !== undefined && !cfg(t).hidden && forHero(cfg(t)))
+    .filter((t) => !custom(t) && (cfg(t).hidden ? hidden : cfg(t).houseOrder !== undefined) && forHero(cfg(t)))
     .sort((a, b) => (cfg(a).houseOrder ?? 0) - (cfg(b).houseOrder ?? 0))
     .flatMap((t) => (cfg(t).starters ?? []).map((starter) => ({ theme: t, starter })));
 }
@@ -324,6 +368,14 @@ export function houseStories<T extends ThemeConfig | { config: ThemeConfig; isBu
 /** A newborn hero in a story that follows the first year: they grow over the book instead of staying a newborn. */
 export function babyGrows(ctx: { child: { newborn?: boolean | null }; theme: Pick<ThemeConfig, "newbornGrows"> }): boolean {
   return !!ctx.child.newborn && !!ctx.theme.newbornGrows;
+}
+
+/**
+ * An older child who stars in a story that follows the first year: they are the baby in it, whatever age they
+ * are now. Their character sheet shows them as they are today, so the pictures take only their colors from it.
+ */
+export function playsBaby(ctx: { child: { newborn?: boolean | null; kind?: string | null }; theme: Pick<ThemeConfig, "newbornGrows" | "starters"> }): boolean {
+  return !!ctx.theme.newbornGrows && !!ctx.theme.starters?.some((s) => s.hardPages?.length) && !ctx.child.newborn && !heroIsPet(ctx.child) && !heroIsGrownUp(ctx.child);
 }
 
 /** True when the hero is a newborn whose story has a drive in it (carRide): the baby may be buckled in a car seat too. */
