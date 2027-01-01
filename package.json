@@ -34,7 +34,8 @@
     "theme-samples": "tsx scripts/theme-samples.ts",
     "sample-stories": "tsx scripts/sample-stories.ts",
     "story-scorecard": "tsx scripts/story-scorecard.ts",
-    "story-receipt": "tsx scripts/story-receipt.ts"
+    "story-receipt": "tsx scripts/story-receipt.ts",
+    "story-gate": "tsx scripts/story-gate.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.11.0",
