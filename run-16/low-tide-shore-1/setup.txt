@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "low-tide-shore-1.db" at "file:./.data/low-tide-shore-1.db"
+
+SQLite database low-tide-shore-1.db created at file:./.data/low-tide-shore-1.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 117ms
+
+Seeded user parent@storystar.local and 29 built-in themes.

@@ -1,0 +1,8 @@
+[info] Job sample.make smp_351450ba8fd111ea_0 done in 31ms
+[info] Job character.bible cmycpzmtq00065aa65jcmyubi done in 11ms
+[info] Job sample.make smp_351450ba8fd111ea_1 done in 1083ms
+[info] Job book.outline cmycpznov000d5aa67kht1lmy done in 8ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmycpznou000b5aa6bvdzc4t0","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Rescue at the Red Door {"storyId":"rescue-at-the-red-door"}
+[info] Job book.pages cmycpznpi000g5aa64trhm7ih done in 33073ms
+rescue-at-the-red-door: words done, 20 pages, $0.102, 34s

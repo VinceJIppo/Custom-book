@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "cottage-hens-3.db" at "file:./.data/cottage-hens-3.db"
+
+SQLite database cottage-hens-3.db created at file:./.data/cottage-hens-3.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 2.52s
+
+Seeded user parent@storystar.local and 29 built-in themes.

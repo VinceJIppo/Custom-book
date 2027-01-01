@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "where-is-big-cup-5.db" at "file:./.data/where-is-big-cup-5.db"
+
+SQLite database where-is-big-cup-5.db created at file:./.data/where-is-big-cup-5.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 2.55s
+
+Seeded user parent@storystar.local and 29 built-in themes.

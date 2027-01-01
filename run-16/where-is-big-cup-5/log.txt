@@ -1,0 +1,9 @@
+[info] Job sample.make smp_261eb67548e69ced_0 done in 43ms
+[info] Job character.bible cmycpzmqh000a5a8topqdfe8x done in 6ms
+[info] Job sample.make smp_261eb67548e69ced_1 done in 35ms
+[info] Job character.bible cmycpzmsd000c5a8t3xvi13m8 done in 6ms
+[info] Job sample.make smp_261eb67548e69ced_2 done in 1180ms
+[info] Job book.outline cmycpznqb000j5a8t1f6lhudz done in 10ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: Where Is Big Cup {"storyId":"where-is-big-cup"}
+[info] Job book.pages cmycpznr8000m5a8tmlgr46az done in 26841ms
+where-is-big-cup: words done, 20 pages, $0.091, 28s

@@ -1,0 +1,9 @@
+[info] Job sample.make smp_929ce9a181e2f835_0 done in 28ms
+[info] Job character.bible cmycq0b15000a5aj6fxlfbmlk done in 4ms
+[info] Job sample.make smp_929ce9a181e2f835_1 done in 15ms
+[info] Job character.bible cmycq0b29000c5aj672d1qkok done in 4ms
+[info] Job sample.make smp_929ce9a181e2f835_2 done in 914ms
+[info] Job book.outline cmycq0bs6000j5aj6inoay883 done in 107250ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: Before the Tide Comes Back {"storyId":"before-the-tide"}
+[info] Job book.pages cmycq2mjo000m5aj64auamu62 done in 113032ms
+before-the-tide: words done, 20 pages, $0.615, 221s
