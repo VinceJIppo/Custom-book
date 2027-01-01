@@ -3,7 +3,7 @@
   "kind": "live",
   "hash": "89410d43ee01581f7fb67d9e6bfc973d032c076919d6c9c695d7eb1966899ea0",
   "result": "passed",
-  "commit": "43d2487fb270",
+  "commit": "197b280f9612",
   "date": "2027-01-01",
   "reason": "Every part it needs has passed.",
   "parts": {
@@ -22,7 +22,7 @@
     },
     "words": {
       "status": "passed",
-      "note": "Real words, third set (run 16), read by three judges. The last read was made better and run again on the same draft in between, so a book written in one go was not scored. The finished last read left every sentence alone (run 20).",
+      "note": "Real words, third set (run 16), read by three judges. The last read was made better and run again on the same draft in between, so this was not a book written in one go. One that was (run 22) did not pass: page 5 said a sentence twice, which is now fixed in the app, and a line on page 8 stopped four of six readers. The finished last read left every sentence alone (run 20).",
       "families": [
         {
           "star": "Ezra",

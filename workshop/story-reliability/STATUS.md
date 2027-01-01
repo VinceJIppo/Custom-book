@@ -41,6 +41,8 @@ Changed by the plans, for the report: Hearthlight is now one long night (the sun
 - **Only two stories passed, so no shared change may go to every book.** `STORY_STEPS` is "tested": the new writing and painting steps are used only for a story whose file has hard pages, which on the live site are the ones that passed (`lib/books/newSteps.ts`). Every instruction of the other stories was compared with the live site's, for 20 stories, 3 ages and 4 kinds of star: nothing differs except the baby's car seat in The Littlest Hat. The live site's own tests were run on the new code too.
 - Money shares now: job $38.60, session $8.40.
 
+- Run 22, asked for by the owner: the red door written once each way and judged blind. New 8.25, old 7.25, and 6 of 6 readers chose the new one. Written in one go it still misses the usual mark (`compare/RESULT.md`). Total spent: $48.17.
+
 ## Next
 - Any later release: hold back the 18 others (`git checkout origin/<live> -- themes/<file>.json`, then `tools/receipts.sh`), test, merge, check the site, then undo the hold on this branch.
 - To go on later: about $1 to $2 a story for the ones set aside. Once five have passed, `STORY_STEPS` can become "all".
