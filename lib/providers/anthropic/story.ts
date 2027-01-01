@@ -222,7 +222,7 @@ const PatchSchema = z.object({
 });
 type Patch = z.infer<typeof PatchSchema>;
 const WireWords = z.object({ words: z.array(z.object({ page: z.number().int(), sentence: z.string(), word: z.string(), means: z.string(), clear: z.boolean() })) });
-const WireStops = z.object({ stops: z.array(z.object({ page: z.number().int(), sentence: z.string(), question: z.string() })) });
+const WireSentences = z.object({ sentences: z.array(z.object({ page: z.number().int(), sentence: z.string(), kind: z.enum(["fine", "explains", "stumbles", "untrue", "stray"]), why: z.string() })) });
 const WireMends = z.object({ mends: z.array(z.object({ page: z.number().int(), sentence: z.string(), better: z.string(), cut: z.boolean() })) });
 const WireEditor = z.object({
   verdict: z.enum(["pass", "revise"]),
@@ -897,13 +897,14 @@ export class AnthropicStoryProvider implements StoryProvider {
       const words = lastReadPrompt(ctx, manuscript.pages);
       const [who, what] = await Promise.all([
         ask("last read (who)", whoReadSystemPrompt(ctx.options.readingLevel), words, WireWords, this.lightEffort),
-        ask("last read (what)", whatReadSystemPrompt(ctx.options.readingLevel), words, WireStops, "high"),
+        ask("last read (what)", whatReadSystemPrompt(ctx.options.readingLevel), words, WireSentences, this.lightEffort),
       ]);
       const unclear = (who?.words ?? []).filter((w) => !w.clear).map((w) => ({ page: w.page, sentence: w.sentence, question: `"${w.word}" isn't clear when it is heard. It seems to mean: ${w.means}.` }));
-      const stops = [...(what?.stops ?? []), ...unclear]
+      const rough = (what?.sentences ?? []).filter((s) => s.kind !== "fine").map((s) => ({ page: s.page, sentence: s.sentence, question: `It ${s.kind === "stray" ? "is stray" : s.kind === "untrue" ? "isn't true" : s.kind}: ${s.why}` }));
+      const stops = [...rough, ...unclear]
         .filter((s, i, all) => all.findIndex((x) => x.page === s.page && x.sentence.trim() === s.sentence.trim()) === i)
         .filter((s) => !isOpeningPage(ctx.opening, s.page) && manuscript.pages.some((p) => p.pageNumber === s.page && p.text.includes(s.sentence.trim())))
-        .slice(0, 10);
+        .slice(0, 14);
       if (stops.length) {
         const answer = await ask("last mend", LAST_MEND_SYSTEM_PROMPT, lastMendPrompt(ctx, outline, manuscript.pages, stops), WireMends, this.lightEffort);
         const mends = stops.flatMap((s) => {

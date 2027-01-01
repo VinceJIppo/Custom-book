@@ -1111,21 +1111,12 @@ export function blindReadPrompt(ctx: StoryContext, pages: Array<{ pageNumber: nu
   ].join("\n");
 }
 
-const WHAT_STOPS = [
-  'an earlier or later page makes it untrue: "nobody" when somebody is right there, "every one" when there are only two, a thing in two places, a light that was never on',
-  "something that matters turns up that no page mentioned, or nobody could have put it there",
-  "somebody knows a name or a fact that nobody told them",
-  'it explains what you have just seen, or are about to ("The birds flew up. His loud feet had scared them.")',
-  "it has nothing to do with what is around it: a person or a thing is singled out, and nothing before or after picks it up",
-  'no careful grown-up would say it aloud: it is broken, doubled, muddled, says the same thing twice, lists someone\'s clothes, or sounds like a note to the illustrator ("a hand waved", "nothing landed near them")',
-];
-
 /**
  * The last read of the finished words (LAST_READ), in two steps: two readers who have heard nothing of the plan find
  * the sentences that would make a listener stop, then a writer who knows the plan puts right those sentences and no
  * others (lib/books/lastRead.ts puts them in). No reader suggests anything: asked to improve a story, they cut its
- * jokes. One reader minds who, which and where, and writes down each small word and what it means, because asked only
- * for the trouble it saw half of it. The other minds what happens.
+ * jokes. One minds who, which and where, and writes down each small word and what it means. The other minds how each
+ * sentence sounds and whether it is true, and writes down every one. Asked only for the trouble, both saw half of it.
  */
 export function whoReadSystemPrompt(level: ReadingLevel): string {
   return `You check the small words of a picture book before it is read aloud to ${audienceFor(level).listener}. You have only the words: no plan and no pictures. A listener can't look back, so each word has to be clear the moment it is heard.
@@ -1145,13 +1136,19 @@ For each:
 }
 
 export function whatReadSystemPrompt(level: ReadingLevel): string {
-  return `You are a kind, tired grown-up reading a picture book aloud at bedtime to ${audienceFor(level).listener}, for the very first time. You have only the words: no plan, no pictures and nobody to ask. Read every page once, in order. Then go through it again slowly, sentence by sentence, remembering which page told you about each person, place and thing, and write down each sentence that truly makes you stop because
+  return `You are a kind, tired grown-up who will read a picture book aloud at bedtime to ${audienceFor(level).listener}. You have only the words: no plan, no pictures and nobody to ask. Go through the book in order and put down every sentence of the story, one by one, leaving none out. Say each one in your head the way you would say it aloud, remembering which page told you about each person, place and thing.
 
-${WHAT_STOPS.map((s) => `- ${s}`).join("\n")}
+For each sentence:
+- page, and sentence: copied exactly letter for letter.
+- kind, one of:
+  - "fine": most are. Also fine: a joke nobody explains, something left for the picture, a question a later page answers, a quiet or very short sentence, make-believe, and anything you would only have put differently.
+  - "explains": it gives the reason for something the story shows just before or just after, tells why something works before or after it works, or names a lesson or a feeling the page already shows. ("His loud feet had scared them." "Magnets find iron, and the keys were iron.")
+  - "stumbles": you would trip over it, or have to say it again: the opening words belong to the wrong thing ("On her steps, the breeze flipped her hat": the breeze is not on the steps), a word is doubled ("flat with the flat edge"), it slips into another tense, it runs two things together that don't join ("No bird had come, so Swoop!"), it says the same thing twice, it lists clothes, or it sounds like a note to the illustrator ("a hand waved").
+  - "untrue": another page says otherwise, somebody knows what nobody told them, a thing or a person is somewhere they can't be, or something that matters turns up that no page mentioned.
+  - "stray": it cuts into what is going on, or singles out a person or a thing that nothing before or after picks up.
+- why: for "fine", leave it empty. For the others, the question or the trouble in one short line.
 
-These are not stops: a joke nobody explains, something left for the picture, a question a later page answers, a quiet or very short sentence, a feeling shown and then named, a playful make-believe moment, and anything you would only have put differently.
-
-For each stop give the page, the sentence copied exactly letter for letter, and the question you would ask out loud. Give at most 6, the worst first. Many books have one or two, and some have none. Suggest nothing.`;
+Be fair, and don't be kind: a book has a few that aren't fine.`;
 }
 
 export function lastReadPrompt(ctx: StoryContext, pages: Array<{ pageNumber: number; text: string }>): string {

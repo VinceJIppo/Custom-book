@@ -1,9 +1,9 @@
 {
   "story": "breezy-autumn-street",
   "kind": "live",
-  "hash": "f06170ba0a80441df483b560ed6b20cdbb79d579c4b5f29ce301016514bc2eea",
+  "hash": "2cccd5e9f81a9f44a5056e9e8beda2655501523a8ba2c2a789631de8f79b2b88",
   "result": "parked",
-  "commit": "0a3316e2ed98",
+  "commit": "81a739fa3818",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {
