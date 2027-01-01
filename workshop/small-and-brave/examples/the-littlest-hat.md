@@ -1,6 +1,6 @@
 # Example: The Littlest Hat
 
-**Status:** approved by the owner on 2026-12-31, as is. Hand-written by Claude from the owner's idea.
+**Status:** approved by the owner on 2026-12-31, and its 20-page version on 2027-01-01. Hand-written by Claude from the owner's idea.
 
 - **The owner's idea:** parents bring their baby home for the first time, excited about everything the baby might grow up to be. Parents can ask for a few professions or themes. Inspired by the spirit of Oh, the Places You'll Go!
 - **For:** newborns and babies, read aloud by the people who brought them home
@@ -11,7 +11,7 @@
 
 ## The Story
 
-Grown from the approved 16 pages to 20 on 2027-01-01, at the owner's request. Pages 7 and 8 are new and wait for the owner's approval. Pages 16 to 19 were two pages. On page 18 the list names the two new guesses. Every other word is as approved.
+Grown from the approved 16 pages to 20 on 2027-01-01, at the owner's request. Pages 7 and 8 are new, approved by the owner the same day. Pages 16 to 19 were two pages. On page 18 the list names the two new guesses. Every other word is as approved.
 
 1. Before you came home, Daddy put up a long row of hooks by the front door. He hung up Mama's hat, and then his own. "That's a lot of hooks," said Mama.
 2. Then came the day to bring you home. It was a chilly one, and Mama pulled a little green hat down over your ears. It was no bigger than a teacup.
