@@ -11,7 +11,7 @@
 import type { Book } from "@prisma/client";
 import { z } from "zod";
 import type { StoryContext } from "../providers/story/types";
-import { heroIsPet } from "../schemas/child";
+import { heroIsPet, isGrandparentWord } from "../schemas/child";
 import type { CharacterBible, CharacterGuide, PagePlan, Scene, SetPlace, SetSheet } from "../schemas/story";
 import { mentions } from "./appearance";
 import { familyWord, grownUpCall, hasName, tokens } from "./familyNames";
@@ -54,6 +54,8 @@ const SHEET_CLOTHES = "the same clothes as in the attached character drawing";
 const USUAL = /^wears\s+(?:(?:his|her|their|its|the)\s+)?(?:usual\s+(?:outfit|clothes)(?:\s+(?:from|on)\s+(?:the|his|her|their|its)\s+(?:character\s+)?sheet)?|(?:outfit|clothes)\s+(?:from|on)\s+(?:the|his|her|their|its)\s+(?:character\s+)?sheet)/i;
 const LEFT_OUT = /\b(?:no|not|without)\b(?:(?!\b(?:but|plus)\b)[^,;])*/gi;
 const TAKEN_OFF = /(?<!-)\b(?:off(?!-|\s+white)|removed|put away|hung up)\b/i;
+/** Where something taken off went: "raincoat off and hung on the hook". */
+const WENT = /(?<=\b(?:off|removed|away)\b)(?:\s+and)?\s+(?:now\s+)?(?:folded|hung|hanging|draped|tucked|laid|lying|dropped|left|held|carried|under|over|beside|by|on|in)\b(?:(?!\b(?:and|but|plus|with)\b)[^,;])*/gi;
 
 /** The clothes in what a plan says someone wears, to draw them in, or "" when they are the ones on their own drawing. */
 export function outfitIn(value: string): string {
@@ -61,6 +63,7 @@ export function outfitIn(value: string): string {
   const extra = usual ? value.slice(usual[0].length) : value.replace(/^wears\s+/i, "");
   const added = extra
     .replace(LEFT_OUT, "")
+    .replace(WENT, "")
     .split(/[,;]|\b(?:and|but|plus|with)\b/i)
     .filter((part) => !TAKEN_OFF.test(part))
     .join(" ")
@@ -69,9 +72,17 @@ export function outfitIn(value: string): string {
   return usual ? `${SHEET_CLOTHES}${extra}` : extra.trim();
 }
 
-/** The same clothes in words, for the notes sent beside the drawing: what their sheet says they usually wear, and what is added. */
+const ON_FEET = /\b(?:barefoot|bare feet|(?:no |without )?shoes|sneakers|trainers|boots|wellies|sandals|slippers|socks|skates|flippers)\b/i;
+
+/**
+ * The same clothes in words, for the notes sent beside the drawing: what their sheet says they usually wear, and
+ * what is added. "Red sneakers, barefoot" can't both be seen, so it says which one is.
+ */
 export function dressedBible(bible: CharacterBible | null, outfit: string): CharacterBible | null {
-  return bible && { ...bible, signatureOutfit: outfit.replace(SHEET_CLOTHES, bible.signatureOutfit.trim().replace(/\.+$/, "")) };
+  if (!bible || !outfit.startsWith(SHEET_CLOTHES)) return bible && { ...bible, signatureOutfit: outfit };
+  const added = outfit.slice(SHEET_CLOTHES.length);
+  const instead = ON_FEET.test(bible.signatureOutfit) && ON_FEET.test(added) ? " (in place of the shoes named first)" : "";
+  return { ...bible, signatureOutfit: `${bible.signatureOutfit.trim().replace(/\.+$/, "")}${added}${instead}` };
 }
 
 const beforeNote = (s: string) => s.split("(")[0].trim();
@@ -81,7 +92,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
  * Everyone in the book who has (or may have) an approved drawing. names: theirs, the one the words use first.
  * called: what they are to the star and what the words call them ("Pop", "Godmother", "Grandma Linda").
  */
-function realPeople(ctx: StoryContext) {
+export function realPeople(ctx: StoryContext) {
   const cast = ctx.cast ?? [];
   const called = (rel: string | null | undefined, call = "") => [beforeNote(rel ?? ""), familyWord(rel)?.word ?? "", call].filter(Boolean);
   return [
@@ -96,6 +107,9 @@ function realPeople(ctx: StoryContext) {
 }
 type RealPerson = ReturnType<typeof realPeople>[number];
 
+/** Every word they go by, but not those of "Mom's friend". */
+const ownWords = (p: RealPerson) => new Set([...p.names, ...p.called.filter((c) => !/['’]s\b/.test(c))].flatMap(tokens));
+
 /**
  * Whose clothes the plan means: the one called exactly that, else the only one whose own names hold every
  * word of it ("Grandma" for Grandma Rose). Never someone whose name is only part of it: "Theo's teddy bear"
@@ -105,33 +119,34 @@ function wearerOf(subject: string, people: RealPerson[]): RealPerson | undefined
   const name = beforeNote(subject);
   const note = subject.slice(subject.indexOf("(") + 1);
   const exact = people.filter((p) => [...p.names, ...p.called].some((n) => same(n, name)));
-  // A son and his dad are both Sam: "Sam (Dad)" says which, and "Sam" alone is whoever the words call that.
-  if (exact.length > 1 && subject.includes("(") && !/\b(?:hero|star|child|kid|boy|girl|son|daughter)\b|\d/i.test(note)) {
+  // A son and his dad are both Sam, or Sam and Sam Hale: "Sam (Dad)" says which, and "Sam" alone is whoever the words call that.
+  const could = people.filter((p) => exact.includes(p) || p.names.some((n) => same(n.trim().split(/\s+/)[0], name)));
+  if (could.length > 1 && subject.includes("(") && !/\b(?:hero|star|child|kid|boy|girl|son|daughter)\b|\d/i.test(note)) {
     const said = familyWord(note);
-    const meant = exact.filter((p) =>
+    const meant = could.filter((p) =>
       [...p.names, ...p.called].some((n) => {
         const f = said && familyWord(n);
         return !same(n, name) && (hasName(note, n) || (!!f && (same(f.word, said.word) || (!!f.family && f.family === said.family))));
       }),
     );
-    return meant.length === 1 ? meant[0] : undefined;
+    if (meant.length === 1) return meant[0];
+    if (exact.length !== 1) return undefined;
   }
   const first = people.filter((p) => p.names[0] && same(p.names[0], name));
   if (first.length === 1) return first[0];
   if (exact.length) return exact.length === 1 ? exact[0] : undefined;
   const all = tokens(name);
-  const holds = people.filter((p) => {
-    const own = new Set([...p.names, ...p.called.filter((c) => !/['’]s\b/.test(c))].flatMap(tokens));
-    return all.length > 0 && all.every((w) => own.has(w));
-  });
-  return holds.length === 1 ? holds[0] : undefined;
+  const held = people.filter((p) => all.length > 0 && all.every((w) => ownWords(p).has(w)));
+  return held.length === 1 ? held[0] : undefined;
 }
 
 /** Could this name from the book's character guide be someone in the family? Then it is never drawn as made up. */
 function isReal(name: string, people: RealPerson[]): boolean {
   const all = people.flatMap((p) => p.names);
   const bare = beforeNote(name);
-  return people.some((p) => p.called.some((c) => same(c, bare)) || p.names.some((n) => same(n, bare) || mentions(name, n, all) || mentions(n, name, all)));
+  // "Grandma" is Grandma Linda, and "Grandma Gigi" is Gigi; "Pop Tortoise" is nobody's Pop.
+  const theirs = (own: Set<string>) => tokens(bare).some((w) => own.has(w)) && tokens(bare).every((w) => own.has(w) || isGrandparentWord(w));
+  return people.some((p) => p.called.some((c) => same(c, bare)) || theirs(ownWords(p)) || p.names.some((n) => same(n, bare) || mentions(name, n, all) || mentions(n, name, all)));
 }
 
 const NO_NAME = /^(?:(?:the|an?)\s+)?(?:grown[- ]?up|adult)s?(?:['’]s?\s+.+|\s+(?:[\p{L}-]+\s+)*(?:hands?|arms?|legs?|lap|sleeves?|voice)(?:\s.*)?)?$/iu;
@@ -160,60 +175,6 @@ export function madeUpIn(names: string[], scene: Pick<Scene, "characters" | "act
 export function outfitOn(refs: References, set: SetSheet | null, plan: PagePlan | undefined, who: string, from: string): OutfitRef | undefined {
   if (!set || !plan) return undefined;
   return refs.outfits.find((o) => o.who === who && o.from === from && wearsIn(set, plan, o.subject) === o.value);
-}
-
-const USUAL_CLOTHES = /\b(?:usual|normal|regular|own|everyday|ordinary)\s+(?:\p{L}+\s+)?(?:clothes|clothing|outfits?)\b/iu;
-/** Where a parent's note turns to something else. */
-const CLAUSES = /[.,;:!?\n]+|\bbut\b|\band\s+(?=(?:keep|leave|put|make|give|add|let|take|change|remove|have)\b)/i;
-const words = (s: string) => new Set(s.split(" "));
-/** What may stand between "no" or "off" and the clothes. */
-const BETWEEN = words("of in on be wear wearing wears have having need want a an the his her their any that those this these");
-/** Words in an outfit that name no piece of clothing. */
-const PLAIN = words("with from same clothes as attached character drawing plus and over under up down hood light dark bright pale white black brown grey gray blue navy teal red green yellow gold orange pink purple silver cream beige stars dots spots stripes striped spotted little small big long short");
-const SAYS_NO = words("no not never without shouldn't don't doesn't");
-const ASKS_FOR = /\b(?:should|needs?|add|put|keep|leave|give|wears?|wearing|back|still)\b/i;
-
-/** Does this part of a note say to leave out or take off something they wear? Saying it is missing ("he has no boots on") doesn't. */
-function takesOff(clause: string[], worn: Set<string>): boolean {
-  return clause.some((w, i) => {
-    const before = clause[i - 1] ?? "";
-    const next = clause[i + 1] ?? "";
-    const kept = clause.slice(0, i).some((x) => SAYS_NO.has(x));
-    if (w === "off" && worn.has(before)) return !kept;
-    const asks =
-      w === "no" || w === "not" ? !/^(?:is|are|was|were|has|have|had|do|does|did)$/.test(before)
-      : w === "don't" || w === "doesn't" ? /^(?:need|want)$/.test(next)
-      : SAYS_NO.has(w) || (!kept && (/^(?:off|remove)$/.test(w) || (/^(?:out|instead)$/.test(w) && next === "of")));
-    if (!asks) return false;
-    const rest = clause.slice(i + 1);
-    return worn.has(rest.find((x) => !BETWEEN.has(x) && !PLAIN.has(x)) ?? "");
-  });
-}
-
-/**
- * Does a parent's note ask for someone out of the clothes this page's plan has them in ("put him in his normal
- * clothes", "no raincoat", "take her hat off")? Then their own drawing is the one to copy, not the one in
- * those clothes. Read part by part: one that names nobody goes on about whoever the part before it named, or
- * everyone. others: the book's other characters. When in doubt it doesn't, and the clothes stay as on the other pages.
- */
-export function notInThese(note: string | undefined, ctx: StoryContext, who: string, outfit: string, others: string[] = []): boolean {
-  if (!note) return false;
-  const people = realPeople(ctx);
-  const worn = new Set(tokens(outfit).filter((w) => !BETWEEN.has(w) && !PLAIN.has(w)));
-  let about = true;
-  let asked = false;
-  for (const part of note.replace(/’/g, "'").split(CLAUSES)) {
-    const named = people.filter((p) => [...p.names, ...p.called].some((n) => hasName(part, n))).map((p) => p.who);
-    if (named.length) about = named.includes(who);
-    else if (others.some((n) => hasName(part, n))) about = false;
-    if (!about) continue;
-    const said = tokens(part);
-    if (takesOff(said, worn)) asked = true;
-    else if (said.some((w) => worn.has(w)) && ASKS_FOR.test(part)) return false;
-    const usual = USUAL_CLOTHES.exec(part);
-    if (usual && !/\b(?:no|not|never|instead of|rather than)\b|n't\b/i.test(part.slice(0, usual.index))) asked = true;
-  }
-  return asked;
 }
 
 export interface WantedReferences {
