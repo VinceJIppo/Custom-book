@@ -1,0 +1,79 @@
+{
+ "number": 18,
+ "jobs": [
+  {
+   "id": "kettle-lane-pages-1",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "kettle-lane",
+    "--paint",
+    "workshop/story-reliability/kept/kettle-lane-plan.json",
+    "--pages",
+    "5,20,24",
+    "--times",
+    "2"
+   ]
+  },
+  {
+   "id": "littlest-hat-pages-1",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "littlest-hat",
+    "--paint",
+    "workshop/story-reliability/kept/littlest-hat-plan.json",
+    "--pages",
+    "3,15,20",
+    "--times",
+    "2"
+   ]
+  },
+  {
+   "id": "red-rock-loop-pages-1",
+   "script": "story-e2e",
+   "max": 0.9,
+   "args": [
+    "--story",
+    "red-rock-loop",
+    "--paint",
+    "workshop/story-reliability/kept/red-rock-loop-plan.json",
+    "--pages",
+    "9,16,18",
+    "--times",
+    "2"
+   ]
+  },
+  {
+   "id": "paddock-by-the-brook-pages-1",
+   "script": "story-e2e",
+   "max": 0.8,
+   "args": [
+    "--story",
+    "paddock-by-the-brook",
+    "--paint",
+    "workshop/story-reliability/kept/paddock-by-the-brook-plan.json",
+    "--pages",
+    "7,15",
+    "--times",
+    "2"
+   ]
+  },
+  {
+   "id": "telling-the-moon-plans-2",
+   "script": "story-e2e",
+   "max": 0.4,
+   "args": [
+    "--story",
+    "telling-the-moon",
+    "--words",
+    "workshop/story-reliability/kept/telling-the-moon-plan.json",
+    "--plans-again",
+    "--until",
+    "plans"
+   ]
+  }
+ ]
+}
