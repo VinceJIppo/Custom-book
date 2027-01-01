@@ -1,0 +1,71 @@
+{
+ "number": 12,
+ "jobs": [
+  {
+   "id": "breezy-autumn-street-3",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "breezy-autumn-street",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "plumtree-castle-5",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "plumtree-castle",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "where-is-big-cup-3",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "where-is-big-cup",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "pinecone-pond-2",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "pinecone-pond",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "cottage-hens-1",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "cottage-hens",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "misty-woods-1",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "misty-woods",
+    "--until",
+    "words"
+   ]
+  }
+ ]
+}
