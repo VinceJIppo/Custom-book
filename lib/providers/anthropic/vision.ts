@@ -63,18 +63,17 @@ const PagePeopleSchema = PageSchema.extend({
 });
 
 // A page with questions of its own (starter.hardPages) is looked at once more for those alone: mixed in with everything
-// the page check asks, 14 of 15 right car seats were called wrong. "seen" and "how" come before the answer, so they are looked at first.
+// the page check asks, 14 of 15 right car seats were called wrong. It is asked for a short reason, never for the steps it
+// took: the AI service declines a request to write its reasoning out.
 const ASK_ANSWERS = ["yes", "no", "cannot tell"] as const;
-const WireAsked = z.object({ seen: z.string(), asked: z.array(z.object({ question: z.number().int(), how: z.string(), answer: z.enum(ASK_ANSWERS) })) });
-const AskedSchema = z.object({ seen: note(1200), asked: list(z.object({ question: z.number().int().min(1), how: note(500), answer: z.enum(ASK_ANSWERS) }), 6) });
+const WireAsked = z.object({ asked: z.array(z.object({ question: z.number().int(), how: z.string(), answer: z.enum(ASK_ANSWERS) })) });
+const AskedSchema = z.object({ asked: list(z.object({ question: z.number().int().min(1), how: note(240), answer: z.enum(ASK_ANSWERS) }), 6) });
 
 /** The questions the story's maker wrote for this page, as somebody who knows nothing of the story is asked them. */
 const askText = (ask: string[], parentNote?: string) =>
-  `The image is one picture from a children's picture book. Nobody has told you what should be in it.
-1. seen: look at the whole picture first and write down what is really there: who, where, what they hold, what faces which way.
-2. asked: answer each question below from the picture alone, never from what would be likely. For each give question, its number; how, the steps that settle it; then answer: "yes" when the picture clearly shows it, "no" when it shows something else, "cannot tell" when it is hidden, outside the picture or too muddled to be sure.
-For a direction, a side or a position, first name two fixed things in the picture that settle it (for a car: the steering wheel, the hood, the windscreen, the backs of the front seats), then work the answer out from them step by step. A baby car seat faces backward when the baby's head is nearer to the front of the car (hood, dashboard, steering wheel) than the baby's feet. Seen from inside, from the rear window looking forward, that means the baby faces us.
-For a number, count one by one and name each.${parentNote ? `\nThe child's parent asked for this change to the picture: "${parentNote}". A question about something it changes is "yes".` : ""}
+  `The image is one picture from a children's picture book. Nobody has told you what should be in it. Look at the whole picture, then answer each question below from the picture alone, never from what would be likely.
+For each question give: question, its number; how, one short sentence on what in the picture shows it; answer: "yes" when the picture clearly shows it, "no" when it shows something else, "cannot tell" when it is hidden, outside the picture or too muddled to be sure.
+Directions, sides and positions are told by the fixed things in the picture (for a car: the steering wheel, the hood, the windscreen, the backs of the front seats). A baby car seat faces backward when the baby's head is nearer to the front of the car (hood, dashboard, steering wheel) than the baby's feet; seen from inside, from the rear window looking forward, the baby then faces us. Numbers are counted one by one.${parentNote ? `\nThe child's parent asked for this change to the picture: "${parentNote}". A question about something it changes is "yes".` : ""}
 ${ask.map((q, i) => `Question ${i + 1}: ${q}`).join("\n")}`;
 
 /** The crowded-page question: who is here, missing, or drawn like someone else. */

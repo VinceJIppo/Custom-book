@@ -87,6 +87,7 @@ export function realCaller(opts: ClaudeOptions): ModelCaller {
       .filter((b): b is Anthropic.Beta.Messages.BetaTextBlock => b.type === "text")
       .map((b) => b.text)
       .join("");
+    if (msg.stop_reason === "refusal") log.warn("The AI service declined a request", { category: msg.stop_details?.category ?? null });
     return { text, stopReason: msg.stop_reason, model: msg.model, usage: msg.usage };
   };
 }

@@ -66,7 +66,7 @@ describe("the questions", () => {
     let asked: unknown;
     const caller: ModelCaller = async (args) => {
       sent.push(JSON.stringify(args));
-      return { text: JSON.stringify({ likenessScore: 1, likenessIssues: [], storyScore: 1, missing: [], plan: [], seen: "a car", asked: asked ?? [] }), stopReason: "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 1, output_tokens: 1 } };
+      return { text: JSON.stringify({ likenessScore: 1, likenessIssues: [], storyScore: 1, missing: [], plan: [], asked: asked ?? [] }), stopReason: "end_turn", model: "claude-sonnet-5-5", usage: { input_tokens: 1, output_tokens: 1 } };
     };
     const eye = new AnthropicVisionProvider({ model: "claude-sonnet-5-5", effort: "medium", fallbacks: false, caller });
     const input: PageCheckInput = { page: { data: Buffer.from("x"), mimeType: "image/png", width: 1, height: 1 }, sheet: null, bible: null, childName: "Teddy", pageText: "Home.", mustShow: [], continuity: "" };
