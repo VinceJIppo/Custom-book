@@ -124,7 +124,7 @@ for (const theme of ["daytime", "bedtime"] as const) {
     // The finished book: its approved title and words, the family's names, and the one new page.
     await expect(page.getByRole("heading", { name: `${baby} and the Littlest Hat` }).first()).toBeVisible({ timeout: 120_000 });
     await expect(page.locator("body")).toContainText("the duck was walking", { timeout: 120_000 });
-    // Twenty story pages, as in every other book: a full hardcover, with no pages made up at the back.
+    // Twenty story pages, as in every other book: 26 printed pages, with one patterned page before the last.
     await expect(page.locator("body")).toContainText("26 printed pages");
     await shot(page, `${theme}-4-book`);
   });

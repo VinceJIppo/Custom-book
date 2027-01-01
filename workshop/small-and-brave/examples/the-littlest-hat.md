@@ -97,8 +97,8 @@ Built and put on the live site on 2026-12-31.
 - **A dream the story already has** ("a baker") keeps its approved page. A fuller one ("a doctor who loves baking") gets a page of its own.
 - **Pages for one grown-up** are Claude's words, not yet read by the owner: pages 1, 3, 5, 9, 10, 11, 13, 15 and 19 differ.
 - **It needs a grown-up.** The form asks for one, and has room for five people besides the baby.
-- **20 pages,** like the other books, which fills a hardcover exactly. It was 16 at first, a mistake in the draft.
+- **20 pages,** like the other books: 26 printed pages, with one patterned page near the end. It was 16 at first, a mistake in the draft, and ended with three extra pages.
 - **A guess that was changed:** page 7 was first "Maybe you'll be a runner". A reader pointed out how that would feel to a family whose baby may not walk, so it became strawberries.
 - **Tried with the real writer** on 2026-12-31, for two families: `../littlest-hat-real-run.md`. Its card pictures are painted too ($0.10).
-- **Its sample book** is ready to make: Rosie with Mama and Daddy, in the approved words. The button is on the Sample books page once the story is live, for about $3.70 by the app's own estimate.
+- **Its sample book** is ready to make: Rosie with Mama and Daddy, in the approved words. The button is on the Sample books page once the story is live, for about $4.33 by the app's own estimate.
 - **Still to do:** the owner makes, reads and publishes the sample on the Sample books page.
