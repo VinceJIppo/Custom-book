@@ -1,0 +1,1287 @@
+{
+  "story": "one-treasure",
+  "until": "words",
+  "ok": true,
+  "why": "words done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Hugo and the Treasures in a Row",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Hugo",
+      "age": 3,
+      "pronouns": "he",
+      "look": "a three-year-old boy with fair skin, blue eyes and shaggy light blond hair, wearing a bright yellow raincoat over a navy striped shirt, gray trousers and red rain boots"
+    },
+    "family": [
+      {
+        "kind": "grownup",
+        "name": "Ingrid",
+        "nickname": "Mom",
+        "relationship": "Mom",
+        "pronouns": "she",
+        "look": "a grown-up woman with fair skin, blue eyes and light blond hair in a loose side braid, wearing a plum purple rain jacket, a rust orange scarf, blue jeans and brown boots",
+        "about": "Hugo's mom. Calm, curious and honest when she doesn't know the way."
+      }
+    ],
+    "dedication": "For Hugo who keeps the whole wood in one pocket"
+  },
+  "costUsd": 0.8896,
+  "seconds": 268,
+  "opening": null,
+  "editorNotes": [
+    {
+      "verdict": "revise",
+      "overall": "A gentle, well-built story that follows the plan closely, and the retelling got the fog, the wrong path and the treasure-order solution. A few small wording slips and some page-length and repetition problems remain, and Mom's worry is not shown as a reason Hugo leads.",
+      "issues": [
+        {
+          "page": 3,
+          "problem": "The plan says the morning is spring and the pocket is empty; the draft adds \"misty\", which pre-announces the fog and is not in the plan. It also makes page 8's fog less of a surprise.",
+          "fix": "Change \"misty spring morning\" to \"spring morning\".",
+          "severity": "minor"
+        },
+        {
+          "page": 15,
+          "problem": "The page is compressed: Hugo's reasoning, the checking of each path and the pinecones all happen in quick succession, and the listener asked how he knew which path. It is also 30+ words.",
+          "fix": "Shorten the lines and show the checking plainly: \"Hugo touched the pinecone. 'Last one, so the pine is first.' He peeked down each path. On the last lay a pinecone.\"",
+          "severity": "major"
+        },
+        {
+          "page": 2,
+          "problem": "The listener asked why the first one goes first. The plan wants this as a plain habit only, so the page should just state the habit clearly, and it does, but \"first one first\" reads oddly.",
+          "fix": "Say it as a plain habit: \"At home each one went in the row after the one before. First one first.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 11,
+          "problem": "\"We never met you\" may puzzle the listener, but the plan has this line, so it stays. The last sentence lacks a subject and feels abrupt.",
+          "fix": "Keep the line; add a quiet beat: \"Then Hugo and Mom turned around and walked back to the stone wall.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "At 27 words the page is at the limit, and the repeated trickle lines are longer than a toddler needs. The notes say this page can be one short line.",
+          "fix": "Trim to: \"They listened. Trickle, trickle. In front? Behind? Hugo pointed both ways at once.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 20,
+          "problem": "The listener asked how Hugo knew the way to lunch. The ending is planned, but the last line works better if Mom's question is clearly a grown-up asking a child to lead, and the page is near the word limit.",
+          "fix": "Keep the lines; shorten the row sentence: \"Hugo put three more treasures in the row. Pebble, feather, pinecone.\"",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.8,
+      "retelling": "Wanted: Not said directly; Hugo and Mom wanted to find their way back from the wood after the fog came in.\nWhat went wrong: A thick fog came in and Hugo and Mom could not tell which path was theirs. Why: The fog made the three paths look the same.\nTries: Mom looked at each of the three paths. (failed: They all looked the same, so she was not sure which was theirs.); Hugo picked the middle path because it looked right. (failed: It ended at a big bramble patch, so it was the wrong way.); They listened for the stream. (failed: The trickle seemed to come from in front and behind, so it did not show a direction.)\nSolved: Hugo laid out his treasures in order, worked out the pine came first going home, and followed the pinecones to the pine, then the log, then the stream.\nEnding: They crossed the bridge, reached the back gate in the sun, Hugo added three treasures to his windowsill row, and Mom asked about lunch.\nConfusing: page 2: Wait, why does the first one go first in the row? And what does the order have to do with anything? | page 6: Why did Hugo pick only one pinecone when there were so many? | page 7: Why did they walk along the wall counting snails? Where was the path that they came on? | page 11: Who are the brambles, and why did Hugo say 'We never met you'? | page 14: Why did Hugo lay out the treasures on the wall? | page 15: Why does the last treasure mean the pine is first? And why did he look for pinecones on the paths? | page 15: Wait, how did he know which path was right? Did he check all three? | page 20: Where did the windowsill treasures come from all of a sudden? Did they already have an acorn, shell and stick, and why are there three more? | page 20: How did Hugo know the way to lunch?",
+      "round": "draft"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A calm, well-ordered draft that follows the plan closely, and the retelling got most of it. A few small wording slips remain, and one page has a real gap: the fix does not quite show how Hugo knows which path the pinecones are on.",
+      "issues": [
+        {
+          "page": 15,
+          "problem": "The listener asks how Hugo knew the pinecone path was the right one. The reasoning \"last, so the pine is first\" is compressed and hard for a three-year-old to follow.",
+          "fix": "Say the habit plainly in Hugo's words: \"Last one found, first one going home. The pine!\" Keep the pinecones lying on the last path.",
+          "severity": "major"
+        },
+        {
+          "page": 13,
+          "problem": "The listener was unsure whether the pebble and feather were still in the pocket. The pinecone is called a surprise, but the page only says something prickly.",
+          "fix": "Add a few plain words: \"The pebble and the feather were in there too, and something prickly. It was the pinecone.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "The listening attempt is told with a question, \"In front? Behind?\", instead of the planned lines saying where the sound was. The listener may not see why it failed.",
+          "fix": "Use the planned lines: \"Trickle, trickle. It was in front of them. Trickle, trickle. It was behind them. Hugo pointed both ways at once.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 20,
+          "problem": "\"Three more treasures\" may confuse the listener, because the sample says they go in the row \"First the pebble, then the feather, then the pinecone.\" The draft drops the order.",
+          "fix": "Restore the order from the sample: \"First the pebble, then the feather, then the pinecone.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 3,
+          "problem": "The listener asks why the pocket is empty. The plan states it plainly, and the page already says it. It is only a little abrupt.",
+          "fix": "Optionally keep as is. No change is needed beyond the plan's plain statement.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.85,
+      "retelling": "Wanted: Hugo wanted to collect a treasure at each turn of the path on a walk with Mom, and later to get back home.\nWhat went wrong: Fog came in at the stone wall and Hugo and Mom could not tell which of three paths was the way home. Why: Fog hid the far trees and the three paths looked the same, and they had walked along the wall counting snails.\nTries: Hugo picked the middle path because it looked right. (failed: It ended at a bramble patch.); They listened for the stream. (failed: They could not tell where the sound came from, in front or behind.)\nSolved: Hugo laid out his treasures in the order found, saw the pinecone was last so the pine was first, and followed pinecones, then the log, then the stream back to the gate.\nEnding: They reached the back gate as the fog thinned, Hugo added three treasures to the windowsill, and Mom asked about lunch.\nConfusing: page 3: Why is Hugo's pocket empty, and why does that matter? | page 6: Why did Hugo pick a pinecone when there were so many, and why does the story say pinecones are only on this path? | page 11: Why does Hugo tell the brambles 'We never met you'? | page 13: Wait, when did Hugo put the pebble and feather in the pocket still there, and why was the pinecone a surprise? | page 15: Why does the last treasure mean the pine is first? What does 'first' mean for the way home? | page 15: Which path was the right one, and how did Hugo know the pinecones were on it? | page 20: Why does the story say 'three more treasures' when the windowsill treasures were already there, and what happened to the treasures from the pocket? | page 7: Why were they counting snails, and what does 'nobody else was' in a hurry mean?",
+      "round": "rewrite"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A calm, well-ordered draft that follows the plan closely and keeps its rules. Most confusion comes from the key turn (pages 15, 17) being told too tersely. A few small lines need plainer words or a trim.",
+      "issues": [
+        {
+          "page": 15,
+          "problem": "The listener could not follow why the last treasure found goes first going home. \"Last one found, first one going home\" is stated but not shown as simple as the row on page 14.",
+          "fix": "Say it plainly with the row in view: \"The pinecone was last in the row. So going home, the pine comes first.\" Keep the peek down each path and the pinecones.",
+          "severity": "major"
+        },
+        {
+          "page": 17,
+          "problem": "The feather is gray, yet Hugo looks for something long and green and low. Listeners won't link the feather to the mossy log; the feather's own place is not said.",
+          "fix": "Add a few plain words: \"The feather came from the mossy log.\" Then he looks past the pine for something long and green and low.",
+          "severity": "major"
+        },
+        {
+          "page": 9,
+          "problem": "Listener asked how three paths appear when they came on one path. The wall is where the pine path ended, so the paths begin at the wall.",
+          "fix": "Say plainly that the pine path ended at the wall, and that three paths now start there. Keep all three looking the same.",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "The stream sounding both in front and behind confuses; it does not say why the sound does not help.",
+          "fix": "Add a few plain words after Hugo points both ways, such as: \"The sound did not say which way.\" Keep the pointing joke last.",
+          "severity": "minor"
+        },
+        {
+          "page": 11,
+          "problem": "\"We never met you\" to the brambles is unclear as a joke; the listener asked who is being spoken to.",
+          "fix": "Make the brambles clearly the listener: \"Hugo looked at the prickly brambles. 'We never met you,' he told them.\" Keep the line and turn back.",
+          "severity": "minor"
+        },
+        {
+          "page": 7,
+          "problem": "A listener wonders why they walk along the wall counting snails. It is a gentle, planned moment, but the snails are not introduced.",
+          "fix": "Add a few words: \"Snails were creeping along the wall.\" Keep the count of seven and the last line.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.8,
+      "retelling": "Wanted: Hugo wanted to collect a treasure at each turn of the path on his walk, and later to find the way home.\nWhat went wrong: Fog came in at the stone wall and Hugo and Mom could not tell which of three paths was theirs. Why: The fog hid the far trees and the three paths looked the same.\nTries: Hugo picked the middle path because it looked right. (failed: It ended at a bramble patch, so it was the wrong path.); They stood still and listened for the stream. (failed: The trickle sounded like it came from both in front and behind, so it did not show a direction.)\nSolved: Hugo laid out his treasures, remembered the last one found goes first going home, and followed the pinecones back past the pine, log and stream.\nEnding: They reached the back gate as the fog cleared, Hugo added three treasures to his windowsill row, and Mom asked about lunch.\nConfusing: page 7: Wait, why did they walk along the wall counting snails, and why did the path end at a wall? | page 9: Wait, how did they get from the pine path to the wall and why are there three paths now when they came on one path? | page 11: Who are the brambles that 'we never met you' is said to, and why did Hugo say that? | page 12: Why did the stream sound like it was in front and behind at once? | page 15: Why does the last one found go first going home? Who made that rule? | page 17: Why did the feather come next, and why look for something long and green and low when the feather is gray? | page 20: Why does Hugo put three treasures on the windowsill in the same order as found, when the row is the order found and the walk's order was pebble, feather, pinecone?",
+      "round": "final"
+    },
+    {
+      "round": "last",
+      "verdict": "revise",
+      "overall": "The last read stopped at 2, and 2 were mended.",
+      "issues": [
+        {
+          "page": 5,
+          "problem": "\"it\" isn't clear when it is heard. It seems to mean: the gray feather, but the sentence before is about Mom's nose and a sneeze. \"Into the pocket it went.\"",
+          "fix": "Into the pocket went the feather.",
+          "severity": "minor"
+        },
+        {
+          "page": 8,
+          "problem": "\"they\" isn't clear when it is heard. It seems to mean: Hugo and Mom, but the page before ended with the snails. \"When they looked up, a soft white fog had come in.\"",
+          "fix": "When Hugo and Mom looked up, a soft white fog had come in.",
+          "severity": "minor"
+        }
+      ]
+    }
+  ],
+  "outline": {
+    "title": "Hugo and the Treasures in a Row",
+    "premise": "On a misty morning walk, Hugo uses his row of found treasures, last one first, to lead Mom home through the fog.",
+    "worldRule": "Hugo picks up one fallen treasure at every turn of the path and keeps them in the order he found them, first one first. In the fog Mom is honest that she is not sure of the way, and nobody can see far, so the way home has to come from something Hugo already has.",
+    "problem": "A soft white fog comes in at the stone wall. Three paths look the same, and Mom is not sure which one is theirs.",
+    "goal": "Hugo wants to find the way back to the back gate, and to lunch.",
+    "attempts": [
+      {
+        "attempt": "Hugo picks the middle path because it looks right, and they walk along it hand in hand.",
+        "whyItFails": "In the fog all three paths look the same, so looking right is not enough. The middle path ends at a bramble patch."
+      }
+    ],
+    "turningPoint": "Sitting quietly on the wall, Hugo finds the pinecone in his pocket and lays the treasures in a row. The pinecone was found last, so the tall pine comes first on the way home.",
+    "resolution": "Hugo finds the path with pinecones on it and leads Mom treasure by treasure: pine, then log, then stream and footbridge, until the fog thins and the back gate is there.",
+    "kidSummary": [
+      "Hugo loves finding treasures and keeping them in a row.",
+      "But one day a fog comes, and Mom is not sure which way is home, so Hugo wants to find the way.",
+      "Hugo tries the middle path, but it ends at brambles because all the paths look the same in the fog.",
+      "So Hugo lays his treasures in a row, last one first, and leads Mom home to the gate."
+    ],
+    "lessonShown": "Hugo trusts his own habit and his own steady voice, and chooses to lead Mom home himself, turn by turn.",
+    "setups": [
+      {
+        "item": "The row of treasures on the windowsill, in the order they were found",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "The habit of one treasure at every turn, first one first",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 14
+      },
+      {
+        "item": "Hugo's empty pocket that holds each treasure",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 13
+      },
+      {
+        "item": "The pebble at the stream and footbridge",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "The gray feather at the mossy log",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 17
+      },
+      {
+        "item": "Pinecones lie along the pine path and nowhere else in the wood",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "The pinecone picked last, under the tall pine",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 16
+      },
+      {
+        "item": "The stream trickling, heard on the way in and again in the fog",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 12
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "Hugo wears his bright yellow raincoat over a navy striped shirt, gray trousers and red rain boots, with no glasses.",
+        "fromPage": 3,
+        "toPage": 19
+      },
+      {
+        "fact": "Mom wears a plum purple rain jacket, rust orange scarf, blue jeans and brown boots, with a loose side braid and no glasses.",
+        "fromPage": 3,
+        "toPage": 20
+      },
+      {
+        "fact": "Hugo and Mom walk hand in hand and Mom is beside Hugo on every page in the wood.",
+        "fromPage": 3,
+        "toPage": 19
+      },
+      {
+        "fact": "The soft white fog hides everything but the nearest trees and stays until the back gate.",
+        "fromPage": 8,
+        "toPage": 18
+      },
+      {
+        "fact": "The treasures are in Hugo's pocket, except while they lie in a row on the stone wall.",
+        "fromPage": 4,
+        "toPage": 19
+      },
+      {
+        "fact": "The windowsill row holds an acorn, an empty snail shell and a duck-shaped stick, plus the new treasures at the end.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "The order going in is stream, log, pine, wall. The order going home is pine, log, stream, gate.",
+        "fromPage": 4,
+        "toPage": 19
+      }
+    ],
+    "characters": [
+      {
+        "name": "Hugo",
+        "species": "a three-year-old human boy",
+        "look": "Fair skin, blue eyes, shaggy light blond hair, bright yellow raincoat over a navy striped shirt, gray trousers, red rain boots, no glasses, no hat. Small next to Mom."
+      },
+      {
+        "name": "Mom",
+        "species": "a grown-up human woman",
+        "look": "Fair skin, blue eyes, light blond hair in a loose side braid, plum purple rain jacket, rust orange scarf, blue jeans, brown boots, no glasses. Much taller than Hugo."
+      }
+    ],
+    "endingEcho": "The story opens on the windowsill row of treasures and ends with three new treasures added to it, first the pebble, then the feather, then the pinecone. Hugo again says which way to go, this time to lunch.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "The windowsill row",
+        "summary": "On Hugo's windowsill there is a long row of treasures: an acorn, an empty snail shell, and a stick that looks a bit like a duck, if you stand in the right place.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Hugo"
+        ],
+        "visualState": "Indoors at Hugo's window, soft morning light. Three treasures lie in a row along the sill: acorn, empty snail shell, duck-shaped stick. Hugo, in his navy striped shirt, looks at the row proudly."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "The habit",
+        "summary": "The treasures all come from walks. Hugo picks up one at every turn of the path, and at home each goes in the row in the order he found it. First one first.",
+        "causeFromPrevious": "The reader has seen the row, so now it is explained where the treasures come from.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "Hugo sets one treasure at the start of the windowsill row. Mom stands nearby, smiling. The sill and the three treasures look the same as on page 1."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "Into the wood",
+        "summary": "One misty spring morning Hugo and Mom walk out of the back gate and into the little wood, hand in hand. Hugo's pocket is empty.",
+        "causeFromPrevious": "Walks are where treasures come from, so a new walk begins today.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "The family's back gate stands open behind them. A dirt path winds into light mist among ferns and small spring flowers. Hugo wears his yellow raincoat, navy striped shirt, gray trousers and red rain boots. Mom wears a plum purple rain jacket, rust orange scarf, blue jeans and brown boots. Hand..."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "First turn: the stream",
+        "summary": "The first turn is at the stream, by the wooden footbridge. Hugo picks up a smooth, round pebble, and it goes into his pocket.",
+        "causeFromPrevious": "They walk along the path and reach the first turn, so Hugo does what he always does.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "A little stream trickles beside the wooden footbridge. Hugo holds a smooth, round gray pebble. Mom beside him. Light mist, green ferns, wildflowers."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "Second turn: the log",
+        "summary": "The second turn is at a fallen log, all green with moss. Hugo picks up a gray feather and tests it on Mom's nose. Achoo! Into the pocket.",
+        "causeFromPrevious": "They cross the footbridge and come to the next turn, where Hugo finds another treasure.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "A big mossy log beside the path. Hugo tickles Mom's nose with a gray feather. Mom is mid-sneeze and smiling. The pebble is already in his pocket."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "Third turn: the tall pine",
+        "summary": "The third turn is under the tall pine. Pinecones lie all along this path, and nowhere else in the wood. Hugo looks at nearly every one, and picks one.",
+        "causeFromPrevious": "They walk on from the log and reach the tall pine, where there are many treasures to choose from.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "A tall pine with many pinecones scattered along this stretch of path only. Hugo crouches and studies one pinecone. Mom waits patiently beside him."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "The stone wall and snails",
+        "summary": "The path ends at an old stone wall. Hugo and Mom walk along it, counting snails. They count seven. The snails are not in a hurry, and nobody else is.",
+        "causeFromPrevious": "The path leads on from the pine and ends at the old stone wall, where there is something else to look at.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "An old mossy stone wall where three paths meet. Seven small snails sit on the stones. Hugo points as they count, hand in hand with Mom. The mist is still light, and the three paths can still be seen. Three treasures are in his pocket."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "The fog comes",
+        "summary": "When they look up, a soft white fog has come in. The far trees are gone. Only the wall and the nearest trees are still there.",
+        "causeFromPrevious": "They were slowly counting snails and did not see the fog rolling in.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "Soft white fog fills the wood, pretty and calm. Only the stone wall and a few close trees show. Hugo and Mom look up, hand in hand."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "Three paths look the same",
+        "summary": "Three paths go from the wall into the white, and in the fog they all look the same. Mom looks at each one. \"I'm not sure which one is ours.\"",
+        "causeFromPrevious": "The fog hides everything beyond the wall, so the three paths can no longer be told apart.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "Three similar dirt paths lead into white fog from the wall. Mom looks calmly at each one, thinking. Hugo holds her hand."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "The middle path",
+        "summary": "Hugo picks the middle path, because it looks right. Off they go along it, hand in hand, into the soft white fog.",
+        "causeFromPrevious": "Mom is not sure, so Hugo chooses for himself the path that looks right.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "Hugo points to the middle path and leads the way, hand in hand with Mom. The fog is soft and white all around them."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "The brambles",
+        "summary": "The middle path ends at a big bramble patch. \"We never met you,\" Hugo tells the brambles. They turn around and walk back to the stone wall.",
+        "causeFromPrevious": "The middle path only looked right, so it leads to brambles instead of home.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "A big tangled bramble patch blocks the path. Hugo speaks to it politely. Mom smiles and turns back with him. Soft fog all around."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "The stream is everywhere",
+        "summary": "At the wall they stand still and listen for the stream. Trickle, trickle. It is in front. Trickle, trickle. It is behind. Hugo points both ways at once. (One short line for little ones.)",
+        "causeFromPrevious": "The path was wrong, so they stop and listen for which way the stream is.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "Hugo and Mom stand very still by the stone wall in the fog. Hugo holds one arm out each way, pointing in two directions at once. Mom listens."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "Sitting and the prickly pocket",
+        "summary": "They sit down on the low stone wall. It is very quiet. Hugo puts a hand in his pocket, and something prickly is in there. It is the pinecone.",
+        "causeFromPrevious": "The sound gives no answer, so they sit quietly, and Hugo's hand finds his pocket.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "Hugo and Mom sit side by side on the low wall in quiet fog. Hugo's hand is in his yellow raincoat pocket, the pinecone just showing."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Treasures in a row",
+        "summary": "Hugo takes out the treasures and lays them in a row on the wall, just like on the windowsill. First the pebble, then the feather, then the pinecone.",
+        "causeFromPrevious": "Feeling the pinecone, Hugo remembers his treasures and does what he always does at home.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "Pebble, feather and pinecone lie in a neat row on the flat top of the stone wall. Hugo arranges them. Mom watches with interest."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "The last one is first",
+        "summary": "Hugo touches the last one in the row. \"The pinecone was last, so the tall pine is first.\" He bends down by each path in turn. On the last one lies a pinecone, and then another.",
+        "causeFromPrevious": "Looking at the row, Hugo sees that the pinecone came last, so it must come first on the way home.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "Hugo's finger rests on the pinecone in the row. He crouches by the third path, where a pinecone lies on the ground and another beyond it. Mom stays beside him."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "Leading to the pine",
+        "summary": "The treasures go back into the pocket. \"This way,\" says Hugo, and he leads Mom by the hand from pinecone to pinecone, until the tall pine comes out of the fog.",
+        "causeFromPrevious": "The pinecones show Hugo the path, so he follows them and leads Mom.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "Hugo in front, holding Mom's hand, walks from pinecone to pinecone. The tall pine shows faintly out of the white fog ahead."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "The feather and the log",
+        "summary": "After the pinecone, the feather. Hugo looks past the pine for something long and green and low. There it is in the white: the mossy log.",
+        "causeFromPrevious": "The pine is found, and in the row the feather comes next.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "The tall pine stands behind them. Ahead the long green mossy log appears in the fog. Hugo points to it. Hand in hand."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "The pebble and the bridge",
+        "summary": "After the feather, the pebble. Hugo leads on past the log, and there is the stream and the wooden footbridge. Their feet go bump, bump, bump across it.",
+        "causeFromPrevious": "The log is found, and the pebble is next in the row, so Hugo leads on to the stream.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "Hugo and Mom cross the wooden footbridge over the little stream, boots thumping. Fog is still soft around them."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "The fog lifts",
+        "summary": "On the other side the fog is getting thin, and the sun comes through. There is the back gate, just where they left it.",
+        "causeFromPrevious": "The footbridge was the last turn before home, so the gate is next.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "Fog thinning, gold sunlight through the trees. The back gate stands ahead at the end of the path. Hugo and Mom are hand in hand."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "Three more treasures",
+        "summary": "Hugo puts three more treasures in the row on the windowsill: first the pebble, then the feather, then the pinecone. \"Which way is lunch?\" asks Mom. \"This way,\" says Hugo.",
+        "causeFromPrevious": "They are safely home, so Hugo adds his treasures to the row as always.",
+        "characters": [
+          "Hugo",
+          "Mom"
+        ],
+        "visualState": "Indoors at the window, clear and sunny with no fog. The windowsill row now has six treasures: acorn, snail shell, duck-shaped stick, pebble, feather, pinecone. Hugo points toward the kitchen. Mom smiles."
+      }
+    ],
+    "setup": {
+      "homeWorld": "Hugo's sunny window at home, where a long row of treasures from past walks sits along the sill, with Mom close by. Walks start at the family's own back gate and go into the little wood.",
+      "heroWant": "Hugo loves finding one small fallen treasure at every turn of the path and keeping it in a row, first one first.",
+      "innerNeed": "Independence: to trust his own habit and steady voice, and to choose to lead Mom home himself.",
+      "incitingIncident": "While Hugo and Mom walk slowly along the stone wall counting snails, a soft white fog rolls in without them noticing (page 8). The far trees vanish and the three paths look the same. The opening pages 1 to 7 stay calm on purpose and set up the row, the habit, the pocket and the path, so nothing goes wrong before page 8.",
+      "whyItMatters": "The way home runs past the stream, the log and the pine, where Hugo picked up his treasures. The fog hides it, so Hugo wants to find the back gate and lunch.",
+      "whyTheHero": "Mom is honest that she is not sure which path is theirs, and nobody can see far. The easy fix of just seeing the way is gone. Hugo is the one who has the treasures in his pocket, found in order, so the way home is his to find.",
+      "decision": "Page 7 ends with Hugo happily walking on to the stone wall, counting snails with Mom at his own slow pace. Hugo's real choices to lead come in the adventure: picking the middle path on page 10, then saying \"This way\" on page 16.",
+      "journeyStartsOnPage": 8,
+      "plants": [
+        "The row of treasures on the windowsill, in the order they were found (page 1, pays off on pages 14 and 20).",
+        "One treasure at every turn, first one first, told as a plain habit (page 2, pays off on page 14). Hugo's empty pocket fills with a pebble, a feather and a pinecone (pages 3 to 6, pays off on page 13).",
+        "Pinecones lie along the pine path and nowhere else in the wood (page 6, pays off on page 15)."
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "The windowsill row",
+          "summary": "On Hugo's windowsill there is a long row of treasures: an acorn, an empty snail shell, and a stick that looks a bit like a duck, if you stand in the right place.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Hugo"
+          ],
+          "visualState": "Indoors at Hugo's window, soft morning light. Three treasures lie in a row along the sill: acorn, empty snail shell, duck-shaped stick. Hugo, in his navy striped shirt, looks at the row proudly."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The habit",
+          "summary": "The treasures all come from walks. Hugo picks up one at every turn of the path, and at home each goes in the row in the order he found it. First one first.",
+          "causeFromPrevious": "The reader has seen the row, so now it is explained where the treasures come from.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Hugo sets one treasure at the start of the windowsill row. Mom stands nearby, smiling. The sill and the three treasures look the same as on page 1."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "Into the wood",
+          "summary": "One misty spring morning Hugo and Mom walk out of the back gate and into the little wood, hand in hand. Hugo's pocket is empty.",
+          "causeFromPrevious": "Walks are where treasures come from, so a new walk begins today.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "The family's back gate stands open behind them. A dirt path winds into light mist among ferns and small spring flowers. Hugo wears his yellow raincoat, navy striped shirt, gray trousers and red rain boots. Mom wears a plum purple rain jacket, rust orange scarf, blue jeans and brown boots. Hand..."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "First turn: the stream",
+          "summary": "The first turn is at the stream, by the wooden footbridge. Hugo picks up a smooth, round pebble, and it goes into his pocket.",
+          "causeFromPrevious": "They walk along the path and reach the first turn, so Hugo does what he always does.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "A little stream trickles beside the wooden footbridge. Hugo holds a smooth, round gray pebble. Mom beside him. Light mist, green ferns, wildflowers."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Second turn: the log",
+          "summary": "The second turn is at a fallen log, all green with moss. Hugo picks up a gray feather and tests it on Mom's nose. Achoo! Into the pocket.",
+          "causeFromPrevious": "They cross the footbridge and come to the next turn, where Hugo finds another treasure.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "A big mossy log beside the path. Hugo tickles Mom's nose with a gray feather. Mom is mid-sneeze and smiling. The pebble is already in his pocket."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Third turn: the tall pine",
+          "summary": "The third turn is under the tall pine. Pinecones lie all along this path, and nowhere else in the wood. Hugo looks at nearly every one, and picks one.",
+          "causeFromPrevious": "They walk on from the log and reach the tall pine, where there are many treasures to choose from.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "A tall pine with many pinecones scattered along this stretch of path only. Hugo crouches and studies one pinecone. Mom waits patiently beside him."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "The stone wall and snails",
+          "summary": "The path ends at an old stone wall. Hugo and Mom walk along it, counting snails. They count seven. The snails are not in a hurry, and nobody else is.",
+          "causeFromPrevious": "The path leads on from the pine and ends at the old stone wall, where there is something else to look at.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "An old mossy stone wall where three paths meet. Seven small snails sit on the stones. Hugo points as they count, hand in hand with Mom. The mist is still light, and the three paths can still be seen. Three treasures are in his pocket."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "The windowsill row",
+          "summary": "On Hugo's windowsill there is a long row of treasures: an acorn, an empty snail shell, and a stick that looks a bit like a duck, if you stand in the right place.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Hugo"
+          ],
+          "visualState": "Indoors at Hugo's window, soft morning light. Three treasures lie in a row along the sill: acorn, empty snail shell, duck-shaped stick. Hugo, in his navy striped shirt, looks at the row proudly."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The habit",
+          "summary": "The treasures all come from walks. Hugo picks up one at every turn of the path, and at home each goes in the row in the order he found it. First one first.",
+          "causeFromPrevious": "The reader has seen the row, so now it is explained where the treasures come from.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Hugo sets one treasure at the start of the windowsill row. Mom stands nearby, smiling. The sill and the three treasures look the same as on page 1."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "Into the wood",
+          "summary": "One misty spring morning Hugo and Mom walk out of the back gate and into the little wood, hand in hand. Hugo's pocket is empty.",
+          "causeFromPrevious": "Walks are where treasures come from, so a new walk begins today.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "The family's back gate stands open behind them. A dirt path winds into light mist among ferns and small spring flowers. Hugo wears his yellow raincoat, navy striped shirt, gray trousers and red rain boots. Mom wears a plum purple rain jacket, rust orange scarf, blue jeans and brown boots. Hand..."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "First turn: the stream",
+          "summary": "The first turn is at the stream, by the wooden footbridge. Hugo picks up a smooth, round pebble, and it goes into his pocket.",
+          "causeFromPrevious": "They walk along the path and reach the first turn, so Hugo does what he always does.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "A little stream trickles beside the wooden footbridge. Hugo holds a smooth, round gray pebble. Mom beside him. Light mist, green ferns, wildflowers."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Second turn: the log",
+          "summary": "The second turn is at a fallen log, all green with moss. Hugo picks up a gray feather and tests it on Mom's nose. Achoo! Into the pocket.",
+          "causeFromPrevious": "They cross the footbridge and come to the next turn, where Hugo finds another treasure.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "A big mossy log beside the path. Hugo tickles Mom's nose with a gray feather. Mom is mid-sneeze and smiling. The pebble is already in his pocket."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Third turn: the tall pine",
+          "summary": "The third turn is under the tall pine. Pinecones lie all along this path, and nowhere else in the wood. Hugo looks at nearly every one, and picks one.",
+          "causeFromPrevious": "They walk on from the log and reach the tall pine, where there are many treasures to choose from.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "A tall pine with many pinecones scattered along this stretch of path only. Hugo crouches and studies one pinecone. Mom waits patiently beside him."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "The stone wall and snails",
+          "summary": "The path ends at an old stone wall. Hugo and Mom walk along it, counting snails. They count seven. The snails are not in a hurry, and nobody else is.",
+          "causeFromPrevious": "The path leads on from the pine and ends at the old stone wall, where there is something else to look at.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "An old mossy stone wall where three paths meet. Seven small snails sit on the stones. Hugo points as they count, hand in hand with Mom. The mist is still light, and the three paths can still be seen. Three treasures are in his pocket."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "The fog comes",
+          "summary": "When they look up, a soft white fog has come in. The far trees are gone. Only the wall and the nearest trees are still there.",
+          "causeFromPrevious": "They were slowly counting snails and did not see the fog rolling in.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Soft white fog fills the wood, pretty and calm. Only the stone wall and a few close trees show. Hugo and Mom look up, hand in hand."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "Three paths look the same",
+          "summary": "Three paths go from the wall into the white, and in the fog they all look the same. Mom looks at each one. \"I'm not sure which one is ours.\"",
+          "causeFromPrevious": "The fog hides everything beyond the wall, so the three paths can no longer be told apart.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Three similar dirt paths lead into white fog from the wall. Mom looks calmly at each one, thinking. Hugo holds her hand."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "The middle path",
+          "summary": "Hugo picks the middle path, because it looks right. Off they go along it, hand in hand, into the soft white fog.",
+          "causeFromPrevious": "Mom is not sure, so Hugo chooses for himself the path that looks right.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Hugo points to the middle path and leads the way, hand in hand with Mom. The fog is soft and white all around them."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "The brambles",
+          "summary": "The middle path ends at a big bramble patch. \"We never met you,\" Hugo tells the brambles. They turn around and walk back to the stone wall.",
+          "causeFromPrevious": "The middle path only looked right, so it leads to brambles instead of home.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "A big tangled bramble patch blocks the path. Hugo speaks to it politely. Mom smiles and turns back with him. Soft fog all around."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "The stream is everywhere",
+          "summary": "At the wall they stand still and listen for the stream. Trickle, trickle. It is in front. Trickle, trickle. It is behind. Hugo points both ways at once. (One short line for little ones.)",
+          "causeFromPrevious": "The path was wrong, so they stop and listen for which way the stream is.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Hugo and Mom stand very still by the stone wall in the fog. Hugo holds one arm out each way, pointing in two directions at once. Mom listens."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "Sitting and the prickly pocket",
+          "summary": "They sit down on the low stone wall. It is very quiet. Hugo puts a hand in his pocket, and something prickly is in there. It is the pinecone.",
+          "causeFromPrevious": "The sound gives no answer, so they sit quietly, and Hugo's hand finds his pocket.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Hugo and Mom sit side by side on the low wall in quiet fog. Hugo's hand is in his yellow raincoat pocket, the pinecone just showing."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "Treasures in a row",
+          "summary": "Hugo takes out the treasures and lays them in a row on the wall, just like on the windowsill. First the pebble, then the feather, then the pinecone.",
+          "causeFromPrevious": "Feeling the pinecone, Hugo remembers his treasures and does what he always does at home.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Pebble, feather and pinecone lie in a neat row on the flat top of the stone wall. Hugo arranges them. Mom watches with interest."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "The last one is first",
+          "summary": "Hugo touches the last one in the row. \"The pinecone was last, so the tall pine is first.\" He bends down by each path in turn. On the last one lies a pinecone, and then another.",
+          "causeFromPrevious": "Looking at the row, Hugo sees that the pinecone came last, so it must come first on the way home.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Hugo's finger rests on the pinecone in the row. He crouches by the third path, where a pinecone lies on the ground and another beyond it. Mom stays beside him."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "Leading to the pine",
+          "summary": "The treasures go back into the pocket. \"This way,\" says Hugo, and he leads Mom by the hand from pinecone to pinecone, until the tall pine comes out of the fog.",
+          "causeFromPrevious": "The pinecones show Hugo the path, so he follows them and leads Mom.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Hugo in front, holding Mom's hand, walks from pinecone to pinecone. The tall pine shows faintly out of the white fog ahead."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "The feather and the log",
+          "summary": "After the pinecone, the feather. Hugo looks past the pine for something long and green and low. There it is in the white: the mossy log.",
+          "causeFromPrevious": "The pine is found, and in the row the feather comes next.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "The tall pine stands behind them. Ahead the long green mossy log appears in the fog. Hugo points to it. Hand in hand."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "The pebble and the bridge",
+          "summary": "After the feather, the pebble. Hugo leads on past the log, and there is the stream and the wooden footbridge. Their feet go bump, bump, bump across it.",
+          "causeFromPrevious": "The log is found, and the pebble is next in the row, so Hugo leads on to the stream.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Hugo and Mom cross the wooden footbridge over the little stream, boots thumping. Fog is still soft around them."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "The fog lifts",
+          "summary": "On the other side the fog is getting thin, and the sun comes through. There is the back gate, just where they left it.",
+          "causeFromPrevious": "The footbridge was the last turn before home, so the gate is next.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Fog thinning, gold sunlight through the trees. The back gate stands ahead at the end of the path. Hugo and Mom are hand in hand."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "Three more treasures",
+          "summary": "Hugo puts three more treasures in the row on the windowsill: first the pebble, then the feather, then the pinecone. \"Which way is lunch?\" asks Mom. \"This way,\" says Hugo.",
+          "causeFromPrevious": "They are safely home, so Hugo adds his treasures to the row as always.",
+          "characters": [
+            "Hugo",
+            "Mom"
+          ],
+          "visualState": "Indoors at the window, clear and sunny with no fog. The windowsill row now has six treasures: acorn, snail shell, duck-shaped stick, pebble, feather, pinecone. Hugo points toward the kitchen. Mom smiles."
+        }
+      ]
+    },
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "revise",
+        "overall": "A gentle, well-built story that follows the plan closely, and the retelling got the fog, the wrong path and the treasure-order solution. A few small wording slips and some page-length and repetition problems remain, and Mom's worry is not shown as a reason Hugo leads.",
+        "issues": [
+          {
+            "page": 3,
+            "problem": "The plan says the morning is spring and the pocket is empty; the draft adds \"misty\", which pre-announces the fog and is not in the plan. It also makes page 8's fog less of a surprise.",
+            "fix": "Change \"misty spring morning\" to \"spring morning\".",
+            "severity": "minor"
+          },
+          {
+            "page": 15,
+            "problem": "The page is compressed: Hugo's reasoning, the checking of each path and the pinecones all happen in quick succession, and the listener asked how he knew which path. It is also 30+ words.",
+            "fix": "Shorten the lines and show the checking plainly: \"Hugo touched the pinecone. 'Last one, so the pine is first.' He peeked down each path. On the last lay a pinecone.\"",
+            "severity": "major"
+          },
+          {
+            "page": 2,
+            "problem": "The listener asked why the first one goes first. The plan wants this as a plain habit only, so the page should just state the habit clearly, and it does, but \"first one first\" reads oddly.",
+            "fix": "Say it as a plain habit: \"At home each one went in the row after the one before. First one first.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 11,
+            "problem": "\"We never met you\" may puzzle the listener, but the plan has this line, so it stays. The last sentence lacks a subject and feels abrupt.",
+            "fix": "Keep the line; add a quiet beat: \"Then Hugo and Mom turned around and walked back to the stone wall.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "At 27 words the page is at the limit, and the repeated trickle lines are longer than a toddler needs. The notes say this page can be one short line.",
+            "fix": "Trim to: \"They listened. Trickle, trickle. In front? Behind? Hugo pointed both ways at once.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 20,
+            "problem": "The listener asked how Hugo knew the way to lunch. The ending is planned, but the last line works better if Mom's question is clearly a grown-up asking a child to lead, and the page is near the word limit.",
+            "fix": "Keep the lines; shorten the row sentence: \"Hugo put three more treasures in the row. Pebble, feather, pinecone.\"",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.8,
+        "retelling": "Wanted: Not said directly; Hugo and Mom wanted to find their way back from the wood after the fog came in.\nWhat went wrong: A thick fog came in and Hugo and Mom could not tell which path was theirs. Why: The fog made the three paths look the same.\nTries: Mom looked at each of the three paths. (failed: They all looked the same, so she was not sure which was theirs.); Hugo picked the middle path because it looked right. (failed: It ended at a big bramble patch, so it was the wrong way.); They listened for the stream. (failed: The trickle seemed to come from in front and behind, so it did not show a direction.)\nSolved: Hugo laid out his treasures in order, worked out the pine came first going home, and followed the pinecones to the pine, then the log, then the stream.\nEnding: They crossed the bridge, reached the back gate in the sun, Hugo added three treasures to his windowsill row, and Mom asked about lunch.\nConfusing: page 2: Wait, why does the first one go first in the row? And what does the order have to do with anything? | page 6: Why did Hugo pick only one pinecone when there were so many? | page 7: Why did they walk along the wall counting snails? Where was the path that they came on? | page 11: Who are the brambles, and why did Hugo say 'We never met you'? | page 14: Why did Hugo lay out the treasures on the wall? | page 15: Why does the last treasure mean the pine is first? And why did he look for pinecones on the paths? | page 15: Wait, how did he know which path was right? Did he check all three? | page 20: Where did the windowsill treasures come from all of a sudden? Did they already have an acorn, shell and stick, and why are there three more? | page 20: How did Hugo know the way to lunch?",
+        "round": "draft"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A calm, well-ordered draft that follows the plan closely, and the retelling got most of it. A few small wording slips remain, and one page has a real gap: the fix does not quite show how Hugo knows which path the pinecones are on.",
+        "issues": [
+          {
+            "page": 15,
+            "problem": "The listener asks how Hugo knew the pinecone path was the right one. The reasoning \"last, so the pine is first\" is compressed and hard for a three-year-old to follow.",
+            "fix": "Say the habit plainly in Hugo's words: \"Last one found, first one going home. The pine!\" Keep the pinecones lying on the last path.",
+            "severity": "major"
+          },
+          {
+            "page": 13,
+            "problem": "The listener was unsure whether the pebble and feather were still in the pocket. The pinecone is called a surprise, but the page only says something prickly.",
+            "fix": "Add a few plain words: \"The pebble and the feather were in there too, and something prickly. It was the pinecone.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "The listening attempt is told with a question, \"In front? Behind?\", instead of the planned lines saying where the sound was. The listener may not see why it failed.",
+            "fix": "Use the planned lines: \"Trickle, trickle. It was in front of them. Trickle, trickle. It was behind them. Hugo pointed both ways at once.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 20,
+            "problem": "\"Three more treasures\" may confuse the listener, because the sample says they go in the row \"First the pebble, then the feather, then the pinecone.\" The draft drops the order.",
+            "fix": "Restore the order from the sample: \"First the pebble, then the feather, then the pinecone.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 3,
+            "problem": "The listener asks why the pocket is empty. The plan states it plainly, and the page already says it. It is only a little abrupt.",
+            "fix": "Optionally keep as is. No change is needed beyond the plan's plain statement.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.85,
+        "retelling": "Wanted: Hugo wanted to collect a treasure at each turn of the path on a walk with Mom, and later to get back home.\nWhat went wrong: Fog came in at the stone wall and Hugo and Mom could not tell which of three paths was the way home. Why: Fog hid the far trees and the three paths looked the same, and they had walked along the wall counting snails.\nTries: Hugo picked the middle path because it looked right. (failed: It ended at a bramble patch.); They listened for the stream. (failed: They could not tell where the sound came from, in front or behind.)\nSolved: Hugo laid out his treasures in the order found, saw the pinecone was last so the pine was first, and followed pinecones, then the log, then the stream back to the gate.\nEnding: They reached the back gate as the fog thinned, Hugo added three treasures to the windowsill, and Mom asked about lunch.\nConfusing: page 3: Why is Hugo's pocket empty, and why does that matter? | page 6: Why did Hugo pick a pinecone when there were so many, and why does the story say pinecones are only on this path? | page 11: Why does Hugo tell the brambles 'We never met you'? | page 13: Wait, when did Hugo put the pebble and feather in the pocket still there, and why was the pinecone a surprise? | page 15: Why does the last treasure mean the pine is first? What does 'first' mean for the way home? | page 15: Which path was the right one, and how did Hugo know the pinecones were on it? | page 20: Why does the story say 'three more treasures' when the windowsill treasures were already there, and what happened to the treasures from the pocket? | page 7: Why were they counting snails, and what does 'nobody else was' in a hurry mean?",
+        "round": "rewrite"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A calm, well-ordered draft that follows the plan closely and keeps its rules. Most confusion comes from the key turn (pages 15, 17) being told too tersely. A few small lines need plainer words or a trim.",
+        "issues": [
+          {
+            "page": 15,
+            "problem": "The listener could not follow why the last treasure found goes first going home. \"Last one found, first one going home\" is stated but not shown as simple as the row on page 14.",
+            "fix": "Say it plainly with the row in view: \"The pinecone was last in the row. So going home, the pine comes first.\" Keep the peek down each path and the pinecones.",
+            "severity": "major"
+          },
+          {
+            "page": 17,
+            "problem": "The feather is gray, yet Hugo looks for something long and green and low. Listeners won't link the feather to the mossy log; the feather's own place is not said.",
+            "fix": "Add a few plain words: \"The feather came from the mossy log.\" Then he looks past the pine for something long and green and low.",
+            "severity": "major"
+          },
+          {
+            "page": 9,
+            "problem": "Listener asked how three paths appear when they came on one path. The wall is where the pine path ended, so the paths begin at the wall.",
+            "fix": "Say plainly that the pine path ended at the wall, and that three paths now start there. Keep all three looking the same.",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "The stream sounding both in front and behind confuses; it does not say why the sound does not help.",
+            "fix": "Add a few plain words after Hugo points both ways, such as: \"The sound did not say which way.\" Keep the pointing joke last.",
+            "severity": "minor"
+          },
+          {
+            "page": 11,
+            "problem": "\"We never met you\" to the brambles is unclear as a joke; the listener asked who is being spoken to.",
+            "fix": "Make the brambles clearly the listener: \"Hugo looked at the prickly brambles. 'We never met you,' he told them.\" Keep the line and turn back.",
+            "severity": "minor"
+          },
+          {
+            "page": 7,
+            "problem": "A listener wonders why they walk along the wall counting snails. It is a gentle, planned moment, but the snails are not introduced.",
+            "fix": "Add a few words: \"Snails were creeping along the wall.\" Keep the count of seven and the last line.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.8,
+        "retelling": "Wanted: Hugo wanted to collect a treasure at each turn of the path on his walk, and later to find the way home.\nWhat went wrong: Fog came in at the stone wall and Hugo and Mom could not tell which of three paths was theirs. Why: The fog hid the far trees and the three paths looked the same.\nTries: Hugo picked the middle path because it looked right. (failed: It ended at a bramble patch, so it was the wrong path.); They stood still and listened for the stream. (failed: The trickle sounded like it came from both in front and behind, so it did not show a direction.)\nSolved: Hugo laid out his treasures, remembered the last one found goes first going home, and followed the pinecones back past the pine, log and stream.\nEnding: They reached the back gate as the fog cleared, Hugo added three treasures to his windowsill row, and Mom asked about lunch.\nConfusing: page 7: Wait, why did they walk along the wall counting snails, and why did the path end at a wall? | page 9: Wait, how did they get from the pine path to the wall and why are there three paths now when they came on one path? | page 11: Who are the brambles that 'we never met you' is said to, and why did Hugo say that? | page 12: Why did the stream sound like it was in front and behind at once? | page 15: Why does the last one found go first going home? Who made that rule? | page 17: Why did the feather come next, and why look for something long and green and low when the feather is gray? | page 20: Why does Hugo put three treasures on the windowsill in the same order as found, when the row is the order found and the walk's order was pebble, feather, pinecone?",
+        "round": "final"
+      },
+      {
+        "round": "last",
+        "verdict": "revise",
+        "overall": "The last read stopped at 2, and 2 were mended.",
+        "issues": [
+          {
+            "page": 5,
+            "problem": "\"it\" isn't clear when it is heard. It seems to mean: the gray feather, but the sentence before is about Mom's nose and a sneeze. \"Into the pocket it went.\"",
+            "fix": "Into the pocket went the feather.",
+            "severity": "minor"
+          },
+          {
+            "page": 8,
+            "problem": "\"they\" isn't clear when it is heard. It seems to mean: Hugo and Mom, but the page before ended with the snails. \"When they looked up, a soft white fog had come in.\"",
+            "fix": "When Hugo and Mom looked up, a soft white fog had come in.",
+            "severity": "minor"
+          }
+        ]
+      }
+    ],
+    "wordsNote": [
+      "Page 15: The listener asks how Hugo knew the pinecone path was the right one. The reasoning \"last, so the pine is first\" is compressed and hard for a three-year-old to follow. (Changed since, and not read again.)"
+    ]
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "On Hugo's windowsill sat a long row of treasures. An acorn. An empty snail shell. A stick that looked like a duck, if you stood in the right place.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "They all came from walks. Hugo picked one treasure at every turn of the path. At home they went in the row in the order found. First one first.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "One spring morning, Hugo and Mom walked out of the back gate and into the little wood, hand in hand. Hugo's raincoat pocket was empty.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "The first turn was at the stream, by the wooden footbridge. Trickle, trickle. Hugo picked up a smooth, round pebble, and it went into his pocket.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "The second turn was at a fallen log, all green with moss. Hugo found a gray feather and tickled Mom's nose. Achoo! Into the pocket went the feather.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "The third turn was under the tall pine. Pinecones lay all along this path, and nowhere else in the wood. Hugo looked at nearly every one, and picked one.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "The path ended at an old stone wall. Hugo and Mom walked along it, counting snails. They counted seven. The snails were not in a hurry, and nobody else was.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "When Hugo and Mom looked up, a soft white fog had come in. The far trees were gone. Only the wall and the nearest trees were still there.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "Three paths went from the wall into the fog, and they all looked the same. Mom looked at each one. \"I'm not sure which one is ours.\"",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "Hugo picked the middle path, because it looked right. Off they went, hand in hand, into the soft white fog.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "The middle path ended at a bramble patch. \"We never met you,\" Hugo told the brambles. Then Hugo and Mom turned around and walked back to the stone wall.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "They stood very still and listened for the stream. Trickle, trickle. It was in front of them. Trickle, trickle. It was behind them. Hugo pointed both ways at once.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "They sat on the low wall. It was very quiet. In Hugo's pocket was the pebble, the feather, and something prickly. It was the pinecone.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Hugo took out his treasures and laid them in a row on the wall, just like on the windowsill. First the pebble, then the feather, then the pinecone.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Hugo touched the pinecone. \"Last one found, first one going home. The pine!\" He peeked down each path. On the last one lay a pinecone, and then another.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "The treasures went back in the pocket. \"This way,\" said Hugo. He led Mom by the hand from pinecone to pinecone, until the tall pine came out of the fog.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "After the pinecone, the feather. Hugo looked past the pine for something long and green and low. There it was in the white: the mossy log.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "After the feather, the pebble. Hugo led on past the log, and there was the stream, and the wooden footbridge. Their feet went bump, bump, bump across it.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "On the other side the fog was getting thin, and the sun came through. There was the back gate, just where they had left it.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Hugo put three more treasures in the row on the windowsill. First the pebble, then the feather, then the pinecone. \"Which way is lunch?\" asked Mom. \"This way,\" said Hugo.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 5,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.002036,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.177322,
+      "seconds": 78,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.710204,
+      "seconds": 186,
+      "error": null
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+[info] Job sample.make smp_21789fd4146b9efb_0 done in 24ms
+[info] Job character.bible cmycofj3700065aagwh416nuc done in 4ms
+[info] Job sample.make smp_21789fd4146b9efb_1 done in 1164ms
+[info] Job book.outline cmycofk04000d5aagaiykppfz done in 84950ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Last Hen Home {"storyId":"last-hen-home"}
+[info] Job book.pages cmycohdk4000g5aagqsqm9pyx done in 109273ms
+last-hen-home: words done, 20 pages, $0.598, 196s

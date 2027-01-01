@@ -1,0 +1,13 @@
+[info] Job sample.make smp_cccc3445d6a556c5_0 done in 23ms
+[info] Job character.bible cmycofnrh000a5af2b37a07xa done in 4ms
+[info] Job sample.make smp_cccc3445d6a556c5_1 done in 14ms
+[info] Job character.bible cmycofnsc000c5af2v7q5864s done in 3ms
+[info] Job sample.make smp_cccc3445d6a556c5_2 done in 4871ms
+[info] Job book.outline cmycofrk4000j5af24jd82xq0 done in 77655ms
+[warn] full rewrite: quality problems, trying again {"attempt":1,"problems":["Page 1 has 32 words; keep it to 30 words or fewer. Cut explaining and repeated details, never events.","Page 2 has 33 words; keep it to 30 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] rewrite: quality problems, trying again {"attempt":1,"problems":["Page 13 has 31 words; keep it to 30 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] rewrite: quality problems, trying again {"attempt":1,"problems":["Page 13 has 34 words; keep it to 30 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] A story was finished with something an admin should look at {"bookId":"cmycofrk3000h5af2dml4dy6w","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: One Treasure at Every Turn {"storyId":"one-treasure"}
+[info] Job book.pages cmycohfhi000m5af2ofq9ot0u done in 185687ms
+one-treasure: words done, 20 pages, $0.890, 268s

@@ -1,0 +1,1417 @@
+{
+  "story": "where-is-big-cup",
+  "until": "words",
+  "ok": true,
+  "why": "words done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Lucia and the Missing Big Cup",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Lucia",
+      "age": 5,
+      "pronouns": "she",
+      "look": "a five-year-old girl with golden brown skin, dark brown eyes and thick dark brown hair in two short pigtails, wearing a sunflower yellow apron over a white T-shirt, blue jeans and green sneakers"
+    },
+    "family": [
+      {
+        "kind": "grownup",
+        "name": "Carmen",
+        "nickname": "Abuela",
+        "relationship": "Grandma",
+        "pronouns": "she",
+        "look": "a grandmother with golden brown skin, dark brown eyes, silver-streaked dark hair in a bun and gold-rimmed glasses, wearing a turquoise blouse, a cream apron, a long navy skirt and black flat shoes",
+        "about": "Lucia's grandma. A patient baker who asks good questions."
+      }
+    ],
+    "dedication": "For Lucia who knows that two halves make a whole"
+  },
+  "costUsd": 0.7478,
+  "seconds": 226,
+  "opening": null,
+  "editorNotes": [
+    {
+      "verdict": "revise",
+      "overall": "The draft follows the approved plan closely and the retelling got nearly everything. A few confusing spots remain: the salt on page 14 has no setup, the bedtime jump on page 18 is abrupt, and page 3 has wording and rule issues.",
+      "issues": [
+        {
+          "page": 14,
+          "problem": "The salt is never set up in the recipe. Page 6 shows only the flour line, so the reader wonders where salt came from.",
+          "fix": "Keep the page, but make the salt's arrival plain: 'Next came the salt, which the card said too.' Keep the Big Spoon to Little Spoon switch and 'Nobody needed to.'",
+          "severity": "major"
+        },
+        {
+          "page": 18,
+          "problem": "The jump from muffins to bedtime is abrupt. A listener asks where the day went.",
+          "fix": "Open with a short time bridge in plain words, such as 'That night, at bedtime, Abuela ran the bath.' Keep the busy-at-bath-time line unchanged.",
+          "severity": "major"
+        },
+        {
+          "page": 3,
+          "problem": "The 'leveled with the flat edge of Abuela's spatula' clause is long and unexplained for a five-year-old. It also crowds the Big Cup and Half Cup jobs.",
+          "fix": "Show it in plain words, such as 'Big Cup did the flour, and Abuela smoothed the top flat with her spatula.' Keep Half Cup exactly half as big.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "'too much flour makes muffins as hard as rocks' switches to present tense in a past-tense story. It also reads like a stated rule.",
+          "fix": "Use the past tense: 'It was much bigger than Big Cup. Too much flour would make rock-hard muffins.' Keep the mug going back on the shelf.",
+          "severity": "minor"
+        },
+        {
+          "page": 7,
+          "problem": "The clause 'it was the only cup that held a whole cup' is a heavy explanation tacked on after the reveal, which weakens the beat of the missing cup.",
+          "fix": "End on the reveal: 'Big Cup was missing.' Then add a short line, 'The only cup for a whole cup of flour.'",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "The cookie joke ('soon there was no cookie either') leaves a listener wondering who ate it. The plan keeps the line, so this is only polish.",
+          "fix": "Keep the line as planned. Make the joke visible by putting it last, such as 'One cookie. Then, crunch, no cookie.'",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.9,
+      "retelling": "Wanted: Lucia wanted to bake banana muffins with Abuela, which needed 1 cup of flour.\nWhat went wrong: Big Cup, the only cup that holds a whole cup, was missing. Why: At first it is not said; at bedtime Big Cup is found in the bath as a boat, and Lucia played with it the night before.\nTries: Lucia looked in the drawer, the sink, the dishwasher and the cookie jar. (failed: Big Cup was not in any of those places.); Lucia tried a coffee mug for the flour. (failed: The mug was much bigger than Big Cup, so there would be too much flour and the muffins would be hard as rocks.)\nSolved: Lucia used Half Cup twice, because two halves make a whole.\nEnding: The muffins were soft, Big Cup was found in the bath, and Lucia proved two halves fill it and tucked the cups in.\nConfusing: page 3: Wait, why are we hearing about last Saturday and the coffee cake when today is muffins? | page 3: What does 'leveled' mean, and why does the spatula matter? | page 4: Why are spoons suddenly here, and what are they for in this story? | page 5: What is the rule for, and why does Lucia jingle the ring? | page 9: Who ate the cookie? Did Lucia eat it? | page 11: What is a half, and how does Lucia know two halves make a whole? | page 14: Why did Lucia nearly pick Big Spoon, and why didn't anybody say anything? | page 14: Where did the salt go in the recipe? The card only said flour. | page 18: Wait, it's suddenly bedtime. Where did the rest of the day go? | page 18: Why did Lucia put Big Cup in the bath last night and not tell anyone?",
+      "round": "draft"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A warm, well-built story that follows the approved plan, and the listener retold nearly all of it. A few pages need plainer words: the spatula on page 3 is not clearly Abuela's tool that Lucia also uses, and the mug joke and the bath-time reveal could land more clearly.",
+      "issues": [
+        {
+          "page": 12,
+          "problem": "The listener asked where the spatula came from. It appeared as Abuela's on page 3, and Lucia now uses it with no sign it is the same one.",
+          "fix": "Say it is the same spatula: Lucia took Abuela's spatula and leveled the flour with its flat edge. Keep the flat edge wording.",
+          "severity": "major"
+        },
+        {
+          "page": 3,
+          "problem": "The spatula shows up as a passing detail after the cups, so the listener thought it mattered little and it could be missed. The last-Saturday framing also confused the listener.",
+          "fix": "Keep it short: say last Saturday Big Cup held the flour and Abuela smoothed it flat with her spatula, then the Half Cup sugar line.",
+          "severity": "minor"
+        },
+        {
+          "page": 7,
+          "problem": "The last line, 'The only cup for a whole cup of flour,' is a fragment that tacks the reason on after the reveal. It sits oddly, but the listener did follow why the missing cup is a problem.",
+          "fix": "Put the reason before the reveal, in a full sentence, so Big Cup is missing lands last.",
+          "severity": "minor"
+        },
+        {
+          "page": 18,
+          "problem": "'Very busy at bath time last night' is the approved hidden-reveal line, but the listener asked how Big Cup got in the bath and why it is a boat.",
+          "fix": "Keep the line but make it clearer: Big Cup floated like a boat. Then the last line says only that Lucia had been very busy at bath time last night.",
+          "severity": "minor"
+        },
+        {
+          "page": 14,
+          "problem": "'Next came the salt, which the card said too' adds a small explanation. 'Nobody needed to' is a joke the listener found vague.",
+          "fix": "Keep the page simple: Next came the salt. Big Spoon stopped, Little Spoon got the job. Keep the approved final line.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.85,
+      "retelling": "Wanted: Lucia wanted to bake banana muffins with Abuela, which needed 1 cup of flour.\nWhat went wrong: Big Cup, the only cup that measures a whole cup, was missing. Why: Lucia had used Big Cup as a boat in the bath the night before, but the words only show this at the end and never say she forgot it there.\nTries: Lucia looked in the drawer, the sink, the dishwasher and the cookie jar. (failed: Big Cup was not in any of those places.); Lucia took a coffee mug to measure the flour. (failed: The mug was much bigger than Big Cup, so it would make too much flour and rock-hard muffins.)\nSolved: Lucia filled Half Cup with flour two times, because two halves make a whole.\nEnding: The muffins were soft, Lucia found Big Cup in the bath, washed it, checked that two Half Cups filled it, and put the cups away.\nConfusing: page 3: Wait, why are we hearing about last Saturday's coffee cake? What does Abuela smoothing the top have to do with today? | page 4: Where did the Spoon Family come from? Why is a ring of spoons suddenly here, and are they alive like the cups? | page 5: What does the rule mean, and why does Lucia jingle the ring? | page 9: Who ate the cookie? Why does the cookie matter? | page 11: How does Lucia know two halves make a whole, and why didn't she use Third Cup or Little Quarter? | page 12: Where did the spatula come from? Earlier it was Abuela's, and now Lucia is using it. | page 14: Why does the salt need the Little Spoon, and what does 'Nobody said a word, nobody needed to' mean? | page 18: Wait, how did Big Cup get in the bath? Who put it there, and why is it a boat? | page 18: Why does the bath happen at bedtime after the muffins, and what does 'very busy at bath time last night' mean? | page 19: Why does Lucia pour water into Big Cup again? Did she already know it would fit?",
+      "round": "rewrite"
+    },
+    {
+      "verdict": "revise",
+      "overall": "The draft follows the plan well and a child can retell the main problem, the tries and the fix. A few lines add a rule the plan does not have or confuse the setup, and page 3 has one detail that contradicts the story's own cast.",
+      "issues": [
+        {
+          "page": 7,
+          "problem": "\"Only Big Cup holds a whole cup of flour\" states the reason aloud in a flat, explanatory way that the plan page does not have, and it also confused the listener.",
+          "fix": "Cut that sentence. Let the recipe card's \"1 cup of flour\" from page 6 carry the need, and keep the list of cups ending in \"Big Cup was missing.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 3,
+          "problem": "Page 3 is set last Saturday with coffee cake, and the listener was briefly unsure why, since today is muffin day. The plan says it is the cups' example.",
+          "fix": "Begin with plain words like \"Baking needed the cups. Last Saturday, for the coffee cake, all four red cups stood in a row on the counter.\" Keep Big Cup on the flour and Half Cup on the sugar.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "The spoon rule is set up with no hint of why it is here, so the listener asked what it has to do with the missing cup.",
+          "fix": "Keep the rule word for word. Add a short plain lead such as \"Abuela had a baking rule\" so the listener knows it is about measuring, and the page 14 salt payoff lands.",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "The cookie vanishing (\"crunch, no cookie\") leaves the listener wondering who ate it.",
+          "fix": "Show it plainly, e.g. \"There was one cookie. Then, crunch, no cookie, and crumbs on Lucia's chin.\" This stays a gentle joke with no blame.",
+          "severity": "minor"
+        },
+        {
+          "page": 18,
+          "problem": "\"Lucia had been very busy at bath time last night\" leaves the listener unsure who had the cup. Listeners asked how Big Cup got into the bath.",
+          "fix": "Keep the line as the only explanation, per the notes. Make the boat image clearer so the joke reads as the answer: \"Big Cup floated there like a little boat. Lucia had been very busy at bath time last night.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 19,
+          "problem": "The water test is not framed, so the listener asked what Lucia was checking.",
+          "fix": "Add a plain beat before the pour, such as \"Lucia wanted to see if her idea was right.\" Keep \"It filled right to the top\" and the repeated \"Two halves make a whole.\"",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.85,
+      "retelling": "Wanted: Lucia wanted to measure 1 cup of flour to bake banana muffins with Abuela.\nWhat went wrong: Big Cup, the only cup that holds a whole cup, was missing from the set. Why: Not said at the time; at the end Big Cup is found in the bath, and the words say Lucia was busy at bath time last night, so she seems to have left it there.\nTries: Lucia looked for Big Cup in the drawer, the sink, the dishwasher and the cookie jar. (failed: Big Cup was not in any of those places.); Lucia took a coffee mug to use instead. (failed: It was much bigger than Big Cup and would put in too much flour, making rock-hard muffins.)\nSolved: Lucia used Half Cup twice, leveling it with the spatula each time, because two halves make a whole.\nEnding: The muffins came out soft, Big Cup was found in the bath and washed, Lucia checked that two Half Cups filled it, and she put the cups away to sleep.\nConfusing: page 3: Why is this about last Saturday and the coffee cake? I thought we were baking muffins today. | page 4: Who are the Spoon Family? Where did they come from all of a sudden? | page 5: What does 'big spoon, big job' have to do with finding the cup? | page 7: Why does it say only Big Cup holds a whole cup? What about the other cups? | page 9: Why did Lucia look in the cookie jar, and who ate the cookie? | page 14: Why did nobody say a word? What did the salt have to do with anything? | page 18: Wait, how did Big Cup get into the bath? Why was Lucia busy at bath time last night? | page 18: Why does it say Lucia was in a bathrobe and then in pajamas, and did she see the cup before? | page 19: Why did Lucia pour water in to test the cup? What was she checking?",
+      "round": "final"
+    },
+    {
+      "round": "last",
+      "verdict": "revise",
+      "overall": "The last read stopped at 5, and 4 were mended.",
+      "issues": [
+        {
+          "page": 18,
+          "problem": "Wait, how did Big Cup get into the bath? Did Lucia take it there last night, and why didn't anyone say so? \"Lucia had been very busy at bath time last night.\"",
+          "fix": "Left as it was.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "\"She\" isn't clear when it is heard. It seems to mean: Lucia (Abuela was just named too). \"She jingled the ring to the beat of it.\"",
+          "fix": "Lucia jingled the ring to the beat of it.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "\"it\" isn't clear when it is heard. It seems to mean: the coffee mug, after muffins and Big Cup were named. \"Back it went on the shelf.\"",
+          "fix": "Back the mug went on the shelf.",
+          "severity": "minor"
+        },
+        {
+          "page": 11,
+          "problem": "\"She\" isn't clear when it is heard. It seems to mean: Lucia, but Half Cup was spoken of last. \"She thought for a long time.\"",
+          "fix": "Lucia thought for a long time.",
+          "severity": "minor"
+        },
+        {
+          "page": 19,
+          "problem": "\"It\" isn't clear when it is heard. It seems to mean: Big Cup, but water and Half Cups were spoken of last. \"It filled right to the top.\"",
+          "fix": "Big Cup filled right to the top.",
+          "severity": "minor"
+        }
+      ]
+    }
+  ],
+  "outline": {
+    "title": "Lucia and the Missing Big Cup",
+    "premise": "On a Saturday baking morning, Lucia finds Big Cup missing from the Cup Family and works out how to measure one cup of flour without it.",
+    "worldRule": "The recipe needs exactly one cup of flour, and too much flour makes muffins as hard as rocks, so a guess or a bigger mug will not do. Abuela leaves the missing cup for Lucia to solve, and the smaller cups always fit inside the bigger ones, so Half Cup is exactly half of Big Cup.",
+    "problem": "The banana muffin recipe needs 1 cup of flour, but Big Cup, the only cup that holds a whole cup, is missing from the Cup Family in the drawer.",
+    "goal": "Lucia wants to measure exactly one cup of flour so the banana muffins come out soft and not like rocks.",
+    "attempts": [
+      {
+        "attempt": "Lucia looks in the drawer again, then the sink, then the dishwasher, then the cookie jar.",
+        "whyItFails": "Big Cup is not in any of those places. The dishwasher holds only one fork and the cookie jar holds only one cookie."
+      },
+      {
+        "attempt": "Lucia fills a coffee mug from the shelf to use instead of Big Cup.",
+        "whyItFails": "The mug is much bigger than Big Cup, and too much flour makes muffins as hard as rocks."
+      }
+    ],
+    "turningPoint": "Lucia looks at the three cups left and remembers that Half Cup is exactly half as big as Big Cup, so she thinks: two halves make a whole.",
+    "resolution": "Lucia fills Half Cup with flour, levels it with the flat edge of a spatula and tips it into the bowl, twice. The muffins bake soft. Later she finds Big Cup in the bathtub, and two Half Cups of clean water fill it to the top, proving her idea right.",
+    "kidSummary": [
+      "Lucia loves baking banana muffins with Abuela on Saturdays.",
+      "But today Big Cup is missing, so Lucia cannot measure one cup of flour.",
+      "Lucia looks in the drawer, the sink, the dishwasher and the cookie jar, but Big Cup is not there.",
+      "Lucia tries a coffee mug, but it is much too big and the muffins would turn hard as rocks.",
+      "So Lucia remembers that Half Cup is half of Big Cup, and she fills it two times.",
+      "The muffins come out soft, and later Big Cup turns up in the bathtub, so the cups are tucked in for the night."
+    ],
+    "lessonShown": "Lucia keeps thinking when the obvious answers fail. She tries the places to look and the mug, then uses what she knows about the cups to make her own answer.",
+    "setups": [
+      {
+        "item": "Half Cup is exactly half as big as Big Cup",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 11
+      },
+      {
+        "item": "Flour is leveled with the flat edge of a spatula",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 12
+      },
+      {
+        "item": "The spoon rule: Big spoon, big job. Little spoon, little job.",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 14
+      },
+      {
+        "item": "Shelf of coffee mugs and the cookie jar in the kitchen",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 10
+      },
+      {
+        "item": "Recipe card says 1 cup of flour",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 13
+      },
+      {
+        "item": "The four red cups nest inside each other in the drawer",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "Two halves make a whole, said again at the bathroom water test",
+        "setUpOnPage": 11,
+        "paysOffOnPage": 19
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "Lucia wears her sunflower yellow apron over a white T-shirt, blue jeans and green sneakers, with two short pigtails and no glasses.",
+        "fromPage": 1,
+        "toPage": 17
+      },
+      {
+        "fact": "Abuela wears gold-rimmed glasses, a turquoise blouse, a cream apron, a long navy skirt and black flat shoes, with her silver-streaked hair in a bun.",
+        "fromPage": 1,
+        "toPage": 17
+      },
+      {
+        "fact": "The four cups are bright red metal nested cups with no faces, and the spoons are small silver plain spoons on a jingly ring with no faces.",
+        "fromPage": 2,
+        "toPage": 20
+      },
+      {
+        "fact": "Big Cup is in no picture from page 7 until the bathtub on page 18.",
+        "fromPage": 7,
+        "toPage": 17
+      },
+      {
+        "fact": "It is Saturday morning in the kitchen with warm light, flour dust and spotty bananas, and Lucia stands on the step stool.",
+        "fromPage": 6,
+        "toPage": 17
+      },
+      {
+        "fact": "Lucia wears a bathrobe at bath time and pajamas in the evening kitchen, with no apron.",
+        "fromPage": 18,
+        "toPage": 20
+      },
+      {
+        "fact": "Only Abuela handles the hot oven and the hot water.",
+        "fromPage": 16,
+        "toPage": 19
+      }
+    ],
+    "characters": [
+      {
+        "name": "Lucia",
+        "species": "a five-year-old girl, small next to Abuela",
+        "look": "golden brown skin, dark brown eyes, thick dark brown hair in two short pigtails, no glasses; sunflower yellow apron over a white T-shirt, blue jeans and green sneakers; later a bathrobe, then pajamas"
+      },
+      {
+        "name": "Abuela",
+        "species": "a grandmother, taller than Lucia",
+        "look": "golden brown skin, dark brown eyes, silver-streaked dark hair in a bun, gold-rimmed glasses; turquoise blouse, cream apron, long navy skirt and black flat shoes"
+      },
+      {
+        "name": "Big Cup",
+        "species": "a bright red metal measuring cup that holds one cup, the biggest of four nested red cups, a plain tool with no face",
+        "look": "bright red metal, biggest of the four cups, no face; it is only seen in the story on pages 2 and 3, and again on pages 18 to 20"
+      },
+      {
+        "name": "Half Cup",
+        "species": "a bright red metal measuring cup, exactly half as big as Big Cup, a plain tool with no face",
+        "look": "bright red metal, second biggest of the four cups, no face"
+      },
+      {
+        "name": "Third Cup",
+        "species": "a bright red metal measuring cup, smaller than Half Cup, a plain tool with no face",
+        "look": "bright red metal, third biggest, no face"
+      },
+      {
+        "name": "Little Quarter",
+        "species": "a bright red metal measuring cup, the smallest of the four, a plain tool with no face",
+        "look": "bright red metal, smallest cup, no face"
+      },
+      {
+        "name": "Little Spoon",
+        "species": "a small silver measuring spoon, the teaspoon, a plain tool with no face",
+        "look": "small and silver, on a jingly metal ring with Big Spoon, no face, never talks or moves by itself"
+      },
+      {
+        "name": "Big Spoon",
+        "species": "a larger silver measuring spoon, the tablespoon, a plain tool with no face",
+        "look": "bigger silver spoon on the same jingly metal ring as Little Spoon, no face, never talks or moves by itself"
+      }
+    ],
+    "endingEcho": "The book opens with Lucia and Abuela baking together on a Saturday morning, and ends with the cups nested in the drawer like a family going to sleep, tucked in for the night.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Saturday baking",
+        "summary": "Every Saturday morning, Lucia and Abuela bake together in the warm kitchen. They bake pies, coffee cake and the best banana muffins in the whole world. Today it is banana muffins.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Lucia",
+          "Abuela"
+        ],
+        "visualState": "Warm Saturday morning kitchen light, Lucia in her sunflower yellow apron over a white T-shirt beside Abuela in her cream apron, a flour jar and a big bowl on the counter."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "The Cup Family",
+        "summary": "Baking needs the Cup Family. Big Cup, Half Cup, Third Cup and Little Quarter live in the drawer, one inside another, biggest to smallest, like a family going to sleep.",
+        "causeFromPrevious": "Baking starts with measuring, so Lucia needs the cups.",
+        "characters": [
+          "Lucia",
+          "Big Cup",
+          "Half Cup",
+          "Third Cup",
+          "Little Quarter"
+        ],
+        "visualState": "An open drawer with four bright red metal cups nested in a stack, Big Cup biggest on the outside, Lucia peeking in beside it."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "Last Saturday's cups",
+        "summary": "Last Saturday all four red cups stood in a row on the counter for the coffee cake. Big Cup did the flour. Half Cup, exactly half as big as Big Cup, did the sugar. Abuela leveled the flour with the flat edge of a spatula.",
+        "causeFromPrevious": "Lucia remembers how the cups did their jobs last time.",
+        "characters": [
+          "Lucia",
+          "Abuela",
+          "Big Cup",
+          "Half Cup",
+          "Third Cup",
+          "Little Quarter"
+        ],
+        "visualState": "Memory scene of the four red cups in a row on the counter, a spatula beside the flour jar, Big Cup and Half Cup side by side so the size difference is clear."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "The Spoon Family",
+        "summary": "The Spoon Family live together on a jingly ring, like a bunch of keys. Big Spoon does the big jobs. Little Spoon does the tiny jobs, like the salt.",
+        "causeFromPrevious": "After the cups, Lucia thinks of the spoons that work with them.",
+        "characters": [
+          "Lucia",
+          "Little Spoon",
+          "Big Spoon"
+        ],
+        "visualState": "The spoon ring hangs by the counter with a small silver teaspoon and a larger silver tablespoon on the same ring, Lucia giving it a jingle."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "The spoon rule",
+        "summary": "Abuela has a rule, and Lucia knows it by heart and jingles the ring to it: \"Big spoon, big job. Little spoon, little job.\"",
+        "causeFromPrevious": "Abuela taught the spoon rule so each spoon gets its right job.",
+        "characters": [
+          "Lucia",
+          "Abuela",
+          "Little Spoon",
+          "Big Spoon"
+        ],
+        "visualState": "Lucia holding up the jingly spoon ring and smiling, Abuela watching with a gentle smile."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "Today's recipe",
+        "summary": "Lucia climbs on the step stool. On the counter are three spotty bananas, a big bowl and the flour jar. The recipe card is propped up. The first line says: 1 cup of flour.",
+        "causeFromPrevious": "The baking morning begins, so Lucia gets ready at the counter.",
+        "characters": [
+          "Lucia",
+          "Abuela"
+        ],
+        "visualState": "Lucia on the step stool in her yellow apron, three spotty bananas, a big bowl, the flour jar, the recipe card, a cookie jar on the counter and a shelf of coffee mugs behind, Abuela nearby."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "Big Cup is missing",
+        "summary": "Lucia lifts the Cup Family out of the drawer and puts them on the counter. Half Cup. Third Cup. Little Quarter. Big Cup is missing.",
+        "causeFromPrevious": "The recipe needs 1 cup of flour, so Lucia gets the cups.",
+        "characters": [
+          "Lucia",
+          "Half Cup",
+          "Third Cup",
+          "Little Quarter"
+        ],
+        "visualState": "Three red cups in a row on the counter and a gap where the fourth should be, Lucia looking puzzled. Big Cup is in no picture from here until page 18."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "Lucia decides to look",
+        "summary": "\"I'll find it,\" says Lucia. She looks in the drawer again. Then the sink. Then the dishwasher, where there is one fork. No Big Cup.",
+        "causeFromPrevious": "Big Cup is the only cup that holds one whole cup, so Lucia decides to look for it herself.",
+        "characters": [
+          "Lucia"
+        ],
+        "visualState": "Lucia with a determined face peeking into the empty drawer, the sink and the open dishwasher with a single fork, no red cup anywhere."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "Cookie jar",
+        "summary": "Lucia looks in the cookie jar, just in case. There is no Big Cup in it. There is one cookie, and soon there is no cookie either.",
+        "causeFromPrevious": "The usual places did not have Big Cup, so Lucia tries a funny one.",
+        "characters": [
+          "Lucia"
+        ],
+        "visualState": "Lucia with the cookie jar lid off, one cookie in her hand and then crumbs on her apron, no red cup in the jar."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "Second try: the mug",
+        "summary": "\"Well, baker,\" says Abuela. \"What now?\" Lucia tries a coffee mug. It is much bigger than Big Cup, and too much flour makes muffins hard as rocks. Back it goes on the shelf.",
+        "causeFromPrevious": "Searching did not work, so Lucia tries a cup from the shelf.",
+        "characters": [
+          "Lucia",
+          "Abuela"
+        ],
+        "visualState": "Lucia holding a large coffee mug up against the three red cups, Abuela nearby with raised eyebrows, the mug shelf behind."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "Two halves",
+        "summary": "Lucia looks at the three cups left on the counter. Half Cup is exactly half as big as Big Cup. She thinks for a long time. \"Two halves make a whole,\" she says, slowly.",
+        "causeFromPrevious": "The mug is too big, so Lucia looks at what she has and remembers Half Cup is half of Big Cup.",
+        "characters": [
+          "Lucia",
+          "Half Cup",
+          "Third Cup",
+          "Little Quarter"
+        ],
+        "visualState": "Lucia with her chin on her hand looking at Half Cup, the three red cups lined up on the counter."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "Fill, level, one",
+        "summary": "Lucia fills Half Cup with flour, levels it with the flat edge of a spatula, and tips it into the bowl. One.",
+        "causeFromPrevious": "Lucia's idea is two halves, so she starts with the first half.",
+        "characters": [
+          "Lucia",
+          "Half Cup"
+        ],
+        "visualState": "Lucia on the step stool, Half Cup full of flour and a spatula leveling the top, a light puff of flour dust in the air."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "Fill, level, two",
+        "summary": "Then Lucia fills Half Cup again, levels it and tips it into the bowl. Two. Abuela's eyebrows go up, and then comes a smile.",
+        "causeFromPrevious": "One half makes only half a cup, so Lucia does the second half.",
+        "characters": [
+          "Lucia",
+          "Abuela",
+          "Half Cup"
+        ],
+        "visualState": "Flour tipping from Half Cup into the bowl, Abuela smiling with her eyebrows raised, the recipe card still standing by the flour jar."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Little Spoon for salt",
+        "summary": "Next comes the salt. Lucia's hand reaches for Big Spoon, stops in the air, and switches to Little Spoon. Little job. Nobody says a word.",
+        "causeFromPrevious": "The flour is in, so the recipe moves on to salt, and Lucia remembers the spoon rule.",
+        "characters": [
+          "Lucia",
+          "Abuela",
+          "Little Spoon",
+          "Big Spoon"
+        ],
+        "visualState": "Lucia's hand over the jingly ring, choosing the small silver spoon, Abuela watching quietly with a small smile."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "Mash and stir",
+        "summary": "Lucia mashes the three bananas with a fork and stirs them into the bowl. There is flour on the counter, on the step stool and on the end of Lucia's nose.",
+        "causeFromPrevious": "The dry things are in the bowl, so now the bananas go in.",
+        "characters": [
+          "Lucia",
+          "Abuela"
+        ],
+        "visualState": "Lucia mashing bananas in the big bowl, flour dust on the counter, stool and the tip of her nose, Abuela smiling beside her."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "Into the oven",
+        "summary": "Lucia spoons the batter into the muffin tin. Abuela slides it into the hot oven. Soon the whole kitchen smells like Saturday.",
+        "causeFromPrevious": "The batter is mixed, so it is ready for the tin and the oven.",
+        "characters": [
+          "Lucia",
+          "Abuela"
+        ],
+        "visualState": "Lucia spooning batter into a muffin tin, Abuela wearing oven mitts sliding it into the oven, warm golden kitchen light."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "Soft muffins",
+        "summary": "The muffins come out and cool on the counter. Lucia bites into one. It is soft all the way through, and not one bit like a rock.",
+        "causeFromPrevious": "Two halves made the right amount of flour, so the muffins bake well.",
+        "characters": [
+          "Lucia",
+          "Abuela"
+        ],
+        "visualState": "A muffin tin of golden muffins cooling on the counter, Lucia taking a bite and smiling, Abuela beside her."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "Big Cup in the tub",
+        "summary": "At bedtime Abuela runs the bath. Lucia, in a bathrobe, looks in. There is Big Cup, floating, being a boat. Lucia was very busy at bath time last night.",
+        "causeFromPrevious": "The muffins are done and the day has turned to evening, and bath time is when Lucia finds Big Cup.",
+        "characters": [
+          "Lucia",
+          "Big Cup"
+        ],
+        "visualState": "Soft blue bathroom light, a white bathtub with Big Cup floating on the water, Lucia in a bathrobe peeking in from the doorway."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "Clean water test",
+        "summary": "In the kitchen Abuela washes Big Cup in hot soapy water. Then Lucia, in pajamas, pours in two Half Cups of clean water. It fills right to the top. \"Two halves make a whole.\"",
+        "causeFromPrevious": "Big Cup was found, so it needs a wash, and Lucia can check her idea.",
+        "characters": [
+          "Lucia",
+          "Abuela",
+          "Big Cup",
+          "Half Cup"
+        ],
+        "visualState": "Evening kitchen, Abuela at the sink with soapy water, Lucia in pajamas pouring clean water from Half Cup into the clean Big Cup, filled to the brim."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "Tucked in for the night",
+        "summary": "Lucia dries the cups and puts them away. Little Quarter goes inside Third Cup, Third Cup inside Half Cup, and Half Cup inside Big Cup, like a family going to sleep. And Lucia tucks them in for the night.",
+        "causeFromPrevious": "Big Cup is clean and back with the family, so all four go home to the drawer.",
+        "characters": [
+          "Lucia",
+          "Big Cup",
+          "Half Cup",
+          "Third Cup",
+          "Little Quarter"
+        ],
+        "visualState": "Quiet tidy kitchen at night, Lucia in pajamas closing the drawer on the four nested red cups."
+      }
+    ],
+    "setup": {
+      "homeWorld": "A warm home kitchen on Saturday morning, where Lucia and Abuela bake together every week with the Cup Family in the drawer and the Spoon Family on their jingly ring.",
+      "heroWant": "Lucia loves Saturday baking with Abuela and wants to make the best banana muffins in the whole world, measuring everything just right with the cups and spoons she knows like two little families.",
+      "innerNeed": "To keep thinking when the obvious answers fail, and to use what she knows about the cups to make her own answer (problem solving).",
+      "incitingIncident": "One Saturday, when the recipe card says 1 cup of flour, Lucia lifts the Cup Family out of the drawer and finds Big Cup missing from the stack.",
+      "whyItMatters": "Big Cup is the only cup that holds a whole cup, and Lucia wants her muffins soft, not hard as rocks. Saturday baking with Abuela is her favorite thing, and she knows every cup and spoon by heart.",
+      "whyTheHero": "Lucia is the one who knows the Cup Family best, and Abuela leaves the missing cup for her to work out. A guess or a bigger cup would ruin the flour, so Lucia has to think it through herself.",
+      "decision": "On page 8 Lucia says \"I'll find it,\" and starts looking in the drawer, the sink and the dishwasher.",
+      "journeyStartsOnPage": 9,
+      "plants": [
+        "Half Cup is exactly half as big as Big Cup (page 3, pays off on pages 11 and 19)",
+        "Flour is leveled with the flat edge of a spatula (page 3, pays off on page 12)",
+        "The spoon rule: Big spoon, big job. Little spoon, little job. (page 5, pays off on page 14)"
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "Saturday baking",
+          "summary": "Every Saturday morning, Lucia and Abuela bake together in the warm kitchen. They bake pies, coffee cake and the best banana muffins in the whole world. Today it is banana muffins.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Lucia",
+            "Abuela"
+          ],
+          "visualState": "Warm Saturday morning kitchen light, Lucia in her sunflower yellow apron over a white T-shirt beside Abuela in her cream apron, a flour jar and a big bowl on the counter."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The Cup Family",
+          "summary": "Baking needs the Cup Family. Big Cup, Half Cup, Third Cup and Little Quarter live in the drawer, one inside another, biggest to smallest, like a family going to sleep.",
+          "causeFromPrevious": "Baking starts with measuring, so Lucia needs the cups.",
+          "characters": [
+            "Lucia",
+            "Big Cup",
+            "Half Cup",
+            "Third Cup",
+            "Little Quarter"
+          ],
+          "visualState": "An open drawer with four bright red metal cups nested in a stack, Big Cup biggest on the outside, Lucia peeking in beside it."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "Last Saturday's cups",
+          "summary": "Last Saturday all four red cups stood in a row on the counter for the coffee cake. Big Cup did the flour. Half Cup, exactly half as big as Big Cup, did the sugar. Abuela leveled the flour with the flat edge of a spatula.",
+          "causeFromPrevious": "Lucia remembers how the cups did their jobs last time.",
+          "characters": [
+            "Lucia",
+            "Abuela",
+            "Big Cup",
+            "Half Cup",
+            "Third Cup",
+            "Little Quarter"
+          ],
+          "visualState": "Memory scene of the four red cups in a row on the counter, a spatula beside the flour jar, Big Cup and Half Cup side by side so the size difference is clear."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "The Spoon Family",
+          "summary": "The Spoon Family live together on a jingly ring, like a bunch of keys. Big Spoon does the big jobs. Little Spoon does the tiny jobs, like the salt.",
+          "causeFromPrevious": "After the cups, Lucia thinks of the spoons that work with them.",
+          "characters": [
+            "Lucia",
+            "Little Spoon",
+            "Big Spoon"
+          ],
+          "visualState": "The spoon ring hangs by the counter with a small silver teaspoon and a larger silver tablespoon on the same ring, Lucia giving it a jingle."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "The spoon rule",
+          "summary": "Abuela has a rule, and Lucia knows it by heart and jingles the ring to it: \"Big spoon, big job. Little spoon, little job.\"",
+          "causeFromPrevious": "Abuela taught the spoon rule so each spoon gets its right job.",
+          "characters": [
+            "Lucia",
+            "Abuela",
+            "Little Spoon",
+            "Big Spoon"
+          ],
+          "visualState": "Lucia holding up the jingly spoon ring and smiling, Abuela watching with a gentle smile."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Today's recipe",
+          "summary": "Lucia climbs on the step stool. On the counter are three spotty bananas, a big bowl and the flour jar. The recipe card is propped up. The first line says: 1 cup of flour.",
+          "causeFromPrevious": "The baking morning begins, so Lucia gets ready at the counter.",
+          "characters": [
+            "Lucia",
+            "Abuela"
+          ],
+          "visualState": "Lucia on the step stool in her yellow apron, three spotty bananas, a big bowl, the flour jar, the recipe card, a cookie jar on the counter and a shelf of coffee mugs behind, Abuela nearby."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "Big Cup is missing",
+          "summary": "Lucia lifts the Cup Family out of the drawer and puts them on the counter. Half Cup. Third Cup. Little Quarter. Big Cup is missing.",
+          "causeFromPrevious": "The recipe needs 1 cup of flour, so Lucia gets the cups.",
+          "characters": [
+            "Lucia",
+            "Half Cup",
+            "Third Cup",
+            "Little Quarter"
+          ],
+          "visualState": "Three red cups in a row on the counter and a gap where the fourth should be, Lucia looking puzzled. Big Cup is in no picture from here until page 18."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "Lucia decides to look",
+          "summary": "\"I'll find it,\" says Lucia. She looks in the drawer again. Then the sink. Then the dishwasher, where there is one fork. No Big Cup.",
+          "causeFromPrevious": "Big Cup is the only cup that holds one whole cup, so Lucia decides to look for it herself.",
+          "characters": [
+            "Lucia"
+          ],
+          "visualState": "Lucia with a determined face peeking into the empty drawer, the sink and the open dishwasher with a single fork, no red cup anywhere."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "Saturday baking",
+          "summary": "Every Saturday morning, Lucia and Abuela bake together in the warm kitchen. They bake pies, coffee cake and the best banana muffins in the whole world. Today it is banana muffins.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Lucia",
+            "Abuela"
+          ],
+          "visualState": "Warm Saturday morning kitchen light, Lucia in her sunflower yellow apron over a white T-shirt beside Abuela in her cream apron, a flour jar and a big bowl on the counter."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "The Cup Family",
+          "summary": "Baking needs the Cup Family. Big Cup, Half Cup, Third Cup and Little Quarter live in the drawer, one inside another, biggest to smallest, like a family going to sleep.",
+          "causeFromPrevious": "Baking starts with measuring, so Lucia needs the cups.",
+          "characters": [
+            "Lucia",
+            "Big Cup",
+            "Half Cup",
+            "Third Cup",
+            "Little Quarter"
+          ],
+          "visualState": "An open drawer with four bright red metal cups nested in a stack, Big Cup biggest on the outside, Lucia peeking in beside it."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "Last Saturday's cups",
+          "summary": "Last Saturday all four red cups stood in a row on the counter for the coffee cake. Big Cup did the flour. Half Cup, exactly half as big as Big Cup, did the sugar. Abuela leveled the flour with the flat edge of a spatula.",
+          "causeFromPrevious": "Lucia remembers how the cups did their jobs last time.",
+          "characters": [
+            "Lucia",
+            "Abuela",
+            "Big Cup",
+            "Half Cup",
+            "Third Cup",
+            "Little Quarter"
+          ],
+          "visualState": "Memory scene of the four red cups in a row on the counter, a spatula beside the flour jar, Big Cup and Half Cup side by side so the size difference is clear."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "The Spoon Family",
+          "summary": "The Spoon Family live together on a jingly ring, like a bunch of keys. Big Spoon does the big jobs. Little Spoon does the tiny jobs, like the salt.",
+          "causeFromPrevious": "After the cups, Lucia thinks of the spoons that work with them.",
+          "characters": [
+            "Lucia",
+            "Little Spoon",
+            "Big Spoon"
+          ],
+          "visualState": "The spoon ring hangs by the counter with a small silver teaspoon and a larger silver tablespoon on the same ring, Lucia giving it a jingle."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "The spoon rule",
+          "summary": "Abuela has a rule, and Lucia knows it by heart and jingles the ring to it: \"Big spoon, big job. Little spoon, little job.\"",
+          "causeFromPrevious": "Abuela taught the spoon rule so each spoon gets its right job.",
+          "characters": [
+            "Lucia",
+            "Abuela",
+            "Little Spoon",
+            "Big Spoon"
+          ],
+          "visualState": "Lucia holding up the jingly spoon ring and smiling, Abuela watching with a gentle smile."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Today's recipe",
+          "summary": "Lucia climbs on the step stool. On the counter are three spotty bananas, a big bowl and the flour jar. The recipe card is propped up. The first line says: 1 cup of flour.",
+          "causeFromPrevious": "The baking morning begins, so Lucia gets ready at the counter.",
+          "characters": [
+            "Lucia",
+            "Abuela"
+          ],
+          "visualState": "Lucia on the step stool in her yellow apron, three spotty bananas, a big bowl, the flour jar, the recipe card, a cookie jar on the counter and a shelf of coffee mugs behind, Abuela nearby."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "Big Cup is missing",
+          "summary": "Lucia lifts the Cup Family out of the drawer and puts them on the counter. Half Cup. Third Cup. Little Quarter. Big Cup is missing.",
+          "causeFromPrevious": "The recipe needs 1 cup of flour, so Lucia gets the cups.",
+          "characters": [
+            "Lucia",
+            "Half Cup",
+            "Third Cup",
+            "Little Quarter"
+          ],
+          "visualState": "Three red cups in a row on the counter and a gap where the fourth should be, Lucia looking puzzled. Big Cup is in no picture from here until page 18."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "Lucia decides to look",
+          "summary": "\"I'll find it,\" says Lucia. She looks in the drawer again. Then the sink. Then the dishwasher, where there is one fork. No Big Cup.",
+          "causeFromPrevious": "Big Cup is the only cup that holds one whole cup, so Lucia decides to look for it herself.",
+          "characters": [
+            "Lucia"
+          ],
+          "visualState": "Lucia with a determined face peeking into the empty drawer, the sink and the open dishwasher with a single fork, no red cup anywhere."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "Cookie jar",
+          "summary": "Lucia looks in the cookie jar, just in case. There is no Big Cup in it. There is one cookie, and soon there is no cookie either.",
+          "causeFromPrevious": "The usual places did not have Big Cup, so Lucia tries a funny one.",
+          "characters": [
+            "Lucia"
+          ],
+          "visualState": "Lucia with the cookie jar lid off, one cookie in her hand and then crumbs on her apron, no red cup in the jar."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "Second try: the mug",
+          "summary": "\"Well, baker,\" says Abuela. \"What now?\" Lucia tries a coffee mug. It is much bigger than Big Cup, and too much flour makes muffins hard as rocks. Back it goes on the shelf.",
+          "causeFromPrevious": "Searching did not work, so Lucia tries a cup from the shelf.",
+          "characters": [
+            "Lucia",
+            "Abuela"
+          ],
+          "visualState": "Lucia holding a large coffee mug up against the three red cups, Abuela nearby with raised eyebrows, the mug shelf behind."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "Two halves",
+          "summary": "Lucia looks at the three cups left on the counter. Half Cup is exactly half as big as Big Cup. She thinks for a long time. \"Two halves make a whole,\" she says, slowly.",
+          "causeFromPrevious": "The mug is too big, so Lucia looks at what she has and remembers Half Cup is half of Big Cup.",
+          "characters": [
+            "Lucia",
+            "Half Cup",
+            "Third Cup",
+            "Little Quarter"
+          ],
+          "visualState": "Lucia with her chin on her hand looking at Half Cup, the three red cups lined up on the counter."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "Fill, level, one",
+          "summary": "Lucia fills Half Cup with flour, levels it with the flat edge of a spatula, and tips it into the bowl. One.",
+          "causeFromPrevious": "Lucia's idea is two halves, so she starts with the first half.",
+          "characters": [
+            "Lucia",
+            "Half Cup"
+          ],
+          "visualState": "Lucia on the step stool, Half Cup full of flour and a spatula leveling the top, a light puff of flour dust in the air."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "Fill, level, two",
+          "summary": "Then Lucia fills Half Cup again, levels it and tips it into the bowl. Two. Abuela's eyebrows go up, and then comes a smile.",
+          "causeFromPrevious": "One half makes only half a cup, so Lucia does the second half.",
+          "characters": [
+            "Lucia",
+            "Abuela",
+            "Half Cup"
+          ],
+          "visualState": "Flour tipping from Half Cup into the bowl, Abuela smiling with her eyebrows raised, the recipe card still standing by the flour jar."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "Little Spoon for salt",
+          "summary": "Next comes the salt. Lucia's hand reaches for Big Spoon, stops in the air, and switches to Little Spoon. Little job. Nobody says a word.",
+          "causeFromPrevious": "The flour is in, so the recipe moves on to salt, and Lucia remembers the spoon rule.",
+          "characters": [
+            "Lucia",
+            "Abuela",
+            "Little Spoon",
+            "Big Spoon"
+          ],
+          "visualState": "Lucia's hand over the jingly ring, choosing the small silver spoon, Abuela watching quietly with a small smile."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "Mash and stir",
+          "summary": "Lucia mashes the three bananas with a fork and stirs them into the bowl. There is flour on the counter, on the step stool and on the end of Lucia's nose.",
+          "causeFromPrevious": "The dry things are in the bowl, so now the bananas go in.",
+          "characters": [
+            "Lucia",
+            "Abuela"
+          ],
+          "visualState": "Lucia mashing bananas in the big bowl, flour dust on the counter, stool and the tip of her nose, Abuela smiling beside her."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "Into the oven",
+          "summary": "Lucia spoons the batter into the muffin tin. Abuela slides it into the hot oven. Soon the whole kitchen smells like Saturday.",
+          "causeFromPrevious": "The batter is mixed, so it is ready for the tin and the oven.",
+          "characters": [
+            "Lucia",
+            "Abuela"
+          ],
+          "visualState": "Lucia spooning batter into a muffin tin, Abuela wearing oven mitts sliding it into the oven, warm golden kitchen light."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "Soft muffins",
+          "summary": "The muffins come out and cool on the counter. Lucia bites into one. It is soft all the way through, and not one bit like a rock.",
+          "causeFromPrevious": "Two halves made the right amount of flour, so the muffins bake well.",
+          "characters": [
+            "Lucia",
+            "Abuela"
+          ],
+          "visualState": "A muffin tin of golden muffins cooling on the counter, Lucia taking a bite and smiling, Abuela beside her."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "Big Cup in the tub",
+          "summary": "At bedtime Abuela runs the bath. Lucia, in a bathrobe, looks in. There is Big Cup, floating, being a boat. Lucia was very busy at bath time last night.",
+          "causeFromPrevious": "The muffins are done and the day has turned to evening, and bath time is when Lucia finds Big Cup.",
+          "characters": [
+            "Lucia",
+            "Big Cup"
+          ],
+          "visualState": "Soft blue bathroom light, a white bathtub with Big Cup floating on the water, Lucia in a bathrobe peeking in from the doorway."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "Clean water test",
+          "summary": "In the kitchen Abuela washes Big Cup in hot soapy water. Then Lucia, in pajamas, pours in two Half Cups of clean water. It fills right to the top. \"Two halves make a whole.\"",
+          "causeFromPrevious": "Big Cup was found, so it needs a wash, and Lucia can check her idea.",
+          "characters": [
+            "Lucia",
+            "Abuela",
+            "Big Cup",
+            "Half Cup"
+          ],
+          "visualState": "Evening kitchen, Abuela at the sink with soapy water, Lucia in pajamas pouring clean water from Half Cup into the clean Big Cup, filled to the brim."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "Tucked in for the night",
+          "summary": "Lucia dries the cups and puts them away. Little Quarter goes inside Third Cup, Third Cup inside Half Cup, and Half Cup inside Big Cup, like a family going to sleep. And Lucia tucks them in for the night.",
+          "causeFromPrevious": "Big Cup is clean and back with the family, so all four go home to the drawer.",
+          "characters": [
+            "Lucia",
+            "Big Cup",
+            "Half Cup",
+            "Third Cup",
+            "Little Quarter"
+          ],
+          "visualState": "Quiet tidy kitchen at night, Lucia in pajamas closing the drawer on the four nested red cups."
+        }
+      ]
+    },
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "revise",
+        "overall": "The draft follows the approved plan closely and the retelling got nearly everything. A few confusing spots remain: the salt on page 14 has no setup, the bedtime jump on page 18 is abrupt, and page 3 has wording and rule issues.",
+        "issues": [
+          {
+            "page": 14,
+            "problem": "The salt is never set up in the recipe. Page 6 shows only the flour line, so the reader wonders where salt came from.",
+            "fix": "Keep the page, but make the salt's arrival plain: 'Next came the salt, which the card said too.' Keep the Big Spoon to Little Spoon switch and 'Nobody needed to.'",
+            "severity": "major"
+          },
+          {
+            "page": 18,
+            "problem": "The jump from muffins to bedtime is abrupt. A listener asks where the day went.",
+            "fix": "Open with a short time bridge in plain words, such as 'That night, at bedtime, Abuela ran the bath.' Keep the busy-at-bath-time line unchanged.",
+            "severity": "major"
+          },
+          {
+            "page": 3,
+            "problem": "The 'leveled with the flat edge of Abuela's spatula' clause is long and unexplained for a five-year-old. It also crowds the Big Cup and Half Cup jobs.",
+            "fix": "Show it in plain words, such as 'Big Cup did the flour, and Abuela smoothed the top flat with her spatula.' Keep Half Cup exactly half as big.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "'too much flour makes muffins as hard as rocks' switches to present tense in a past-tense story. It also reads like a stated rule.",
+            "fix": "Use the past tense: 'It was much bigger than Big Cup. Too much flour would make rock-hard muffins.' Keep the mug going back on the shelf.",
+            "severity": "minor"
+          },
+          {
+            "page": 7,
+            "problem": "The clause 'it was the only cup that held a whole cup' is a heavy explanation tacked on after the reveal, which weakens the beat of the missing cup.",
+            "fix": "End on the reveal: 'Big Cup was missing.' Then add a short line, 'The only cup for a whole cup of flour.'",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "The cookie joke ('soon there was no cookie either') leaves a listener wondering who ate it. The plan keeps the line, so this is only polish.",
+            "fix": "Keep the line as planned. Make the joke visible by putting it last, such as 'One cookie. Then, crunch, no cookie.'",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.9,
+        "retelling": "Wanted: Lucia wanted to bake banana muffins with Abuela, which needed 1 cup of flour.\nWhat went wrong: Big Cup, the only cup that holds a whole cup, was missing. Why: At first it is not said; at bedtime Big Cup is found in the bath as a boat, and Lucia played with it the night before.\nTries: Lucia looked in the drawer, the sink, the dishwasher and the cookie jar. (failed: Big Cup was not in any of those places.); Lucia tried a coffee mug for the flour. (failed: The mug was much bigger than Big Cup, so there would be too much flour and the muffins would be hard as rocks.)\nSolved: Lucia used Half Cup twice, because two halves make a whole.\nEnding: The muffins were soft, Big Cup was found in the bath, and Lucia proved two halves fill it and tucked the cups in.\nConfusing: page 3: Wait, why are we hearing about last Saturday and the coffee cake when today is muffins? | page 3: What does 'leveled' mean, and why does the spatula matter? | page 4: Why are spoons suddenly here, and what are they for in this story? | page 5: What is the rule for, and why does Lucia jingle the ring? | page 9: Who ate the cookie? Did Lucia eat it? | page 11: What is a half, and how does Lucia know two halves make a whole? | page 14: Why did Lucia nearly pick Big Spoon, and why didn't anybody say anything? | page 14: Where did the salt go in the recipe? The card only said flour. | page 18: Wait, it's suddenly bedtime. Where did the rest of the day go? | page 18: Why did Lucia put Big Cup in the bath last night and not tell anyone?",
+        "round": "draft"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-built story that follows the approved plan, and the listener retold nearly all of it. A few pages need plainer words: the spatula on page 3 is not clearly Abuela's tool that Lucia also uses, and the mug joke and the bath-time reveal could land more clearly.",
+        "issues": [
+          {
+            "page": 12,
+            "problem": "The listener asked where the spatula came from. It appeared as Abuela's on page 3, and Lucia now uses it with no sign it is the same one.",
+            "fix": "Say it is the same spatula: Lucia took Abuela's spatula and leveled the flour with its flat edge. Keep the flat edge wording.",
+            "severity": "major"
+          },
+          {
+            "page": 3,
+            "problem": "The spatula shows up as a passing detail after the cups, so the listener thought it mattered little and it could be missed. The last-Saturday framing also confused the listener.",
+            "fix": "Keep it short: say last Saturday Big Cup held the flour and Abuela smoothed it flat with her spatula, then the Half Cup sugar line.",
+            "severity": "minor"
+          },
+          {
+            "page": 7,
+            "problem": "The last line, 'The only cup for a whole cup of flour,' is a fragment that tacks the reason on after the reveal. It sits oddly, but the listener did follow why the missing cup is a problem.",
+            "fix": "Put the reason before the reveal, in a full sentence, so Big Cup is missing lands last.",
+            "severity": "minor"
+          },
+          {
+            "page": 18,
+            "problem": "'Very busy at bath time last night' is the approved hidden-reveal line, but the listener asked how Big Cup got in the bath and why it is a boat.",
+            "fix": "Keep the line but make it clearer: Big Cup floated like a boat. Then the last line says only that Lucia had been very busy at bath time last night.",
+            "severity": "minor"
+          },
+          {
+            "page": 14,
+            "problem": "'Next came the salt, which the card said too' adds a small explanation. 'Nobody needed to' is a joke the listener found vague.",
+            "fix": "Keep the page simple: Next came the salt. Big Spoon stopped, Little Spoon got the job. Keep the approved final line.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.85,
+        "retelling": "Wanted: Lucia wanted to bake banana muffins with Abuela, which needed 1 cup of flour.\nWhat went wrong: Big Cup, the only cup that measures a whole cup, was missing. Why: Lucia had used Big Cup as a boat in the bath the night before, but the words only show this at the end and never say she forgot it there.\nTries: Lucia looked in the drawer, the sink, the dishwasher and the cookie jar. (failed: Big Cup was not in any of those places.); Lucia took a coffee mug to measure the flour. (failed: The mug was much bigger than Big Cup, so it would make too much flour and rock-hard muffins.)\nSolved: Lucia filled Half Cup with flour two times, because two halves make a whole.\nEnding: The muffins were soft, Lucia found Big Cup in the bath, washed it, checked that two Half Cups filled it, and put the cups away.\nConfusing: page 3: Wait, why are we hearing about last Saturday's coffee cake? What does Abuela smoothing the top have to do with today? | page 4: Where did the Spoon Family come from? Why is a ring of spoons suddenly here, and are they alive like the cups? | page 5: What does the rule mean, and why does Lucia jingle the ring? | page 9: Who ate the cookie? Why does the cookie matter? | page 11: How does Lucia know two halves make a whole, and why didn't she use Third Cup or Little Quarter? | page 12: Where did the spatula come from? Earlier it was Abuela's, and now Lucia is using it. | page 14: Why does the salt need the Little Spoon, and what does 'Nobody said a word, nobody needed to' mean? | page 18: Wait, how did Big Cup get in the bath? Who put it there, and why is it a boat? | page 18: Why does the bath happen at bedtime after the muffins, and what does 'very busy at bath time last night' mean? | page 19: Why does Lucia pour water into Big Cup again? Did she already know it would fit?",
+        "round": "rewrite"
+      },
+      {
+        "verdict": "revise",
+        "overall": "The draft follows the plan well and a child can retell the main problem, the tries and the fix. A few lines add a rule the plan does not have or confuse the setup, and page 3 has one detail that contradicts the story's own cast.",
+        "issues": [
+          {
+            "page": 7,
+            "problem": "\"Only Big Cup holds a whole cup of flour\" states the reason aloud in a flat, explanatory way that the plan page does not have, and it also confused the listener.",
+            "fix": "Cut that sentence. Let the recipe card's \"1 cup of flour\" from page 6 carry the need, and keep the list of cups ending in \"Big Cup was missing.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 3,
+            "problem": "Page 3 is set last Saturday with coffee cake, and the listener was briefly unsure why, since today is muffin day. The plan says it is the cups' example.",
+            "fix": "Begin with plain words like \"Baking needed the cups. Last Saturday, for the coffee cake, all four red cups stood in a row on the counter.\" Keep Big Cup on the flour and Half Cup on the sugar.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "The spoon rule is set up with no hint of why it is here, so the listener asked what it has to do with the missing cup.",
+            "fix": "Keep the rule word for word. Add a short plain lead such as \"Abuela had a baking rule\" so the listener knows it is about measuring, and the page 14 salt payoff lands.",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "The cookie vanishing (\"crunch, no cookie\") leaves the listener wondering who ate it.",
+            "fix": "Show it plainly, e.g. \"There was one cookie. Then, crunch, no cookie, and crumbs on Lucia's chin.\" This stays a gentle joke with no blame.",
+            "severity": "minor"
+          },
+          {
+            "page": 18,
+            "problem": "\"Lucia had been very busy at bath time last night\" leaves the listener unsure who had the cup. Listeners asked how Big Cup got into the bath.",
+            "fix": "Keep the line as the only explanation, per the notes. Make the boat image clearer so the joke reads as the answer: \"Big Cup floated there like a little boat. Lucia had been very busy at bath time last night.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 19,
+            "problem": "The water test is not framed, so the listener asked what Lucia was checking.",
+            "fix": "Add a plain beat before the pour, such as \"Lucia wanted to see if her idea was right.\" Keep \"It filled right to the top\" and the repeated \"Two halves make a whole.\"",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.85,
+        "retelling": "Wanted: Lucia wanted to measure 1 cup of flour to bake banana muffins with Abuela.\nWhat went wrong: Big Cup, the only cup that holds a whole cup, was missing from the set. Why: Not said at the time; at the end Big Cup is found in the bath, and the words say Lucia was busy at bath time last night, so she seems to have left it there.\nTries: Lucia looked for Big Cup in the drawer, the sink, the dishwasher and the cookie jar. (failed: Big Cup was not in any of those places.); Lucia took a coffee mug to use instead. (failed: It was much bigger than Big Cup and would put in too much flour, making rock-hard muffins.)\nSolved: Lucia used Half Cup twice, leveling it with the spatula each time, because two halves make a whole.\nEnding: The muffins came out soft, Big Cup was found in the bath and washed, Lucia checked that two Half Cups filled it, and she put the cups away to sleep.\nConfusing: page 3: Why is this about last Saturday and the coffee cake? I thought we were baking muffins today. | page 4: Who are the Spoon Family? Where did they come from all of a sudden? | page 5: What does 'big spoon, big job' have to do with finding the cup? | page 7: Why does it say only Big Cup holds a whole cup? What about the other cups? | page 9: Why did Lucia look in the cookie jar, and who ate the cookie? | page 14: Why did nobody say a word? What did the salt have to do with anything? | page 18: Wait, how did Big Cup get into the bath? Why was Lucia busy at bath time last night? | page 18: Why does it say Lucia was in a bathrobe and then in pajamas, and did she see the cup before? | page 19: Why did Lucia pour water in to test the cup? What was she checking?",
+        "round": "final"
+      },
+      {
+        "round": "last",
+        "verdict": "revise",
+        "overall": "The last read stopped at 5, and 4 were mended.",
+        "issues": [
+          {
+            "page": 18,
+            "problem": "Wait, how did Big Cup get into the bath? Did Lucia take it there last night, and why didn't anyone say so? \"Lucia had been very busy at bath time last night.\"",
+            "fix": "Left as it was.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "\"She\" isn't clear when it is heard. It seems to mean: Lucia (Abuela was just named too). \"She jingled the ring to the beat of it.\"",
+            "fix": "Lucia jingled the ring to the beat of it.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "\"it\" isn't clear when it is heard. It seems to mean: the coffee mug, after muffins and Big Cup were named. \"Back it went on the shelf.\"",
+            "fix": "Back the mug went on the shelf.",
+            "severity": "minor"
+          },
+          {
+            "page": 11,
+            "problem": "\"She\" isn't clear when it is heard. It seems to mean: Lucia, but Half Cup was spoken of last. \"She thought for a long time.\"",
+            "fix": "Lucia thought for a long time.",
+            "severity": "minor"
+          },
+          {
+            "page": 19,
+            "problem": "\"It\" isn't clear when it is heard. It seems to mean: Big Cup, but water and Half Cups were spoken of last. \"It filled right to the top.\"",
+            "fix": "Big Cup filled right to the top.",
+            "severity": "minor"
+          }
+        ]
+      }
+    ],
+    "wordsNote": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "Every Saturday morning, Lucia and Abuela baked together. They could bake almost anything: pies, coffee cake and the best banana muffins in the whole world. Today it was banana muffins.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "Baking needed the Cup Family. Four red cups, Big Cup, Half Cup, Third Cup and Little Quarter, lived in the kitchen drawer, one inside another, biggest to smallest, like a family going to sleep.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "Last Saturday, Big Cup held the flour for the coffee cake, and Abuela smoothed it flat with the flat edge of her spatula. Half Cup, exactly half as big as Big Cup, did the sugar.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "The Spoon Family lived together on a jingly ring, like a bunch of keys. Big Spoon did the big jobs. Little Spoon did the tiny jobs, like the salt.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "Abuela had a rule, and Lucia knew it by heart. Lucia jingled the ring to the beat of it. \"Big spoon, big job. Little spoon, little job.\"",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "Lucia climbed onto the step stool. On the counter sat three spotty bananas, a big bowl and the flour jar. The recipe card was propped up, and its first line said: 1 cup of flour.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "Lucia lifted the Cup Family out of the drawer and set them on the counter. Only Big Cup holds a whole cup of flour. Half Cup. Third Cup. Little Quarter. Big Cup was missing.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "\"I'll find it,\" said Lucia. She looked in the drawer again. Then the sink. Then the dishwasher, where there was one fork. No Big Cup.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "Lucia looked in the cookie jar, just in case. There was no Big Cup in it. There was one cookie. Then, crunch, no cookie.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "\"Well, baker,\" said Abuela. \"What now?\" Lucia took a coffee mug from the shelf. It was much bigger than Big Cup. Too much flour would make rock-hard muffins. Back the mug went on the shelf.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "Lucia looked at the three cups left on the counter. Half Cup was exactly half as big as Big Cup. Lucia thought for a long time. \"Two halves make a whole,\" she said, slowly.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "Lucia took Abuela's spatula. She filled Half Cup with flour, leveled it with the flat edge of the spatula, and tipped it into the bowl. One.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "Then Lucia filled Half Cup again, leveled it and tipped it into the bowl. Two. Abuela's eyebrows went up, and then came a smile.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Next came the salt. Lucia's hand reached for Big Spoon, stopped in the air, and switched to Little Spoon. Little job. Nobody said a word. Nobody needed to.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Lucia mashed the three bananas with a fork and stirred them into the bowl. There was flour on the counter, on the step stool and on the end of Lucia's nose.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Lucia spooned the batter into the muffin tin. Abuela slid it into the hot oven. Soon the whole kitchen smelled like Saturday.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "The muffins came out and cooled on the counter. Lucia bit into one. It was soft all the way through, and not one bit like a rock.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "That night, at bedtime, Abuela ran the bath. Lucia, in her bathrobe, looked in. Big Cup floated there like a little boat. Lucia had been very busy at bath time last night.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "In the kitchen, Abuela washed Big Cup in hot soapy water. Then Lucia, in her pajamas, poured in two Half Cups of clean water. Big Cup filled right to the top. \"Two halves make a whole.\"",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Lucia dried the cups and put them away. Little Quarter went inside Third Cup, Third Cup inside Half Cup, and Half Cup inside Big Cup, like a family going to sleep. And Lucia tucked them in for the night.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.00203,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.21075,
+      "seconds": 90,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.534994,
+      "seconds": 135,
+      "error": null
+    }
+  ]
+}

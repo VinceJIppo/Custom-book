@@ -1,0 +1,16 @@
+[info] Job sample.make smp_e3058dde9c5034d3_0 done in 23ms
+[info] Job character.bible cmycofdof000e5a5daf9vn7ii done in 5ms
+[info] Job sample.make smp_e3058dde9c5034d3_1 done in 17ms
+[info] Job character.bible cmycofdpc000g5a5d8mk7j7xp done in 6ms
+[info] Job sample.make smp_e3058dde9c5034d3_2 done in 17ms
+[info] Job character.bible cmycofdqh000i5a5dx2qdgjok done in 4ms
+[info] Job sample.make smp_e3058dde9c5034d3_3 done in 1274ms
+[info] Job book.outline cmycofeqg000p5a5df7rd28s1 done in 133487ms
+[warn] manuscript: quality problems, trying again {"attempt":1,"problems":["Page 11 has 61 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] full rewrite: quality problems, trying again {"attempt":1,"problems":["Page 7 has 61 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events.","Page 11 has 62 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] rewrite: quality problems, trying again {"attempt":1,"problems":["Page 10 has 62 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] rewrite: quality problems, trying again {"attempt":1,"problems":["Page 11 has 61 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] A story was finished with something an admin should look at {"bookId":"cmycofeqf000n5a5dtr11sgxm","left":2}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Monster of Pinecone Pond {"storyId":"monster-of-pinecone-pond"}
+[info] Job book.pages cmycoi9qs000s5a5dqjnz8kb9 done in 308062ms
+monster-of-pinecone-pond: words done, 20 pages, $1.381, 443s
