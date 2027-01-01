@@ -1,0 +1,47 @@
+{
+ "number": 21,
+ "jobs": [
+  {
+   "id": "misty-woods-plans-3",
+   "script": "story-e2e",
+   "max": 0.145,
+   "args": [
+    "--story",
+    "misty-woods",
+    "--words",
+    "workshop/story-reliability/kept/misty-woods-plan.json",
+    "--plans-again",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "pinecone-pond-plans-3",
+   "script": "story-e2e",
+   "max": 0.165,
+   "args": [
+    "--story",
+    "pinecone-pond",
+    "--words",
+    "workshop/story-reliability/kept/pinecone-pond-plan.json",
+    "--plans-again",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "wishing-garden-plans-3",
+   "script": "story-e2e",
+   "max": 0.145,
+   "args": [
+    "--story",
+    "wishing-garden",
+    "--words",
+    "workshop/story-reliability/kept/wishing-garden-plan.json",
+    "--plans-again",
+    "--until",
+    "plans"
+   ]
+  }
+ ]
+}
