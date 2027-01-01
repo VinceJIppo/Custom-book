@@ -1,70 +1,80 @@
 {
- "number": 12,
+ "number": 13,
  "jobs": [
   {
-   "id": "breezy-autumn-street-3",
+   "id": "best-seat-in-the-house-plans",
    "script": "story-e2e",
-   "max": 1.1,
+   "max": 0.8,
    "args": [
     "--story",
-    "breezy-autumn-street",
+    "best-seat-in-the-house",
+    "--words",
+    "workshop/story-reliability/kept/best-seat-in-the-house-2.json",
     "--until",
-    "words"
+    "plans"
    ]
   },
   {
-   "id": "plumtree-castle-5",
+   "id": "kettle-lane-plans",
    "script": "story-e2e",
-   "max": 1.1,
+   "max": 0.8,
    "args": [
     "--story",
-    "plumtree-castle",
+    "kettle-lane",
+    "--words",
+    "workshop/story-reliability/kept/trial-kettle.json",
     "--until",
-    "words"
+    "plans"
    ]
   },
   {
-   "id": "where-is-big-cup-3",
+   "id": "telling-the-moon-plans",
    "script": "story-e2e",
-   "max": 1.1,
+   "max": 0.8,
    "args": [
     "--story",
-    "where-is-big-cup",
+    "telling-the-moon",
+    "--words",
+    "workshop/story-reliability/kept/telling-the-moon-3.json",
     "--until",
-    "words"
+    "plans"
    ]
   },
   {
-   "id": "pinecone-pond-2",
+   "id": "paddock-by-the-brook-plans",
    "script": "story-e2e",
-   "max": 1.1,
+   "max": 0.8,
    "args": [
     "--story",
-    "pinecone-pond",
+    "paddock-by-the-brook",
+    "--words",
+    "workshop/story-reliability/kept/paddock-by-the-brook-3.json",
     "--until",
-    "words"
+    "plans"
    ]
   },
   {
-   "id": "cottage-hens-1",
+   "id": "red-rock-loop-plans",
    "script": "story-e2e",
-   "max": 1.1,
+   "max": 0.8,
    "args": [
     "--story",
-    "cottage-hens",
+    "red-rock-loop",
+    "--words",
+    "workshop/story-reliability/kept/red-rock-loop-5.json",
     "--until",
-    "words"
+    "plans"
    ]
   },
   {
-   "id": "misty-woods-1",
+   "id": "littlest-hat-plans",
    "script": "story-e2e",
-   "max": 1.1,
+   "max": 1,
    "args": [
     "--story",
-    "misty-woods",
+    "littlest-hat",
     "--until",
-    "words"
+    "plans"
    ]
   }
  ]
