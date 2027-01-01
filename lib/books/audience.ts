@@ -19,6 +19,14 @@ export interface Audience {
   budget: { helpers?: number; realParts?: number; attempts?: [number, number] } | null;
 }
 
+/** How many tries fail for older children, unless the story sets its own number. */
+const OLDER_TRIES = "Two tries that fail for different reasons before the one that works, so the hero has to think, not just repeat.";
+const OWN_TRIES: Record<number, string> = {
+  1: "One try that fails for a reason the listener can work out, then the one that works. This story has only that one, so never make up another.",
+  2: OLDER_TRIES,
+  3: OLDER_TRIES.replace("Two", "Three"),
+};
+
 export const AUDIENCES: Record<ReadingLevel, Audience> = {
   "2-4": {
     listener: "a three-year-old",
@@ -50,7 +58,7 @@ export const AUDIENCES: Record<ReadingLevel, Audience> = {
     summaryMin: 5,
     shape: [
       "The story can carry a little more: a small surprise or twist that was fairly set up earlier, or a problem with two parts, but still one clear goal.",
-      "Two tries that fail for different reasons before the one that works, so the hero has to think, not just repeat.",
+      OLDER_TRIES,
       "Show what the hero feels and how it changes (unsure at first, braver or wiser at the end) through choices and a little inner thought.",
       "Richer, playful words and some wordplay are welcome when the meaning is clear from context; dialogue can carry the story.",
       "Humor can be sillier and the stakes a little bigger, but never frightening.",
@@ -63,8 +71,8 @@ export function audienceFor(level: ReadingLevel): Audience {
   return AUDIENCES[level];
 }
 
-/** The audience as instructions for the planner, writer and editor. */
-export function audienceText(level: ReadingLevel): string {
+/** The audience as instructions for the planner, writer and editor. `tries`: the story's own number of failed tries, if it sets one (lib/books/budget.ts). */
+export function audienceText(level: ReadingLevel, tries?: number): string {
   const a = audienceFor(level);
-  return [`WHO IT'S FOR: this book is read aloud to ${a.listener}. A story that fits this listener:`, ...a.shape.map((s) => `- ${s}`)].join("\n");
+  return [`WHO IT'S FOR: this book is read aloud to ${a.listener}. A story that fits this listener:`, ...a.shape.map((s) => `- ${(s === OLDER_TRIES && tries && OWN_TRIES[tries]) || s}`)].join("\n");
 }

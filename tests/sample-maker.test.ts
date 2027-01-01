@@ -219,6 +219,23 @@ describe("making a sample book", () => {
     expect((await sampleState(SOLO)).at).toBe("finished");
   });
 
+  it("says what the last reading left open, before the pictures are started and until it is published", async () => {
+    const story = getStoryProvider();
+    const write = story.writeManuscript.bind(story);
+    quiet();
+    vi.spyOn(story, "writeManuscript").mockImplementationOnce(async (...a) => {
+      const r = await write(...a);
+      return { ...r, value: { ...r.value, wordsNote: ["Page 7: Nobody says where the rope came from."] } };
+    });
+    const { id } = await written();
+    expect((await db.book.findUniqueOrThrow({ where: { id } })).outline).toMatchObject({ wordsNote: ["Page 7: Nobody says where the rope came from."], draft: null });
+    expect((await db.generationJob.findFirstOrThrow({ where: { bookId: id, type: "book.pages" } })).result).toMatchObject({ left: 1 });
+    expect(await adminPage(SOLO)).toContain("Page 7: Nobody says where the rope came from.");
+    await approve(id);
+    await work();
+    expect(await adminPage(SOLO)).toContain("Page 7: Nobody says where the rope came from.");
+  });
+
   it("goes straight on to the pictures where parents don't read the words first either", async () => {
     process.env.STORY_REVIEW = "false";
     resetConfigCache();

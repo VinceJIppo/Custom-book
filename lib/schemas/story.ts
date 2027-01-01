@@ -174,14 +174,15 @@ export const OutlineBeatSchema = z.object({
 
 export const SetupPayoffSchema = z.object({
   item: note(120, 2),
-  setUpOnPage: z.number().int().min(1),
-  paysOffOnPage: z.number().int().min(1),
+  // Left out once the pages were planned again and it can't be told where it went (lib/books/setup.ts).
+  setUpOnPage: z.number().int().min(1).optional(),
+  paysOffOnPage: z.number().int().min(1).optional(),
 });
 
 export const ContinuityFactSchema = z.object({
   fact: note(240, 3),
-  fromPage: z.number().int().min(1),
-  toPage: z.number().int().min(1),
+  fromPage: z.number().int().min(1).optional(),
+  toPage: z.number().int().min(1).optional(),
 });
 
 /**
@@ -330,7 +331,9 @@ export const StoryPagesResultSchema = z.object({
   /** The whole story in a short paragraph, given to the illustrator for every page. */
   storySummary: note(1200).default(""),
   /** What the editor pass found (kept for Story Lab and debugging). */
-  editorNotes: list(EditorReportSchema, 3).default([]),
+  editorNotes: list(EditorReportSchema, 4).default([]),
+  /** What may still be wrong with the finished words, for an admin (Book.outline.wordsNote). */
+  wordsNote: z.array(z.string()).optional(),
   /** The book's set (world, places, props, set picture place), made with the picture plans. */
   set: SetSheetSchema.optional(),
 });

@@ -128,9 +128,9 @@ export const SAMPLE_PEOPLE: Record<string, SamplePeople> = {
     star: {
       kind: "child",
       name: "Hugo",
-      age: 4,
+      age: 3,
       pronouns: "he",
-      look: "a four-year-old boy with fair skin, blue eyes and shaggy light blond hair, wearing a bright yellow raincoat over a navy striped shirt, gray trousers and red rain boots",
+      look: "a three-year-old boy with fair skin, blue eyes and shaggy light blond hair, wearing a bright yellow raincoat over a navy striped shirt, gray trousers and red rain boots",
     },
     family: [
       {

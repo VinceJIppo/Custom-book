@@ -167,10 +167,12 @@ describe("AnthropicStoryProvider (no network)", () => {
       blind(),
       reply({ verdict: "revise", overall: "One slip left.", retellingMatch: 0.95, issues: [{ page: 12, problem: "A clunky last line.", fix: "Smooth it.", severity: "minor" }] }),
       reply({ pages: [{ pageNumber: 12, text: "A sleepy giggle, and a soft ding." }], dedication: "", backCoverBlurb: "" }),
+      blind(),
+      pass(),
       reply(await art()),
     ]);
     const res = await provider(caller).generatePages(outline, ctx);
-    expect(prompts).toHaveLength(8);
+    expect(prompts).toHaveLength(10);
     expect(prompts[2]).toContain("Why not just pull the rope?");
     expect(prompts[3]).toMatch(/Write the whole story again/);
     expect(prompts[3]).toContain("Why doesn't pulling the rope ring the bell?");
@@ -180,8 +182,10 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(text[3]).toBe("Fixed page 4.");
     expect(text[11]).toBe("A sleepy giggle, and a soft ding.");
     expect(res.value.backCoverBlurb).toBe("A giggly tale about a quiet bell."); // empty means keep
-    expect(res.value.editorNotes.map((n) => [n.round, n.retellingMatch])).toEqual([["draft", 0.6], ["rewrite", 0.95]]);
-    expect(res.usage.costUsd).toBeCloseTo(0.176, 6); // 8 calls x $0.022
+    expect(res.value.editorNotes.map((n) => [n.round, n.retellingMatch])).toEqual([["draft", 0.6], ["rewrite", 0.95], ["final", 1]]);
+    expect(prompts[7]).toContain("A sleepy giggle, and a soft ding."); // the finished words are read once more
+    expect(res.value.wordsNote).toBeUndefined();
+    expect(res.usage.costUsd).toBeCloseTo(0.22, 6); // 10 calls x $0.022
   });
 
   it("only wording notes: a light polish and no second round; checks think at medium effort", async () => {
@@ -202,7 +206,7 @@ describe("AnthropicStoryProvider (no network)", () => {
     const res = await provider(caller).writeManuscript(outline, ctx, { save: async (cp) => void saved.push(cp.stage), onStage: async (s) => void stages.push(s) });
     expect(efforts).toEqual([undefined, "medium", "medium", "medium"]); // write, blind read, edit, polish
     expect(res.value.pages[2].text).toBe("A smoother line.");
-    expect(saved).toEqual(["written", "polished", "done"]);
+    expect(saved).toEqual(["written", "written", "polished", "done"]); // the second time with the editor's report
     expect(stages).toEqual(["writing", "editing"]);
   });
 
@@ -224,7 +228,7 @@ describe("AnthropicStoryProvider (no network)", () => {
     const saved: string[] = [];
     const res = await provider(caller).writeManuscript(outline, ctx, { save: async (cp) => void saved.push(cp.stage) });
     expect(efforts).toEqual([undefined, "medium", "medium", undefined, "medium", "medium"]);
-    expect(saved).toEqual(["written", "rewritten", "polished", "done"]);
+    expect(saved).toEqual(["written", "written", "rewritten", "rewritten", "polished", "done"]);
     expect(res.value.pages[0].text).toBe("Fixed page 1.");
     expect(res.value.editorNotes).toHaveLength(2);
   });
@@ -548,7 +552,7 @@ describe("AnthropicStoryProvider (no network)", () => {
     expect(prompts).toHaveLength(7);
     expect(written.value.pages[0].text).toContain("curious sight");
     expect(written.value.editorNotes.map((n) => n.round)).toEqual(["draft", "verse"]);
-    expect(saved).toEqual(["written", "polished", "versified", "done"]);
+    expect(saved).toEqual(["written", "written", "polished", "versified", "versified", "done"]);
   });
 
   describe("the 30-word page for the youngest", () => {

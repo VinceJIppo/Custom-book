@@ -18,6 +18,9 @@ const FIELDS = {
   starter: ["id", "title", "summary", "trait", "whimsy", "voice", "idea", "openingPages", "length", "tries", "plan", "hardPages", "words"],
   plan: ["pages", "samples", "notes", "mustSay"],
   sample: ["page", "text"],
+  mustSay: ["page", "any", "when"],
+  hardPage: ["page", "ask"],
+  fixedPicture: ["id", "kind", "name", "file", "look", "indoor", "pages"],
 } as const;
 
 /** The same object with its fields in this order. One the order doesn't name is kept, after the rest. */
@@ -34,7 +37,8 @@ function inFileOrder(config: ThemeConfig): ThemeConfig {
       supportingCast: config.supportingCast.map((c) => ordered(c, FIELDS.character)),
       artDirection: ordered(config.artDirection, FIELDS.art),
       familyParts: config.familyParts && ordered(config.familyParts, FIELDS.familyParts),
-      starters: config.starters?.map((s) => ordered({ ...s, plan: s.plan && ordered({ ...s.plan, samples: s.plan.samples.map((x) => ordered(x, FIELDS.sample)) }, FIELDS.plan) }, FIELDS.starter)),
+      starters: config.starters?.map((s) => ordered({ ...s, plan: s.plan && ordered({ ...s.plan, samples: s.plan.samples.map((x) => ordered(x, FIELDS.sample)), mustSay: s.plan.mustSay?.map((x) => ordered(x, FIELDS.mustSay)) }, FIELDS.plan), hardPages: s.hardPages?.map((x) => ordered(x, FIELDS.hardPage)) }, FIELDS.starter)),
+      fixedPictures: config.fixedPictures?.map((x) => ordered(x, FIELDS.fixedPicture)),
     },
     FIELDS.theme,
   );

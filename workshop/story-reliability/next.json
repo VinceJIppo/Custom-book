@@ -1,1 +1,4 @@
-{"number": 1, "jobs": [{"id": "giant-before", "script": "story-e2e", "max": 1.5, "args": ["--story", "giant-who-flipped-the-board", "--until", "plans"]}]}
+{"number": 3, "jobs": [
+  {"id": "car-tiles-own-look", "script": "check-tiles", "max": 0.6, "args": []},
+  {"id": "car-tiles-plain-words", "script": "check-tiles", "max": 0.6, "args": ["--ask", "Do the baby and the driver's seat face opposite ways, so that the baby's feet point to the rear window of the car?"]}
+]}

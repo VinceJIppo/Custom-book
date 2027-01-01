@@ -25,8 +25,17 @@ function pageBudget(storyPages: number): StoryBudget {
   return { helpers: 3, realParts: 3, attempts: [2, 3] };
 }
 
-/** The budget for this many pages, adjusted for the listener's age (simpler for toddlers, a second try for older children). */
-export function storyBudget(storyPages: number, level: ReadingLevel = "4-6"): StoryBudget {
+/**
+ * The budget for this many pages, adjusted for the listener's age (simpler for toddlers, a second try for older
+ * children). `tries`: the story's own number of failed tries (starters[].tries in lib/schemas/theme.ts), which
+ * wins over both, except that the youngest still get one.
+ */
+export function storyBudget(storyPages: number, level: ReadingLevel = "4-6", tries?: number): StoryBudget {
+  const b = budgetFor(storyPages, level);
+  return tries && level !== "2-4" ? { ...b, attempts: [tries, tries] } : b;
+}
+
+function budgetFor(storyPages: number, level: ReadingLevel): StoryBudget {
   const b = pageBudget(storyPages);
   const a = audienceFor(level).budget;
   if (!a) return b;
@@ -35,8 +44,8 @@ export function storyBudget(storyPages: number, level: ReadingLevel = "4-6"): St
 }
 
 /** The budget as instructions for the planner and writer. */
-export function budgetText(storyPages: number, level: ReadingLevel = "4-6"): string {
-  const b = storyBudget(storyPages, level);
+export function budgetText(storyPages: number, level: ReadingLevel = "4-6", ownTries?: number): string {
+  const b = storyBudget(storyPages, level, ownTries);
   const tries = b.attempts[0] === b.attempts[1] ? `exactly ${b.attempts[0]}` : `${b.attempts[0]} or ${b.attempts[1]}`;
   return [
     `STORY BUDGET for ${storyPages} pages (a simple story a child can follow beats a crowded one):`,
@@ -49,8 +58,8 @@ export function budgetText(storyPages: number, level: ReadingLevel = "4-6"): str
 }
 
 /** Plain-English problems with a plan that's over budget (empty when it fits). */
-export function budgetProblems(attempts: number, storyPages: number, level: ReadingLevel = "4-6"): string[] {
-  const b = storyBudget(storyPages, level);
+export function budgetProblems(attempts: number, storyPages: number, level: ReadingLevel = "4-6", ownTries?: number): string[] {
+  const b = storyBudget(storyPages, level, ownTries);
   if (attempts < b.attempts[0] || attempts > b.attempts[1])
     return [`Plan ${b.attempts[0] === b.attempts[1] ? b.attempts[0] : `${b.attempts[0]} or ${b.attempts[1]}`} failed ${b.attempts[1] === 1 ? "try" : "tries"} for a ${storyPages}-page book (you planned ${attempts}).`];
   return [];

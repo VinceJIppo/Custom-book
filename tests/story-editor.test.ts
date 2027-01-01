@@ -208,7 +208,7 @@ describe("saving the story sections", () => {
     const story = { title: "the long, slow way home", idea: "A small dog follows a warm light over the hills and back again.", trait: "Patience", whimsy: 2, voice: "quiet-wisdom" };
     expect(await saveCustomTheme(adminId, id, fieldsOf(saga), { story: { ...story, summary: undefined, openingPages: undefined } })).toMatchObject({ ok: true });
     // The title is a heading: no comma, and a capital first. The emptied boxes are off the story.
-    expect((await saved(id)).starters).toEqual([{ ...story, id: before.id, length: 24, title: "The long slow way home" }]);
+    expect((await saved(id)).starters).toEqual([{ ...Object.fromEntries(Object.entries(before).filter(([k]) => k !== "summary" && k !== "openingPages")), ...story, title: "The long slow way home" }]);
     expect((await saved(id)).familyParts).toEqual(saga.familyParts);
     // One part changed and one emptied; the others stay.
     expect(await saveCustomTheme(adminId, id, fieldsOf(saga), { familyParts: { grownUp: "Carries the lantern and hums.", olderChild: undefined } })).toMatchObject({ ok: true });

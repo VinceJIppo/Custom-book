@@ -6,22 +6,22 @@
     3,
     10
   ],
-  "pitch": "By day the hero is just a grandparent in a long knitted cardigan. In secret they are a superhero, and their superpower is helping. Before the sun is up and long after it sets they zip all over town for their grown-up kids and every grandkid. Nobody sees it all, and nobody knows how hard they work. Then the grandkids start finding little teacup notes.",
-  "setting": "One busy week in a small hometown: the hero's snug house on Kettle Lane with a big kitchen table, a whistling kettle and a long red cardigan on the hall hook; the grown-up kids' homes around town; the school, the park, the corner shop and the little bridge in between; a small red car with a basket of tools",
+  "pitch": "By day the hero is just a grandparent in a long red cardigan. In secret they are a superhero, and their superpower is helping. All week long they zip around town for their grown-up kids and every grandkid. Nobody sees it all, and nobody knows who it is. But wherever help has been, there is a little teacup note, and the grandkids want to say thank you.",
+  "setting": "One busy week in a small hometown, Monday to Saturday. The hero's snug house on Kettle Lane has a big kitchen table, a whistling kettle, an armchair and a small red car outside. Over the little bridge, a short walk away, is the house where the grandkids have a sleepover. The school and the park are in between",
   "supportingCast": [],
   "storyBeats": [
     "before dawn the hero ties the long red cardigan on like a cape",
-    "lunches packed and a coat mended before anyone wakes",
+    "a stack of teacup notes in a pocket with a small hole",
     "a forgotten lunchbox zoomed to school and a squeaky bike fixed",
-    "soup left on a doorstep for a grown-up kid with a cold",
-    "the grandkids minded so the grown-ups can go to work",
-    "a costume sewn by lamplight for tomorrow's school play",
-    "the grandkids keep finding the same little teacup note",
+    "soup on a doorstep for somebody with a cold",
+    "an afternoon at the park and a lost toy found",
+    "a carrot costume sewn by lamplight for the school play",
+    "at a sleepover the grandkids find they all have the same teacup note",
     "they wait up to catch the secret helper and fall asleep",
-    "they hide by the door but the helper is always too quick",
-    "they follow the teacup notes in order across town to Kettle Lane",
-    "the hero asleep in the armchair with the cardigan still tied on",
-    "the grandkids say thank you, a few at a time, then all together"
+    "they hide by the door, but the helper is too quick",
+    "a trail of teacup notes leads over the bridge to Kettle Lane",
+    "the hero asleep in the armchair, with a note stuck in the pocket's hole",
+    "the grandkids help back, say thank you and mend the pocket"
   ],
   "powerIdeas": "The superpower is helping, and it is real: quick hands that mend and fix, a kitchen that is always warm, a small red car that is always on time, and a memory for every grandkid's favorite thing. The family's notes on the hero (a hobby, a saying, a favorite food) become helping gadgets.",
   "artDirection": {
@@ -43,19 +43,19 @@
     "a secret hero name, if any, is a favorite thing plus a made-up word: never Super, Captain, Mighty, Iron or Wonder, never ending in man, girl or boy",
     "call each person only what callThem says, never a family title of your own; the grown-up kids and grandkids are only the ones the parent added",
     "every help is real and everyday: packing, mending, fixing, cooking, driving, minding, finding lost things; no villains, no fights, no danger",
-    "nobody sees it all: each grown-up kid and grandkid sees only one small help and thinks it just happened or someone else did it",
-    "every help leaves the hero's sign, a sticky note with a little drawn teacup and no words; the grandkids notice the notes and follow them",
+    "nobody sees it all: each grown-up kid and grandkid sees only one small help and never guesses who did it",
+    "a teacup note is a small square of paper with one drawn yellow teacup and no words",
     "each grandkid added is in the pictures of at least two pages, even if the words never name them; at most three grandkids with the hero on one page",
-    "the hero is tired by the end but never ill, hurt or sad: a yawn, slippers, the armchair; nobody scolds or worries, the grandkids help back",
-    "the thank-yous fill the last pages, up to three grandkids a page, each their own way (a hug, a drawing, a teacup note); then everyone together; no lesson said",
+    "the hero is tired by the end but never ill, hurt or sad; nobody scolds or worries; the grandkids never cross town without a grown-up walking with them",
+    "the thank-yous fill the last pages, up to three grandkids a page, each their own way (a hug, a drawing), then everyone together; no lesson said",
     "no brands, house numbers, signs or readable words anywhere"
   ],
   "familyParts": {
-    "partner": "The hero's secret partner in helping. They work side by side: one mends while the other drives, one bakes while the other fixes. Just as tired at night, just as secret, and thanked right beside the hero.",
-    "grownUp": "One of the hero's busy grown-up kids. Sees only one small help (a fixed tap, soup on the step) and never guesses the rest. At the end finds out with the grandkids and says thank you too.",
-    "youngerChild": "One of the little grandkids. Gets one small help of their own (a lost toy found, a bedtime song, a wobbly tower fixed), finds a teacup note, and at the end gives the hero a big hug.",
-    "olderChild": "One of the big grandkids. Gets one help of their own (a lunchbox saved, a bike fixed, a costume sewn), spots a teacup note and helps the others follow the notes all the way to the hero.",
-    "withoutGrownUp": "No grown-up kids are added: their homes show only a door, a coat on a hook or a car pulling away, never a face. The hero helps alone unless a partner is added; never invent one."
+    "partner": "The hero's secret partner in helping. They work side by side: one mends while the other drives, one bakes while the other fixes. Just as tired, asleep in the next chair on page 20, and thanked right beside the hero.",
+    "grownUp": "One of the hero's busy grown-up kids. Sees only one small help (a fixed tap, soup on the step) and never guesses the rest. Walks behind the grandkids to Kettle Lane, finds out with them and says thank you too.",
+    "youngerChild": "One of the little grandkids. Gets one small help of their own (the lost toy at the park), keeps the teacup note, is at the sleepover, and at the end gives the hero a big hug.",
+    "olderChild": "One of the big grandkids. Gets one help of their own (a lunchbox saved, a bike fixed, a carrot costume), keeps the teacup note, and at the sleepover helps the others look for who left it.",
+    "withoutGrownUp": "No grown-up kids are added: their homes show only a door or a coat on a hook. On the walk to Kettle Lane a grown-up is only a coat and boots behind the grandkids, never a face. Never invent a partner."
   },
   "starters": [
     {
@@ -67,7 +67,122 @@
       "voice": "big-hearted",
       "openingPages": 4,
       "length": 24,
-      "idea": "By day the hero is a grandparent in a long red cardigan. In secret, a superhero whose power is helping. Before dawn the cardigan goes on like a cape. All day the hero zips around town: a lunchbox saved, a bike fixed, soup for a grown-up kid with a cold, the grandkids minded, a costume sewn at night. Nobody sees it all, but every help leaves a teacup note. The grandkids want to thank the secret helper. They wait up and fall asleep. They hide by the door; the helper is too quick. Then they follow the notes to Kettle Lane and find the hero asleep in the armchair. Every grandkid says thank you."
+      "idea": "By day the hero is a grandparent in a red cardigan. In secret, a superhero whose power is helping. The cardigan goes on like a cape, its pocket full of teacup notes. The pocket has a small hole. All week the hero helps: a lunchbox, a bike, soup, a lost toy, a costume sewn at night. Each help leaves a note. The grandkids want to say thank you. They wait up and fall asleep. They hide by the door, but the helper is too quick. Then notes on the path lead them to Kettle Lane, where the hero is asleep in the armchair, a note stuck in the hole. They help back, say thank you and mend the pocket.",
+      "tries": 2,
+      "plan": {
+        "pages": [
+          "By day the hero is just a grandparent in a long red cardigan, who lives on Kettle Lane and drinks tea at the big kitchen table from a round yellow teacup.",
+          "But before the sun is up, when nobody is looking, the hero ties the red cardigan on by its sleeves like a cape. Now the hero is a secret superhero, and the superpower is helping.",
+          "At the kitchen table the hero draws a tiny yellow teacup on a little square of paper, then another, until there is a whole stack. One is left behind after every help.",
+          "The stack goes into the cardigan's pocket. The pocket has a small hole in it. The hero mends everything for everybody, and will mend the pocket tomorrow.",
+          "On Monday somebody forgets a lunchbox. The small red car stops at the school gate and the hero hurries in, lunchbox in hand, a teacup note on its lid. It is there by lunch. Nobody sees who brought it.",
+          "On Tuesday a bike squeaks so loudly that dogs bark. The hero kneels by it with a tiny can of oil. The next time a grandkid rides it there is no squeak, just a teacup note on the seat.",
+          "On Wednesday the hero's own grown child, or a neighbor if there is none, has a cold. A pot of soup sits on the step with a teacup note. Behind the hedge is the hero, with a bit of red sticking out.",
+          "On Thursday the hero takes the grandkids to the park, cardigan on the ordinary way. A lost toy turns up on the bench with a teacup note. \"Who found it?\" \"Fancy that,\" says the hero.",
+          "Late on Thursday night the whole town is asleep. In the lamplight at the kitchen table, the hero yawns and sews the last green leaf onto a carrot costume, with green thread.",
+          "On Friday there is a play at school, and a grandkid is a very good carrot. A teacup note is pinned to one green leaf. In the front row the hero claps, and yawns behind one hand.",
+          "On Friday night the grandkids have a sleepover at the house over the little bridge. They empty their pockets onto the rug. Everybody has the same teacup note.",
+          "Who leaves them? One grandkid thinks it is the mail carrier. One thinks it is the cat. They all want to say thank you. First they have to catch the helper.",
+          "They sit up in the hall by the front door, wrapped in blankets, to wait. \"I'm not even tired,\" says one of them. Then they are all asleep.",
+          "Much later a key turns softly in the door. The hero, cardigan tied like a cape, tiptoes past the sleeping grandkids and polishes their muddy shoes. The hole in the pocket has grown.",
+          "On Saturday morning the shoes stand in a row, clean, with a teacup note on top. \"The helper always comes back,\" says one grandkid. So they hide behind the coats and keep very still. Somebody giggles.",
+          "Ding dong! They jump out and pull the door open. On the step is a basket of warm rolls with a teacup note. Something long and red whisks around the corner. Too quick.",
+          "But on the front path lies another teacup note. Nothing has been fixed there. A little farther on lies one more. And one more after that.",
+          "The grandkids follow the notes and pick them up one by one, over the little bridge. They bring the basket of rolls. A grown-up walks behind them.",
+          "The notes turn into Kettle Lane. They go past the small red car and up to a front door the grandkids know very well. The last one lies on the doormat.",
+          "Indoors, the hero is fast asleep in the armchair with the red cardigan still tied on like a cape. Its pocket hangs over the chair's arm, and one teacup note is sticking out of the hole.",
+          "The grandkids look at the note, and the pocket, and the hero. Nobody says a word. On tiptoe one brings a blanket, one sets out the slippers and one draws teacup notes of their own.",
+          "The hero wakes up. There is a teacup note on the blanket, one on each slipper and one on the kettle. \"Who did all this?\" says the hero. \"Fancy that,\" says a grandkid.",
+          "Then come the thank-yous, a few at a time. There is a hug for the lost toy, a drawing of a bike with no squeak, and a bow from the carrot.",
+          "Everyone eats rolls at the big kitchen table. The hero has the red cardigan on the ordinary way and the yellow teacup in hand. Its pocket is mended in green, one crooked stitch from each grandkid."
+        ],
+        "samples": [
+          {
+            "page": 4,
+            "text": "The stack of teacup notes went into the pocket of the red cardigan. The pocket had a small hole in it. {child} mended everything for everybody, and would mend the pocket tomorrow."
+          },
+          {
+            "page": 13,
+            "text": "They sat in the hall in their blankets and watched the front door. They would stay awake all night. \"I'm not even tired,\" said somebody. Then there was only snoring."
+          },
+          {
+            "page": 24,
+            "text": "The kettle whistled, and everyone squeezed in around the big kitchen table. {child} held the round yellow teacup. The pocket of the red cardigan was mended at last, in green thread, with one crooked stitch from every grandkid."
+          }
+        ],
+        "notes": [
+          "Secret until page 20: never say that notes fall out of the pocket. The hole is only said plainly on pages 4 and 14. Page 20 shows it, and nobody explains.",
+          "Two failed tries, both the grandkids': waiting up (13) and hiding by the door (15 and 16). For little ones page 12 and the shoes can be very short.",
+          "Share the helps and thank-yous out so every grandkid has a page, with one to three on a page. Only page 24 shows everybody.",
+          "With no grandkids in the book, children from the school do what the grandkids do. A needle is used only with the hero helping."
+        ],
+        "mustSay": [
+          {
+            "page": 3,
+            "any": [
+              "teacup"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 4,
+            "any": [
+              "hole"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 20,
+            "any": [
+              "hole"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 20,
+            "any": [
+              "asleep",
+              "sleeping",
+              "snoring",
+              "snored"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 24,
+            "any": [
+              "pocket"
+            ],
+            "when": "on"
+          }
+        ]
+      },
+      "hardPages": [
+        {
+          "page": 5,
+          "ask": [
+            "Is there exactly one car in the picture, and is it small and red?",
+            "Is the red cardigan tied around the hero's neck by its sleeves, hanging down the back like a cape?",
+            "Is there exactly one lunchbox, held in a hand?"
+          ]
+        },
+        {
+          "page": 20,
+          "ask": [
+            "Is the hero asleep in an armchair with eyes closed?",
+            "Is the red cardigan tied on by its sleeves like a cape, not worn with arms in the sleeves?",
+            "Is a small square note with a teacup on it sticking out of a hole in the cardigan's pocket?"
+          ]
+        },
+        {
+          "page": 24,
+          "ask": [
+            "Is the hero at the kitchen table with a yellow teacup in hand?",
+            "Is the hero wearing the red cardigan with both arms in its sleeves, and green stitches on its pocket?",
+            "Is every person in the picture shown only once?"
+          ]
+        }
+      ]
     }
   ],
   "houseOrder": 18,

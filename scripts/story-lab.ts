@@ -122,8 +122,8 @@ async function main() {
       `- **Resolution:** ${o.resolution || "(none)"}`,
       `- **Lesson, shown:** ${o.lessonShown || "(none)"}`,
       `- **Ending echo:** ${o.endingEcho || "(none)"}`,
-      ...(o.setups.length ? ["", "**Setups and payoffs**", ...o.setups.map((s) => `- ${s.item}: set up on page ${s.setUpOnPage}, pays off on page ${s.paysOffOnPage}`)] : []),
-      ...(o.continuity.length ? ["", "**Continuity**", ...o.continuity.map((c) => `- ${c.fact} (pages ${c.fromPage} to ${c.toPage})`)] : []),
+      ...(o.setups.length ? ["", "**Setups and payoffs**", ...o.setups.map((s) => `- ${s.item}: set up on page ${s.setUpOnPage ?? "?"}, pays off on page ${s.paysOffOnPage ?? "?"}`)] : []),
+      ...(o.continuity.length ? ["", "**Continuity**", ...o.continuity.map((c) => `- ${c.fact} (pages ${c.fromPage ?? "?"} to ${c.toPage ?? "?"})`)] : []),
       "",
       "## Editor's notes",
       ...(b.editorNotes.length

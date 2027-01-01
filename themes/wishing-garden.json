@@ -7,16 +7,16 @@
     7
   ],
   "pitch": "The child finds a tiny painted door in the garden wall and slips into a miniature world of tea-party flowers, kind little creatures and small, gentle magic.",
-  "setting": "The Wishing Garden, a tiny secret world behind a painted door in an old garden wall: rose bushes as tall as houses, teacup ponds, toadstool cottages with lace curtains, ribbon-tied bluebell lanterns, strawberry patches, a wishing well made from a thimble, and a soft moonlit meadow for the Moon Picnic",
+  "setting": "The Wishing Garden, a tiny secret world behind a painted door in the old wall of the garden at home: rose bushes as tall as houses, toadstool cottages with lace curtains, and a soft meadow for the Moon Picnic, with unlit bluebell lanterns hanging upside down on ribbons all around it, a wishing well made from a thimble at its edge, and one low leaf where Luma sits",
   "supportingCast": [
     {
       "name": "Clementine",
-      "role": "brave, warm-hearted friend who leads the way",
+      "role": "warm-hearted, rather loud friend who leads the way",
       "look": "a small cream bunny with pink-lined ears, a butter-yellow knitted cardigan with tiny heart buttons, and a daisy tucked behind one ear"
     },
     {
       "name": "Pipkin",
-      "role": "tiny, thoughtful friend who notices small things",
+      "role": "tiny, careful friend who gets the picnic ready",
       "look": "a little grey field mouse in a blush-pink pinafore with a thimble for a hat and a tiny woven basket"
     },
     {
@@ -26,18 +26,20 @@
     }
   ],
   "storyBeats": [
+    "a daisy crown in the garden at home",
     "a painted door in the garden wall",
     "shrinking into a tiny world",
-    "a friend in need",
-    "a little problem with a reason",
-    "searching the garden together",
-    "a kind try that doesn't quite work",
-    "noticing something small and important",
-    "the glow comes back",
-    "the Moon Picnic",
-    "home again, with a secret"
+    "a Moon Picnic waiting for its lanterns",
+    "a firefly with no glow, and one tiny blink",
+    "a jar of moonlight that runs out of the lantern",
+    "a loud and kind pep talk that doesn't work",
+    "sitting quietly beside Luma",
+    "the child notices when the blink comes",
+    "a tiny daisy crown that is just for her",
+    "the glow comes back and lights the Moon Picnic",
+    "home again, with a small gold light over the wall"
   ],
-  "powerIdeas": "The child's gentleness, kindness or way of noticing tiny things is what helps; one of the child's favorite things can become a small, magical detail of the garden.",
+  "powerIdeas": "The child's gentleness, kindness and way of noticing tiny things is what helps; one of the child's favorite things can become a small, magical detail of the garden.",
   "artDirection": {
     "defaultStyle": "painted-whimsy",
     "palette": [
@@ -57,9 +59,9 @@
   ],
   "licensed": false,
   "familyParts": {
-    "grownUp": "Comes through the painted door with the child and helps hang the lanterns, but it is the child who notices what Luma needs.",
-    "youngerChild": "Holds the daisy crown while the child makes it, and is the first to see Luma's glow come back.",
-    "olderChild": "Helps carry the picnic basket and lets the child lead the way to Luma.",
+    "grownUp": "Comes through the painted door with the child and helps lay out the Moon Picnic, but it is the child who notices what Luma needs.",
+    "youngerChild": "Holds the three little daisies while the child ties them, and is the first to point when Luma's glow comes back.",
+    "olderChild": "Helps carry the jar of moonlight, and lets the child be the one who sits with Luma.",
     "withoutGrownUp": "The child goes through the painted door on their own: the Wishing Garden is safe, small and made for children."
   },
   "starters": [
@@ -70,7 +72,112 @@
       "trait": "Kindness",
       "whimsy": 5,
       "voice": "quiet-wisdom",
-      "idea": "Luma the firefly has lost her glow on the night of the Moon Picnic, and the lanterns can't be lit without her. A jar of moonlight and Clementine's brave pep talk don't work. Pipkin notices Luma glows when she feels loved, the child gives her a tiny daisy crown and a hug, and her glow lights every bluebell lantern."
+      "idea": "Luma the firefly has lost her glow on the night of the Moon Picnic, and the lanterns can't be lit without her. When the child says hello and holds out a hand, her tail gives one tiny blink. A jar of moonlight runs straight out of the lantern, and Clementine's loud pep talk only makes Luma hide. The child sits quietly beside her, sees the tiny blink again, and notices that it comes when somebody is kind to Luma and wants nothing. The child ties her a tiny crown from three daisies of their own, just for her, and a hug. Her glow comes back and lights every bluebell lantern.",
+      "openingPages": 6,
+      "plan": {
+        "pages": [
+          "The sun is going down. By the old wall of the garden at home, the child ties daisies into a crown and puts it on. It sits a bit sideways.",
+          "Low down in the wall, behind the roses, there is a painted door. It is no taller than a teacup. It was not there yesterday.",
+          "The child touches the handle, and the roses are suddenly as tall as houses. Or the child is very small. The door is just the right size now, and so is the crown.",
+          "Behind the door is the Wishing Garden. A small cream bunny in a yellow cardigan holds out a paw. \"I'm Clementine,\" she says. \"You are just in time for the Moon Picnic.\"",
+          "In the meadow a field mouse with a thimble for a hat is cutting up one strawberry. This is Pipkin. One strawberry is plenty for everybody.",
+          "All around the meadow hang bluebell lanterns, and not one is lit. \"Luma lights them,\" says Clementine. \"She is our firefly. She touches each one with her glowing tail.\"",
+          "On a low leaf, all by herself, sits Luma. Her tail is dim and gray. \"My glow went out this morning,\" she whispers. \"Everybody was so busy.\"",
+          "\"Hello, Luma,\" says the child, and holds out a hand. Luma climbs on. Her tail gives one tiny gold blink. Then it is gray again.",
+          "Up comes the moon. The picnic can't start in the dark. Clementine looks at Luma. Pipkin looks at Luma. Luma climbs back onto her leaf and looks at her feet.",
+          "There is moonlight down in the wishing well. Clementine and the child pull up a whole jar of it, silver and cold, and carry it to the first lantern.",
+          "The child pours it in. But a bluebell hangs upside down, and the moonlight runs straight out again. Now there is a silver puddle, and Pipkin is standing in it.",
+          "Clementine climbs up on a toadstool. \"You can do it, Luma!\" she calls. \"You are the best firefly in the whole garden! One, two, three, glow!\"",
+          "Luma shuts her eyes and pushes. Her cheeks go pink. Her feet go pink. Her tail stays gray. She creeps under her leaf and pulls it down like a blanket.",
+          "The child sits down in the grass beside the leaf and doesn't ask for anything. After a while Luma comes out and leans on the child's hand. There is one tiny gold blink.",
+          "The child has seen that blink before. It came when the child said hello. The child thinks about that, and looks at Luma, who has a leaf for a blanket and no crown at all.",
+          "The child takes off the daisy crown, pulls out the three smallest daisies and ties them into a ring for a firefly. Then the crown goes back on, still sideways.",
+          "\"This is for you,\" says the child, and puts it on Luma's head. \"Is it for lighting the lanterns?\" asks Luma. \"No,\" says the child. \"It is just for you.\"",
+          "The child gives her a hug, a very small one. Luma's tail turns gold. It gets brighter and brighter, until Pipkin has to pull the thimble down over both eyes.",
+          "Away flies Luma, her daisy crown a bit sideways. She touches every bluebell, and every lantern lights up. The Moon Picnic begins, and there is strawberry for everybody.",
+          "Out through the painted door goes the child, and is big again. Three daisies are missing from the crown. Over the old garden wall, one tiny gold light blinks hello."
+        ],
+        "samples": [
+          {
+            "page": 1,
+            "text": "The sun was going down. By the old garden wall, {child} tied the last daisy into a crown and put it on. It sat a bit sideways. Most good crowns do."
+          },
+          {
+            "page": 11,
+            "text": "{child} poured it in. But a bluebell hangs upside down, and the moonlight ran straight out again. Now there was a silver puddle in the grass, and Pipkin was standing in it."
+          },
+          {
+            "page": 20,
+            "text": "{child} went out through the painted door, and was big again. The crown had three daisies missing. And over the old garden wall, one tiny gold light blinked hello."
+          }
+        ],
+        "notes": [
+          "Secret until page 15: nobody remarks on the blink on page 8, and nobody says what Luma needs. The child works it out, never Pipkin or Clementine.",
+          "The failed tries are the jar (pages 10 and 11) and the pep talk (pages 12 and 13). For little ones, the jar can be very short.",
+          "Keep word for word on page 17: \"It is just for you.\" Nobody explains it.",
+          "Clementine is kind, only loud. Nobody is cross with Luma, and nobody laughs at her."
+        ],
+        "mustSay": [
+          {
+            "page": 1,
+            "any": [
+              "daisy",
+              "daisies"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 8,
+            "any": [
+              "blink",
+              "flicker",
+              "flash"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 15,
+            "any": [
+              "hello"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 17,
+            "any": [
+              "just for you"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 20,
+            "any": [
+              "light",
+              "glow",
+              "blink"
+            ],
+            "when": "on"
+          }
+        ]
+      },
+      "hardPages": [
+        {
+          "page": 11,
+          "ask": [
+            "Is silver moonlight running out of the bottom of a hanging bluebell flower?",
+            "Is there a silver puddle on the ground under that bluebell, with the mouse standing in it?",
+            "Are all the bluebell lanterns unlit?"
+          ]
+        },
+        {
+          "page": 17,
+          "ask": [
+            "Is the firefly wearing a tiny ring of daisies on her head?",
+            "Is the firefly much smaller than the child, small enough to fit in the child's hands?",
+            "Are all the bluebell lanterns still unlit?"
+          ]
+        }
+      ]
     }
   ],
   "houseOrder": 13

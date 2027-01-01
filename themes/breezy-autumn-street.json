@@ -7,7 +7,7 @@
     8
   ],
   "pitch": "The child is a superhero at home: a homemade cape, a hero name they made up, and a red magnet on a string for rescuing lost paper clips from under the sofa. But there is never anyone real to rescue. Then one breezy autumn morning, the friendly neighbor next door drops her keys into a narrow gap beside her front steps, and she can't get home.",
-  "setting": "A little town street on a breezy late autumn morning: two narrow brick houses side by side with stone front steps, the child's home with a big front window, and Mrs. Okafor's house next door with its bright red door. A street tree drops yellow leaves and twigs, and a narrow gap between her stone steps and the brick wall is half full of fallen leaves.",
+  "setting": "A little town street on a breezy late autumn morning: two narrow brick houses side by side with stone front steps, the child's home with a big bay window that looks along to the steps next door, and Mrs. Okafor's house with its bright red door. A street tree drops yellow leaves and twigs, and a narrow gap between her stone steps and the brick wall has fallen leaves at the bottom.",
   "supportingCast": [
     {
       "name": "Mrs. Okafor",
@@ -19,15 +19,15 @@
     "a homemade cape and a hero name",
     "rescuing paper clips from the dark under the sofa with the magnet",
     "waving to Mrs. Okafor through the big front window",
-    "plink: her keys drop into the gap by her steps",
+    "plink: her iron key ring drops into the gap by her steps",
     "no grown-up's arm fits and her spare key hangs inside",
     "a job for a real hero",
     "a long stretch that stops just short",
     "a twig that pushes the keys under the leaves",
-    "the magnet doesn't need to see",
+    "running home for the magnet on its hook",
     "down and down then wiggle and click",
     "the red door opens",
-    "a hero wave from window to window"
+    "a hero wave from the front window, and Mrs. Okafor's scarf worn like a cape"
   ],
   "powerIdeas": "The child's choice to stop and help, and their quick thinking about how their homemade hero gadget works (a magnet on a string finds iron without seeing it), are the power. A favorite color can be the cape and a favorite animal the felt patch sewn on it.",
   "artDirection": {
@@ -46,12 +46,12 @@
     "the hero name is a favorite thing plus a made-up word: never Super, Captain, Mighty, Iron, Wonder, a magnet word or a lone animal, nor ending in man, girl, boy",
     "the cape is a homemade towel cape with one felt patch of a favorite animal or shape (never a letter, star, bolt, spider or bat) and no mask hides the face",
     "true to how magnets work: the magnet picks up iron things like paper clips and the iron key ring, never crayons, socks or leaves",
-    "the child stays on the steps and the pavement, never climbs into the gap or puts their head in; the arm slides in and out easily and nothing is pried or broken",
+    "the child stays on the steps and the sidewalk, never climbs into the gap or puts their head in; the arm slides in and out easily and nothing is pried or broken",
     "the breeze is gentle and fun: leaves twirl and scarves flutter, never a storm, thunder or scary wind",
-    "Mrs. Okafor is a neighbor, not family: calm and grateful, she never scolds and never thinks of the magnet herself",
+    "Mrs. Okafor is a neighbor, not family: calm and grateful, and she never scolds",
     "if the story needs a grown-up from home and none is given, say only 'a grown-up' and keep their face out of view",
     "no brands, house numbers, signs or readable words anywhere",
-    "the magnet is one big red horseshoe magnet on a short string, far too big for a mouth; the child never steps into the road"
+    "the magnet is one red horseshoe magnet as big as a hand on a long string, far too big for a mouth; the child never steps into the road"
   ],
   "familyParts": {
     "grownUp": "Carries Mrs. Okafor's shopping and stands calmly by her steps. Their arm is too big for the gap and they never think of the magnet: the child makes the rescue.",
@@ -67,7 +67,106 @@
       "trait": "Resourcefulness",
       "whimsy": 3,
       "voice": "quiet-wisdom",
-      "idea": "The child plays superhero in a homemade cape, rescuing paper clips from the dark under the sofa with a red magnet on a string (shown at the start): it grabs iron things, never socks. Next door, Mrs. Okafor juggles her shopping and drops her iron key ring into a narrow gap by her steps. No grown-up's arm fits, and her spare key hangs inside. The child chooses to help. Stretching an arm in fails: the keys are too deep. Hooking them with a twig fails too: it pushes them under the leaves, out of sight. Then the child lowers the magnet, which doesn't need to see. Click! Up come the keys."
+      "idea": "The child plays superhero in a homemade cape, rescuing paper clips from the dark under the sofa with a red magnet on a string (shown at the start): it picks up iron things, never socks. Next door, Mrs. Okafor drops her iron key ring into a narrow gap by her steps. Her arm is too wide, and her spare key hangs inside. The child chooses to help. Stretching an arm in fails: the keys are too deep. Hooking them with a twig fails too: it pushes them under the leaves. It is as dark as under the sofa. The child runs home for the magnet and lowers it into the gap. Click! Up come the keys.",
+      "openingPages": 6,
+      "plan": {
+        "pages": [
+          "In the front room, the child ties on a homemade cape. It used to be a towel. Now it has one felt patch sewn on the back.",
+          "A hero needs a hero name. The child makes one up and says it out loud to the sofa. So far, nobody has called for help.",
+          "The hero has one tool: a red magnet on a long string. It picks up iron things. It lives on a hook by the front door.",
+          "Two paper clips are lost under the sofa, where it is too dark to see. The child slides the magnet in and wiggles the string. Click! Out come both paper clips.",
+          "There is a lost sock under the sofa too. The magnet does not pick up socks. The sock stays where it is, and the child hangs the magnet back on its hook.",
+          "Through the big front window, the child waves to Mrs. Okafor from next door. She is coming home to her red door with her shopping, and her big iron key ring goes jingle.",
+          "On her front steps, the breeze flips Mrs. Okafor's scarf over her glasses. She lets go of her key ring. Plink! It drops into the narrow gap between the steps and the wall.",
+          "Mrs. Okafor pushes up her sleeve and tries to reach in. Her arm is too wide for the gap. Her spare key is on a nail indoors, behind the locked red door.",
+          "The child has seen it all from the window. This is a job for a hero. Out of the front door and along the sidewalk goes the child, cape flapping, with a grown-up watching.",
+          "The child kneels on Mrs. Okafor's bottom step and looks down into the gap. A long way down, the iron key ring is lying on top of some yellow leaves.",
+          "The child's arm fits. It goes in all the way to the shoulder, and the fingers wiggle. The keys are still a little too far down.",
+          "The child finds a long twig under the street tree, kneels down again and pokes it into the gap to hook the key ring.",
+          "The twig bends and pushes the keys right under the leaves. Now nobody can see them at all. The twig comes up with one yellow leaf on the end.",
+          "The child puts the twig down and looks into the gap once more. There is nothing to see now but leaves and dark. It is as dark as under the sofa.",
+          "\"Wait right there,\" the child tells Mrs. Okafor. The child runs home next door, takes the magnet off its hook by the front door and runs back.",
+          "The child kneels on the bottom step, holds the end of the string and lets the red magnet down into the dark gap, down and down, until it is out of sight.",
+          "The child can't see the magnet or the keys. The child wiggles the string, just like at the sofa. The leaves rustle. Then, from the bottom of the gap: click!",
+          "The child pulls up the string, hand over hand. Up comes the magnet, and hanging from it is the iron key ring with every key, and one yellow leaf.",
+          "Mrs. Okafor turns her key, and the red door opens. \"Thank you,\" she says, and she calls the child by the hero name.",
+          "At home again, the child waves from the big front window in the homemade cape. Mrs. Okafor waves back from her top step. Her scarf is tied around her shoulders like a cape."
+        ],
+        "samples": [
+          {
+            "page": 1,
+            "text": "{child} had a cape. It used to be a towel. Now it had a felt patch sewn on the back, and when {child} tied it on, there was a superhero in the front room."
+          },
+          {
+            "page": 13,
+            "text": "The twig went down and down. It bent, and it poked, and it pushed the keys right under the leaves. When {child} pulled it up again, there was one yellow leaf on the end."
+          },
+          {
+            "page": 20,
+            "text": "{child} waved from the big front window, cape and all. Next door, on the top step, Mrs. Okafor waved back. Her mustard scarf was tied around her shoulders, just like a cape."
+          }
+        ],
+        "notes": [
+          "After page 5 nobody says the word magnet until the child runs home for it on page 15. Until then it stays on its hook.",
+          "Two tries fail: the arm, then the twig. For little ones, the arm on page 11 can be one short line.",
+          "Use the same hero name on page 2 and page 19, where Mrs. Okafor says it.",
+          "The child only kneels on the step: an arm may go into the gap, never the head, and nobody steps into the road."
+        ],
+        "mustSay": [
+          {
+            "page": 3,
+            "any": [
+              "magnet"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 4,
+            "any": [
+              "dark"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 7,
+            "any": [
+              "key"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 18,
+            "any": [
+              "magnet"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 20,
+            "any": [
+              "cape"
+            ],
+            "when": "on"
+          }
+        ]
+      },
+      "hardPages": [
+        {
+          "page": 10,
+          "ask": [
+            "Is a ring of keys lying down inside the narrow gap between the stone steps and the brick wall?",
+            "Is the child kneeling or crouching on the steps, with the whole head outside the gap?"
+          ]
+        },
+        {
+          "page": 18,
+          "ask": [
+            "Is a ring of keys hanging from a red horseshoe magnet?",
+            "Is the magnet on a string, with the string in the child's hands?",
+            "Is the child outside, beside stone steps?"
+          ]
+        }
+      ]
     }
   ],
   "houseOrder": 5,

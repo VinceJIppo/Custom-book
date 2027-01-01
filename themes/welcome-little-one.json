@@ -7,15 +7,16 @@
     2
   ],
   "pitch": "It is the baby's very first evening at home. Everything is new and soft and warm, but the little one is wide awake and wriggly. The people who love the baby try one gentle thing, then notice the one small sound that makes the baby go still, and the whole house hums the little one to sleep.",
-  "setting": "A cozy home on the baby's first evening there: warm lamplight, a rocking chair with a soft knitted blanket, a little wooden crib under a mobile of felt stars, a window where gentle rain taps and a streetlamp glows, and a kettle that hums softly on the kitchen stove.",
+  "setting": "One cozy room on the baby's first evening home: warm lamplight; a little wooden crib under a mobile of felt stars, one of them crooked; beside it a creaky rocking chair by a window where gentle rain taps and a streetlamp glows; and across the room, well away from the crib, the kitchen corner, with a kettle on the stove that hums softly as it warms.",
   "supportingCast": [],
   "storyBeats": [
     "the baby's very first evening at home",
-    "everything is new: lamplight, a knitted blanket, rain at the window",
-    "the kettle hums while everyone settles in",
+    "everything is new: lamplight, rain at the window, felt stars",
+    "the kettle hums on the stove",
     "a sleepy baby who is wide awake and wriggly",
     "a rock in the creaky rocking chair, and more wriggles",
-    "the kettle hums again and the baby goes still",
+    "cold tea, and the kettle goes on again",
+    "the kettle hums and the baby goes still",
     "a soft hum, just like the kettle",
     "a tiny hand curls around a finger",
     "a yawn, a smile and sleep under the felt stars"
@@ -34,6 +35,7 @@
   "contentRules": [
     "the baby never walks, talks, crawls, sits up alone or holds things; the baby only looks, listens, yawns, wriggles, coos, smiles and grips a finger",
     "the baby is always held in someone's arms, carried in a sling, or lying in a crib, a pram or on a soft blanket",
+    "in the crib the baby lies on their back in a sleepsuit, with no blanket, pillow or toy in there; nobody holds the baby near the stove",
     "nothing worrying: the baby is healthy, warm and safe, never sick or hurt, never left alone, and there is no hospital",
     "no bath, changing or undressing scenes: the baby is always dressed in a soft sleepsuit",
     "real world only: no magic and no talking animals",
@@ -42,10 +44,10 @@
     "no brand names and no readable words on signs, books or labels in the pictures"
   ],
   "familyParts": {
-    "grownUp": "Holds the baby close all evening, rocks the creaky chair, and is the first to hum along with the kettle. They never need to fix anything big: they simply notice what the baby loves.",
+    "grownUp": "Carries the baby in, rocks the creaky chair, puts the kettle on and is the first to hum like the kettle. They never need to fix anything big: they simply notice what the baby loves.",
     "youngerChild": "Another tiny one snuggles close by on the soft blanket, watching the felt stars turn, and drifts off to sleep at the very same moment.",
-    "olderChild": "The big helper: fetches the knitted blanket, sings a quiet song, and is the one who notices that the baby goes still whenever the kettle hums.",
-    "withoutGrownUp": "A grown-up's arms hold the baby the whole time: frame the picture close on the baby so only arms, hands and a soft sleeve are in view (never a body cut off at the neck), never a face, and call them only 'a grown-up'."
+    "olderChild": "The big helper: fetches the knitted blanket for the rocking chair, is the one who notices that the baby goes still when the kettle hums, and hums along. Never touches the kettle.",
+    "withoutGrownUp": "A grown-up's arms hold the baby or reach into the crib: frame it close on the baby, with only arms, hands and a soft sleeve in view (never a body cut off at the neck), never a face, and say only 'a grown-up'."
   },
   "starters": [
     {
@@ -55,7 +57,110 @@
       "trait": "Belonging",
       "whimsy": 1,
       "voice": "quiet-wisdom",
-      "idea": "On the baby's very first evening at home, everything is new: the lamplight, the knitted blanket, the rain at the window, and the kettle humming on the stove while everyone settles in (shown at the start). The baby is sleepy but wide awake and wriggly in the crib. A rock in the rocking chair fails: the chair creaks and the baby squirms. Then the kettle hums again and the baby goes still, eyes wide. So the people who love the baby hum the same soft hum. A tiny hand curls around a finger, there is a yawn and a smile, and the baby falls asleep under the felt stars."
+      "idea": "On the baby's very first evening at home, everything is new: the lamplight, the rain at the window, the felt stars, and the kettle humming on the stove (shown at the start). The baby is sleepy but wide awake and wriggly in the crib. A rock in the rocking chair fails: the chair creaks and the baby squirms. The tea has gone cold, so the kettle goes on again. It hums, and the baby in the crib goes still, eyes wide. So the people who love the baby hum the same soft hum. A tiny hand curls around a finger, there is a yawn and a smile, and the baby falls asleep under the felt stars.",
+      "openingPages": 7,
+      "tries": 1,
+      "plan": {
+        "pages": [
+          "It is a rainy evening, and the baby comes home for the very first time, in a grown-up's arms, wrapped in a knitted blanket. The door opens on a warm gold light.",
+          "Here is the lamp. It makes a round gold moon on the ceiling. The baby, in a grown-up's arms, looks at it for a long time.",
+          "Here is the window, with the rocking chair beside it. Rain taps on the glass. Tip, tap. Tip, tap. The baby listens.",
+          "Here is the crib, and over it hang the felt stars, going slowly round. One of them is a bit crooked. It goes round with the others.",
+          "Across the room, on the stove, the kettle hums. Hmmmm. It is a soft, low hum. Soon there is a cup of tea.",
+          "Everybody at home says hello to the baby, in a whisper. The baby yawns. It is a very big yawn for somebody so small.",
+          "The knitted blanket goes over the rocking chair, and the baby goes into the crib, under the felt stars. Goodnight, baby.",
+          "One eye opens. Then the other one. The baby is wide awake.",
+          "Two feet wriggle. Two fists wave. Round go the felt stars. Nobody in the crib is asleep.",
+          "A grown-up picks the baby up, wraps the knitted blanket around, and sits down in the rocking chair by the window.",
+          "Back and forth they rock. Creak, goes the chair. Squirm, goes the baby. Creak. Squirm. Creak. Squirm.",
+          "The chair stops. The rain taps. The baby is still wide awake. The cup of tea has gone quite cold, and nobody has had a sip.",
+          "A grown-up lays the wriggly baby back in the crib and the blanket back over the chair, then goes across the room to the stove and puts the kettle on again.",
+          "The kettle hums. Hmmmm. In the crib, the two feet stop. The two fists stop. The baby lies quite still, with wide open eyes.",
+          "An older child, if there is one, notices; with none, a grown-up does. They look at the baby. They look at the kettle. They look at the baby again.",
+          "A grown-up takes the kettle off the stove, and the hum stops. In the crib, one foot begins to wriggle.",
+          "So a grown-up leans over the crib and hums, soft and low, just like the kettle. Hmmmm. The foot stops.",
+          "Anybody else at home hums it too; with nobody else, the grown-up hums it again. Hmmmm. The baby's tiny hand curls around one finger, and stays there.",
+          "The baby yawns the very big yawn again. Then comes a very small smile. One eye closes. Then the other one.",
+          "The rain taps. The lamp is low. Round go the felt stars, and the crooked one too. And under them, at home, the baby is asleep."
+        ],
+        "samples": [
+          {
+            "page": 1,
+            "text": "It was a rainy evening, and {child} came home for the very first time. The door opened, and out came a warm gold light."
+          },
+          {
+            "page": 11,
+            "text": "Back and forth. Creak, went the chair. Squirm, went {child}. Creak. Squirm. Creak. Squirm."
+          },
+          {
+            "page": 20,
+            "text": "The rain tapped. The lamp was low. Round went the felt stars, and the crooked one too. And under them, at home, {child} was asleep."
+          }
+        ],
+        "notes": [
+          "Secret until page 14: on page 5 the kettle hums and nobody, not even the baby, takes any notice.",
+          "There is one failed try, the rocking chair (pages 10 and 11). Nobody is ever cross or worried about it.",
+          "The hum is always written the same way: \"Hmmmm.\" It is heard on pages 5, 14, 17 and 18.",
+          "In the crib the baby lies on their back with nothing else in it. The blanket stays on the rocking chair."
+        ],
+        "mustSay": [
+          {
+            "page": 5,
+            "any": [
+              "kettle"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 5,
+            "any": [
+              "hum"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 14,
+            "any": [
+              "still",
+              "stop"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 17,
+            "any": [
+              "hum"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 20,
+            "any": [
+              "asleep",
+              "sleep"
+            ],
+            "when": "on"
+          }
+        ]
+      },
+      "hardPages": [
+        {
+          "page": 14,
+          "ask": [
+            "Is the baby lying on their back in the crib?",
+            "Is the crib empty except for the baby, with no blanket, pillow or toy in it?",
+            "Is a kettle on a stove in the picture, well away from the crib?"
+          ]
+        },
+        {
+          "page": 18,
+          "ask": [
+            "Is the baby's tiny hand wrapped around one finger of somebody's hand?",
+            "Is the baby lying on their back in the crib?",
+            "Is the crib free of any blanket, pillow or toy?"
+          ]
+        }
+      ]
     }
   ],
   "houseOrder": 8,

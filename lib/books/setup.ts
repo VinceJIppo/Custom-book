@@ -57,17 +57,71 @@ export function setupProblems(setup: StorySetup, storyPages: number, openingPage
   return problems;
 }
 
+const wordsIn = (b: OutlineBeat) => new Set(`${b.beat} ${b.summary}`.toLowerCase().match(/\p{L}{4,}/gu) ?? []);
+
+/** Where each page of the first plan went in the new one, or undefined when no page clearly tells the same moment. */
+function movedTo(before: OutlineBeat[], after: OutlineBeat[]): (page: number) => number | undefined {
+  return (page) => {
+    const old = before.find((p) => p.pageNumber === page);
+    if (!old) return undefined;
+    const same = after.filter((p) => p.summary === old.summary);
+    if (same.length) return (same.find((p) => p.pageNumber === page) ?? same[0]).pageNumber;
+    const words = wordsIn(old);
+    const close = after
+      .map((p) => {
+        const other = wordsIn(p);
+        const shared = [...words].filter((w) => other.has(w)).length;
+        return { page: p.pageNumber, alike: shared / Math.max(1, words.size + other.size - shared) };
+      })
+      .sort((a, b) => b.alike - a.alike);
+    // Half the words, and clearly more than any other page: a guess would be as wrong as the old number.
+    return close[0] && close[0].alike >= 0.5 && close[0].alike > (close[1]?.alike ?? 0) ? close[0].page : undefined;
+  };
+}
+
+/**
+ * The plan's page numbers for what is set up and what lasts, moved along with the pages they meant. The
+ * later steps were told a thing is planted on page 2 when the new opening had put it on page 4. A number
+ * nobody can place is left out, and the thing itself stays: the free checks go by it (lib/books/continuity.ts).
+ */
+function renumbered(outline: Outline, pages: OutlineBeat[]): Pick<Outline, "setups" | "continuity"> {
+  const moved = movedTo(outline.pages, pages);
+  const range = (from: number | undefined, to: number | undefined): [number?, number?] => {
+    const a = from && moved(from);
+    const b = to && moved(to);
+    return a && b && a > b ? [] : [a, b];
+  };
+  return {
+    setups: outline.setups.map(({ item, setUpOnPage, paysOffOnPage }) => {
+      const [a, b] = range(setUpOnPage, paysOffOnPage);
+      return { item, ...(a ? { setUpOnPage: a } : {}), ...(b ? { paysOffOnPage: b } : {}) };
+    }),
+    continuity: outline.continuity.map(({ fact, fromPage, toPage }) => {
+      // From the first page, or to the last, means the same in any plan.
+      const [a, b] = range(fromPage, toPage);
+      const from = fromPage === 1 ? 1 : a;
+      const to = toPage && toPage >= pages.length ? pages.length : b;
+      return { fact, ...(from ? { fromPage: from } : {}), ...(to ? { toPage: to } : {}) };
+    }),
+  };
+}
+
 /**
  * The spine with the planned opening. When the setup agent re-planned every page
  * (newer plans), those pages replace the spine's; otherwise pages 1..k are
- * replaced and the rest kept.
+ * replaced and the rest kept. `renumber` false keeps the spine's own page numbers as they were (HOLD_TO_IDEA off).
  */
-export function applySetup(outline: Outline, setup: StorySetup): Outline {
-  if (setup.pages?.length === outline.pages.length) return { ...outline, setup, pages: setup.pages };
+export function applySetup(outline: Outline, setup: StorySetup, renumber = true): Outline {
+  const pages = withSetup(outline, setup);
+  return { ...outline, ...(renumber ? renumbered(outline, pages) : {}), setup, pages };
+}
+
+function withSetup(outline: Outline, setup: StorySetup): OutlineBeat[] {
+  if (setup.pages?.length === outline.pages.length) return setup.pages;
   const k = setup.openingPages.length;
   const later: OutlineBeat[] = outline.pages.filter((p) => p.pageNumber > k);
   // The first adventure page now follows from the hero's decision.
   const first = later[0];
   const linked = first ? [{ ...first, causeFromPrevious: first.causeFromPrevious || `Because ${setup.decision.charAt(0).toLowerCase()}${setup.decision.slice(1)}` }, ...later.slice(1)] : later;
-  return { ...outline, setup, pages: [...setup.openingPages, ...linked] };
+  return [...setup.openingPages, ...linked];
 }

@@ -114,6 +114,7 @@ ${NEVER_COPY}`,
       "4-6": "Two to four short sentences per page, often a small question and a thoughtful answer.",
       "6-8": "A short, calm paragraph per page, with a quiet exchange of dialogue.",
     },
+    editorNote: "This voice is quiet and plain. Keep pages short, and leave room for a pause. Flag a missing reason only if a child could not follow what happens, and ask for it once, in a few plain words, on the page where it matters. Do not ask for a feeling to be named or explained when a small action shows it, for an answer before the hero finds it, or for a wise line, a lesson or a moral. A quiet page where little happens is not a fault when the story moves on after it. A calm last picture is enough of an ending.",
   },
   bedtime: {
     id: "bedtime",

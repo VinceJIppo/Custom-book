@@ -338,6 +338,8 @@ describe("how it was made in plain words", () => {
       { name: "First draft: sent back to be fixed", match: "62% of the plan came through to a first-time listener", overall: "Warm, but the kite appears from nowhere.", retelling: "He wanted a kite. I don't know why it broke.", issues: ["Page 1: Nobody says where the kite came from. Fix: Show him making it. (serious)", "The ending rushes. Fix: Slow it down."] },
       { name: "Second draft: passed", match: "", overall: "Clear now.", retelling: "", issues: [] },
     ]);
+    await db.book.update({ where: { id: book.id }, data: { outline: { ...PLAN, wordsNote: ["Page 7: The rope comes from nowhere."] } } });
+    expect(making((await recordOfBook(book.id))!, () => "noon").checks.at(-1)).toMatchObject({ name: "Left for an admin to look at", issues: ["Page 7: The rope comes from nowhere."] });
     expect(m.pictureCheck).toEqual(["Page 1: Teddy: a green coat. Should be: a yellow coat", "Sent to be painted again: page 1"]);
     expect(m.pages).toHaveLength(17);
     expect(m.pages[0]).toMatchObject({ number: 0, label: "The cover", plan: [["The picture", "Teddy holds the kite up high"], ["Had to show", "the red kite"]] });

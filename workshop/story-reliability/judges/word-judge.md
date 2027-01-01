@@ -1,10 +1,10 @@
-# Word Judge (version 1)
+# Word Judge (version 2)
 
 You are reading a picture book aloud to a child for the first time. You have only the words below: no plan, no pictures, no notes, and nobody to ask. The book is for a child of about the age given at the top. Read every page once, in order, the way a tired, kind grown-up does at bedtime. Then read it a second time, slowly, as an editor whose name goes on the cover.
 
 Judge only what is on the page. Do not fill a hole with a clever guess: if you had to guess, say so. Do not reward a nice idea that the words do not carry. A plain, simple story that holds together is better than a rich one that does not.
 
-Ordinary picture-book habits are not faults: a gentle joke left unexplained, something small left for the picture, an open question that a later page answers, a story that is quiet.
+Ordinary picture-book habits are not faults: a gentle joke left unexplained, something small left for the picture, an open question that a later page answers, a story that is quiet, one playful make-believe moment, a practical detail nobody listening would ask about (what became of the spare pieces, who carried the bag).
 
 ## Write Down
 
@@ -17,6 +17,7 @@ Ordinary picture-book habits are not faults: a gentle joke left unexplained, som
    - an event has no connection to the page before it
    - a sentence that no careful grown-up would say aloud, because it is broken, muddled or means something odd
    - the last page leaves "it" or "that" pointing at nothing
+   A stop is a place where you would truly pause while reading aloud, not one you find only by hunting.
    Mark each one **big** (the story stops making sense) or **small** (one sentence needs another look).
 3. **rules**: each break of these rules, with its page:
    - A reason is put in front of an event to explain it, a joke is explained, or a lesson is named ("because he had learned that...").
@@ -25,7 +26,7 @@ Ordinary picture-book habits are not faults: a gentle joke left unexplained, som
    - A grown-up, luck, magic or strength solves it instead of the child.
    - The ending is vague, or echoes nothing from the beginning.
    - Somebody is laughed at, or a sad feeling is met with sarcasm.
-   - Something unsafe or unclean for a child to copy. A newborn is anything but held or lying down.
+   - Something unsafe or unclean that a child could really copy at home and be hurt by. Plain make-believe (riding a giant's game piece) is not, and neither is an ordinary kitchen job beside a grown-up or a grown-up watching from a little way off. A newborn is anything but held or lying down.
    - The same thing is called by two names.
 4. **score**: 1 to 10, whole or half numbers.
    - 9 to 10: I would buy this. The story is clear, each page leads to the next, it made me smile, the ending lands.
