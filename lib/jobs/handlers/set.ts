@@ -323,6 +323,8 @@ async function drawPlace(book: Book, ctx: Ctx, set: SetSheet, place: SetPlace, f
       ...(painted ? { painted } : {}),
     },
   });
+  // Every page there would copy its mistakes: one that still fails its check is not kept. One no check came back for is.
+  if (r.flagged && !r.unchecked) return { image: null, usage: r.usage };
   return { image: await shrunk(r.working, 1024), usage: r.usage };
 }
 

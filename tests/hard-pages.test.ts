@@ -2,12 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Prisma } from "@prisma/client";
 import sharp from "sharp";
-import { flaggedNote } from "@/lib/books/flagged";
+import { coverIssues, flaggedNote } from "@/lib/books/flagged";
 import { startPreview } from "@/lib/books/preview";
 import { createAndStartBook } from "@/lib/books/service";
 import { createChild } from "@/lib/children/service";
 import { resetConfigCache } from "@/lib/config";
 import { db } from "@/lib/db";
+import { enqueue } from "@/lib/jobs/queue";
 import { drainQueue } from "@/lib/jobs/runner";
 import { fulfillCheckout, startCheckout } from "@/lib/orders/service";
 import type { ModelCaller } from "@/lib/providers/anthropic/client";
@@ -170,14 +171,46 @@ describe("a picture that fails one", () => {
     expect(note).toMatchObject({ headline: "This picture may not get its most important detail right.", asked: [`${HATS} (the picture shows: two hats)`], likeness: [] });
   });
 
+  it("a cover that fails its check has a note kept with the book, until one passes", async () => {
+    answers = (ask) => ask.map((q) => (q === "Is Teddy's whole face in the picture?" ? "no" : "yes"));
+    const bookId = await start();
+    await drainQueue();
+    const outline = async () => (await db.book.findUniqueOrThrow({ where: { id: bookId } })).outline;
+    expect(coverIssues(await outline())).toEqual(["Question: Is Teddy's whole face in the picture? (the picture shows: seen 2)"]);
+    answers = (ask) => ask.map(() => "yes");
+    const book = await db.book.findUniqueOrThrow({ where: { id: bookId } });
+    await enqueue("book.cover", { redraw: true }, { userId, bookId: book.id });
+    await drainQueue();
+    expect(coverIssues(await outline())).toBeNull();
+  });
+
+  it("a picture no check came back for is flagged, and the book still finishes", async () => {
+    answers = () => {
+      throw new Error("the check is down");
+    };
+    const bookId = await start();
+    await drainQueue();
+    const book = await db.book.findUniqueOrThrow({ where: { id: bookId } });
+    expect(book.status).toBe("ready");
+    expect(await page(bookId, 1)).toMatchObject({ imageStatus: "flagged", qaScore: null, qaIssues: ["Not checked: the picture check was unavailable"] });
+    expect(await page(bookId, 2)).toMatchObject({ imageStatus: "ready" });
+    expect(coverIssues(book.outline)).toEqual(["Not checked: the picture check was unavailable"]);
+    expect(flaggedNote(["Not checked: the picture check was unavailable"])).toMatchObject({ headline: "We couldn't check this picture, so please look it over.", likeness: [] });
+    expect(flaggedNote(["Not checked: the picture check was unavailable", "Continuity: Dad: rides a bike; should be: walks"]).headline).toBe("This picture may not fit the pages around it.");
+    // Nothing is painted again for it.
+    expect(painted.map((r) => r.label).sort()).toEqual([...new Set(painted.map((r) => r.label))].sort());
+  });
+
   it("before the book is bought too: only pictures with questions are checked, and the page is flagged in the bought book", async () => {
     setEnv({ PAY_FIRST: "true", FREE_PREVIEW: "on" });
-    answers = (ask) => (ask.length === 2 ? ["no", "yes"] : ["yes"]);
+    let coverIs: AskedQuestion["answer"] = "no";
+    answers = (ask) => (ask.length === 2 ? ["no", "yes"] : ask[0].startsWith("Is Teddy") ? [coverIs] : ["yes"]);
     const bookId = await start();
     expect(await startPreview(userId, bookId)).toEqual({ ok: true });
     await drainQueue();
-    expect(painted.map((r) => r.label).sort()).toEqual(["Cover", "Page 1", "Page 1", "Page 2"]);
-    expect(checks).toHaveLength(3);
+    expect(painted.map((r) => r.label).sort()).toEqual(["Cover", "Cover", "Page 1", "Page 1", "Page 2"]);
+    expect(checks).toHaveLength(4);
+    coverIs = "yes";
     const order = await startCheckout(userId, { bookId, exportId: "", address: { name: "Rose", street1: "12 Elm Street", city: "Springfield", stateCode: "IL", postcode: "62704", countryCode: "US", phone: "217-555-0100" }, shippingLevel: "MAIL" });
     if (!order.ok) throw new Error(order.message);
     const { checkoutSessionId } = await db.order.findUniqueOrThrow({ where: { id: order.orderId } });
@@ -186,6 +219,9 @@ describe("a picture that fails one", () => {
     await drainQueue();
     expect(await page(bookId, 1)).toMatchObject({ imageStatus: "flagged", qaIssues: [`Question: ${SEAT} (the picture shows: seen 2)`] });
     expect(await page(bookId, 2)).toMatchObject({ imageStatus: "ready" });
-    expect((await db.book.findUniqueOrThrow({ where: { id: bookId } })).status).toBe("ready");
+    const book = await db.book.findUniqueOrThrow({ where: { id: bookId } });
+    expect(book.status).toBe("ready");
+    // The cover they saw is the book's, and so is what its check found.
+    expect(coverIssues(book.outline)).toEqual(["Question: Is Teddy's whole face in the picture? (the picture shows: seen 2)"]);
   });
 });

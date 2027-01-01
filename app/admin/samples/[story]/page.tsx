@@ -7,7 +7,7 @@ import { Flipbook } from "@/components/flipbook/Flipbook";
 import { RedrawCover } from "@/components/RedrawCover";
 import { SampleButton } from "@/components/SampleForms";
 import { isAdminEmail } from "@/lib/admin";
-import { flaggedNote } from "@/lib/books/flagged";
+import { coverIssues, flaggedNote } from "@/lib/books/flagged";
 import { plainPictureError } from "@/lib/books/pictureErrors";
 import { explainFailure } from "@/lib/books/progress";
 import { readingSpeed } from "@/lib/books/readingSpeed";
@@ -71,7 +71,8 @@ async function Attention({ id, state, view }: { id: string; state: SampleState; 
     return job ? [{ page: p, why: plainPictureError(job.error) }] : [];
   });
   const flagged = story.filter((p) => p.imageStatus === "flagged");
-  if (!cover && !missing.length && !redraws.length && !flagged.length && !view.warnings.length) return null;
+  const coverNote = coverIssues(book.outline);
+  if (!cover && !coverNote && !missing.length && !redraws.length && !flagged.length && !view.warnings.length) return null;
   const link = (p: Page) => (
     <Link href={`/books/${book.id}/pages/${p.id}`} className="ss-link">
       Page {p.storyNumber}
@@ -85,6 +86,7 @@ async function Attention({ id, state, view }: { id: string; state: SampleState; 
             {book.coverImageKey ? "The last cover redraw didn't work, so the earlier cover is still there" : "The cover has no picture yet"}: {plainPictureError(cover.error)}.
           </li>
         )}
+        {coverNote && <li>The cover: {flaggedNote(coverNote).headline}</li>}
         {missing.map((p) => (
           <li key={p.id}>
             {link(p)} has no picture yet: {plainPictureError(problemOf(p.id)?.error)}. You can change its words, or draw it again with a note.

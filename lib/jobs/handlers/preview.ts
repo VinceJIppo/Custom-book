@@ -93,7 +93,8 @@ export async function previewPictureHandler(job: GenerationJob): Promise<JobOutc
       working = `${at}-work.${extFor(r.working.mimeType)}`;
       await getStorage().put(working, r.working.data, r.working.mimeType);
     }
-    if (r.failed.length || opening.notes?.[which]) await keepNotes(book.id, which, r.failed);
+    const notes = r.unchecked && r.flagged ? r.qaIssues : r.failed;
+    if (notes.length || opening.notes?.[which]) await keepNotes(book.id, which, notes);
     const data = which === "cover" ? { coverKey: key } : which === "page1" ? { page1Key: key, page1WorkingKey: working } : { page2Key: key, page2WorkingKey: working };
     if (!(await db.bookPreview.updateMany({ where: { bookId: book.id }, data })).count) {
       // The book was deleted while this was painted: the files go too, and the picture is still charged.

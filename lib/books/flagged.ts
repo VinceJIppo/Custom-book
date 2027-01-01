@@ -14,6 +14,15 @@ export interface FlaggedNote {
   asked?: string[];
 }
 
+/** No check of the picture came back (renderArt), so nobody has looked at it yet. */
+const NOT_CHECKED = "Not checked: ";
+
+/** What the cover's check found (Book.outline.coverCheck, saved with the cover), or null when it passed or was made before that was kept. */
+export function coverIssues(outline: unknown): string[] | null {
+  const issues = (outline as { coverCheck?: { issues?: unknown } | null } | null)?.coverCheck?.issues;
+  return Array.isArray(issues) ? issues.filter((i): i is string => typeof i === "string") : null;
+}
+
 const FIT = /^(Plan|Continuity): /;
 
 /**
@@ -29,7 +38,9 @@ function fitLine(issue: string): string {
   return m ? `${m[1]}: ${m[3]} (the picture shows: ${m[2]})` : text;
 }
 
-export function flaggedNote(issues: string[]): FlaggedNote {
+export function flaggedNote(all: string[]): FlaggedNote {
+  const issues = all.filter((i) => !i.startsWith(NOT_CHECKED));
+  if (all.length && !issues.length) return { headline: "We couldn't check this picture, so please look it over.", people: [], story: [], fit: [], likeness: [] };
   const people = issues.filter((i) => i.startsWith("People: ")).map((i) => i.slice(8));
   const story = issues.filter((i) => i.startsWith("Story: ")).map((i) => i.slice(7));
   const fit = issues.filter((i) => FIT.test(i)).map(fitLine);

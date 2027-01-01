@@ -15,7 +15,7 @@ import { afterPaid, PermanentProviderError, sumUsage, type Usage, type WithUsage
 import { applySetup } from "../../books/setup";
 import { keepPlan, keepSetup, keepWords } from "../../books/opening";
 import { bindFixed } from "../../books/fixedPictures";
-import { keepPainted, openingToKeep, paintedFor, paintedOpening, paintedPage } from "../../books/preview";
+import { keepPainted, openingToKeep, paintedFor, paintedOpening, coverCheckOf, paintedPage } from "../../books/preview";
 import type { DraftCheckpoint, ManuscriptResult } from "../../providers/story/types";
 import type { StoryPagesResult } from "../../schemas/story";
 import { notifyStoryReady } from "../../books/notify";
@@ -154,7 +154,7 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
         // bookCheckKey: these plans get one look at the whole book once their pictures are drawn (lib/jobs/handlers/bookCheck.ts).
         Object.assign(next, { coverScene: painted?.cover ? painted.opening.coverScene : art.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])), set: art.set, setPlate: null, references: null, bookCheckKey: newBookCheckKey(), bookCheck: null });
       }
-      if (painted?.cover) Object.assign(next, { coverFit: "below-title", coverVersion: book.version });
+      if (painted?.cover) Object.assign(next, { coverFit: "below-title", coverVersion: book.version, coverCheck: coverCheckOf(painted.opening) });
       await tx.book.update({ where: { id: book.id }, data: { dedication, backBlurb: value.backCoverBlurb, ...(painted?.cover ? { coverImageKey: painted.cover } : {}), outline: next as Prisma.InputJsonValue } });
       if (review && !wait) {
         await enqueue("book.artdirect", {}, { userId: book.userId, bookId: book.id }, tx);

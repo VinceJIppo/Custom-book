@@ -435,6 +435,8 @@ export interface RenderResult {
   flagged: boolean;
   /** The page's own questions it still fails, as its notes say them. */
   failed: string[];
+  /** The picture kept should have been checked, and no check of it came back. */
+  unchecked: boolean;
   usage: Usage;
 }
 
@@ -678,6 +680,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
     let qaIssues: string[] = [];
     let flagged = false;
     let failed: string[] = [];
+    let unchecked = false;
     const ask = args.ask ?? [];
     /** False: only the page's own questions count (a book's first pages, before it is bought). */
     const checkAll = args.check !== false || !!lineup;
@@ -757,9 +760,10 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       const wrongAsks = (c: Awaited<ReturnType<typeof check>>) => failedAsks(c).length;
       const bad = (c: Awaited<ReturnType<typeof check>>) => (checkAll ? !c.ok : wrongAsks(c) > 0);
       let result = await safeCheck(working);
-      let unchecked = false;
       if (!result) {
+        // Nobody has looked at it, so the parent is asked to: it never stops the book.
         qaIssues = ["Not checked: the picture check was unavailable"];
+        unchecked = flagged = true;
       } else if (bad(result)) {
         // One automatic redraw, telling the model exactly what was wrong.
         const fixes: string[] = [];
@@ -874,6 +878,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       qaIssues,
       flagged,
       failed,
+      unchecked,
       usage: spent(),
     };
   } catch (err) {
@@ -1194,6 +1199,8 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
   return afterPaid(r.usage, async () => {
     await dropPredrawn(job);
     const ext = extFor(r.print.mimeType);
+    // The cover has no row of its own to flag, so what its check found is kept beside the plans.
+    if (r.flagged) log.warn("A cover didn't pass its picture check", { book: book.id, issues: r.qaIssues.length, unchecked: r.unchecked });
     const outline = (book.outline ?? {}) as { coverVersion?: number };
     // A redraw gets a new file name, so browsers and the print files pick up the new cover.
     const coverVersion = (outline.coverVersion ?? book.version) + (redraw ? 1 : 0);
@@ -1206,7 +1213,7 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
           where: { id: book.id },
           data: {
             coverImageKey: key,
-            outline: { ...((fresh.outline ?? {}) as object), coverFit: "below-title", coverVersion } as unknown as Prisma.InputJsonValue,
+            outline: { ...((fresh.outline ?? {}) as object), coverFit: "below-title", coverVersion, coverCheck: r.flagged ? { issues: r.qaIssues, score: r.qaScore } : null } as unknown as Prisma.InputJsonValue,
           },
         })
       : { count: 0 };
@@ -1218,6 +1225,6 @@ export async function coverHandler(job: GenerationJob): Promise<JobOutcome> {
     if (fresh.coverImageKey && fresh.coverImageKey !== key && !(await isWrittenAbout(book.id))) await deleteWithScreenCopy(fresh.coverImageKey);
     // This job is still "running" here: it tells the book not to wait for itself.
     await maybeFinalizeBook(book.id, { coverJobId: job.id });
-    return { usage: r.usage, result: { key, qaScore: r.qaScore } };
+    return { usage: r.usage, result: { key, qaScore: r.qaScore, flagged: r.flagged } };
   });
 }
