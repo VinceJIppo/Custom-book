@@ -86,13 +86,22 @@ test("an admin makes the voices, plays one at a time, and finds them there later
   const was = await place();
   await more.locator("summary").click();
   await expect(more.getByRole("button", { name: /^Make: / })).toHaveCount(26);
+  // The stand-in voice can be ready before anyone looks, so this one waits until it has been seen being made.
+  let seen = () => {};
+  const held = new Promise<void>((done) => (seen = done));
+  await page.route("**/api/voice-samples", async (r) => {
+    await held;
+    await r.continue();
+  });
   await page.getByTestId("make-puck").click();
   await expect(page.getByTestId("voices-said")).toContainText("Making 1 voice.");
   expect(await place()).toBe(was);
+  seen();
   await expect(page.getByTestId("play-puck")).toBeVisible({ timeout: 30_000 });
   // Nothing above the rows grew or shrank, and nobody was taken away from the button they pressed.
   expect(await place()).toBe(was);
   await expect(page.getByTestId("play-puck")).toBeFocused();
+  await page.unroute("**/api/voice-samples");
 
   // Leaving and coming Back still has them.
   await page.getByTestId("back-to-admin").click();
