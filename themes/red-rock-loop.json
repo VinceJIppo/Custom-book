@@ -83,7 +83,7 @@
           "The child looks at the footprints for a long time, and thinks of the low wall at home, and the gatepost. Then the child walks back to the bike and buckles the helmet.",
           "The child looks at the twisty tree. Not at the rock. Not at the lizard. The bike rolls along the strip of smooth dirt, and the tree gets bigger and bigger, and the rock goes by.",
           "At the Lookout the whole red valley is there, just where it was last Saturday. The child sits on the flat rock with the helmet beside them and has the snack.",
-          "At home the child walks the low wall, arms out, eyes on the gatepost. The snail has got there first. It is sitting on top. The child walks all the way to the snail."
+          "At home the child walks the low wall, arms out, eyes on the gatepost. The snail has got there first. It is sitting on top of the gatepost. The child walks all the way to the snail."
         ],
         "samples": [
           {
@@ -96,7 +96,7 @@
           },
           {
             "page": 20,
-            "text": "At home {child} walked along the low wall, arms out, eyes on the gatepost. The snail had got there first. It was sitting on the very top. {child} walked all the way to the snail."
+            "text": "At home {child} walked along the low wall, arms out, eyes on the gatepost. The snail had got there first. It was sitting on the very top of the gatepost. {child} walked all the way to the snail."
           }
         ],
         "notes": [

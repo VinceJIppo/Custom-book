@@ -1111,23 +1111,31 @@ export function blindReadPrompt(ctx: StoryContext, pages: Array<{ pageNumber: nu
   ].join("\n");
 }
 
+const WHO_STOPS = [
+  'you can\'t tell who it is: a first name that no page has said anything about ("Who is Sam? A brother? A friend?"), or a grown-up with no name who is suddenly there',
+  'you can\'t tell which thing or where: "her", "it", "there" or "the top" could be two things, or only makes sense after you think back',
+  'you can\'t tell when: it may or may not be the same day as the page before ("One morning" after "This morning")',
+];
+const WHAT_STOPS = [
+  'an earlier or later page makes it untrue: "nobody" when somebody is right there, "every one" when there are only two, a thing in two places, a light that was never on',
+  "something that matters turns up that no page mentioned, or nobody could have put it there",
+  "it has nothing to do with what is around it: a person or a thing is singled out, and nothing before or after picks it up",
+  'no careful grown-up would say it aloud: it is broken, doubled, muddled, says the same thing twice, lists someone\'s clothes, or sounds like a note to the illustrator ("a hand waved", "nothing landed near them")',
+];
+
 /**
  * The last read of the finished words (LAST_READ), in two steps: someone who has heard nothing of the plan says which
  * sentences made them stop, then a writer who knows the plan puts right those sentences and no others
  * (lib/books/lastRead.ts puts them in). The first step never suggests anything: a reader asked to improve a story
- * cuts its jokes.
+ * cuts its jokes. Two readers do it side by side, one for who, which and where, one for what happens, because one
+ * reader minding everything missed half.
  */
-export function lastReadSystemPrompt(level: ReadingLevel): string {
+export function lastReadSystemPrompt(level: ReadingLevel, minds: "who" | "what"): string {
   return `You are a kind, tired grown-up reading a picture book aloud at bedtime to ${audienceFor(level).listener}, for the very first time. You have only the words: no plan, no pictures and nobody to ask. Read every page once, in order. Then go through it again slowly, sentence by sentence, and write down each sentence that truly makes you stop because
 
-- you can't tell who it is: a first name that no page has said anything about ("Who is Sam? A brother? A friend?"), or a grown-up with no name who is suddenly there
-- you can't tell which thing, where or when: "her", "it", "there" or "the top" could be two things; it may or may not be the same day
-- an earlier or later page makes it untrue: "nobody" when somebody is right there, "every one" when there are only two, a thing in two places
-- something that matters turns up that no page mentioned, or nobody could have put it there
-- it has nothing to do with the page before it, and nothing picks it up afterwards
-- no careful grown-up would say it aloud: it is broken, doubled, muddled, lists someone's clothes, or sounds like a note to the illustrator ("a hand waved", "nothing landed near them")
+${(minds === "who" ? WHO_STOPS : WHAT_STOPS).map((s) => `- ${s}`).join("\n")}
 
-Check every name and every "he", "she", "they", "it" and "there" on its own before you decide.
+${minds === "who" ? 'Check every name and every "he", "she", "they", "it", "there" and "the top" on its own before you decide: say to yourself what it is, and where, and which page told you.' : "Go through the things, places and people of each page one at a time, and remember which page told you about each."}
 
 These are not stops: a joke nobody explains, something left for the picture, a question a later page answers, a quiet or very short sentence, a feeling shown and then named, a playful make-believe moment, and anything you would only have put differently. Mom, Dad, Grandma and other family words need no introduction.
 
@@ -1146,7 +1154,8 @@ For each one:
 - Say who someone is from what you are told about them. When you are not told how they are related, don't guess a relation and never say an age: show it ("Sam, who was smaller than Nell and did everything she did, squeezed in").
 - When "she", "it" or "there" was the trouble, say the name or the thing.
 - Use only facts from the words, the people and the plan below. Bring in nothing new that a later page would need to know. Give no secret away before its page. Explain no joke and name no lesson. Never use a long dash.
-- Leave better empty when the sentence can't be put right this way, or is right as it is because the plan needs it: then it stays as it was.`;
+- Set cut to true only for a sentence that singles out someone or something no other page needs, when the page reads whole and every "she", "he" and "it" is still clear without it.
+- Leave better empty and cut false when the sentence can't be put right this way, or is right as it is because the plan needs it: then it stays as it was.`;
 
 export function lastMendPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>, stops: Array<{ page: number; sentence: string; question: string }>): string {
   const cast = ctx.cast ?? [];

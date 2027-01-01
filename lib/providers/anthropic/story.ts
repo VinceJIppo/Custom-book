@@ -221,7 +221,7 @@ const PatchSchema = z.object({
 });
 type Patch = z.infer<typeof PatchSchema>;
 const WireStops = z.object({ stops: z.array(z.object({ page: z.number().int(), sentence: z.string(), question: z.string() })) });
-const WireMends = z.object({ mends: z.array(z.object({ page: z.number().int(), sentence: z.string(), better: z.string() })) });
+const WireMends = z.object({ mends: z.array(z.object({ page: z.number().int(), sentence: z.string(), better: z.string(), cut: z.boolean() })) });
 const WireEditor = z.object({
   verdict: z.enum(["pass", "revise"]),
   overall: z.string(),
@@ -892,13 +892,13 @@ export class AnthropicStoryProvider implements StoryProvider {
       };
       const ask = <T>(label: string, system: string, content: string, wire: z.ZodType<T>, effort: Effort) =>
         extra<T>(`The ${label}`, () => run(this.lastReader!.generate({ label, system, build: () => content, wire, schema: wire, maxTokens: MAX_TOKENS.lastRead, effort: this.effortFor("lastRead", effort) })));
-      const found = await ask("last read", lastReadSystemPrompt(ctx.options.readingLevel), lastReadPrompt(ctx, manuscript.pages), WireStops, "high");
-      const stops = (found?.stops ?? []).filter((s) => !isOpeningPage(ctx.opening, s.page) && manuscript.pages.some((p) => p.pageNumber === s.page && p.text.includes(s.sentence.trim()))).slice(0, 6);
+      const found = await Promise.all((["who", "what"] as const).map((minds) => ask(`last read (${minds})`, lastReadSystemPrompt(ctx.options.readingLevel, minds), lastReadPrompt(ctx, manuscript.pages), WireStops, "high")));
+      const stops = found.flatMap((f) => f?.stops ?? []).filter((s, i, all) => all.findIndex((x) => x.page === s.page && x.sentence.trim() === s.sentence.trim()) === i).filter((s) => !isOpeningPage(ctx.opening, s.page) && manuscript.pages.some((p) => p.pageNumber === s.page && p.text.includes(s.sentence.trim()))).slice(0, 8);
       if (stops.length) {
         const answer = await ask("last mend", LAST_MEND_SYSTEM_PROMPT, lastMendPrompt(ctx, outline, manuscript.pages, stops), WireMends, this.lightEffort);
         const mends = stops.flatMap((s) => {
           const m = answer?.mends.find((x) => x.page === s.page && x.sentence.trim() === s.sentence.trim());
-          return m?.better.trim() ? [{ page: s.page, sentence: s.sentence, problem: s.question, better: cleanStoryText(m.better) }] : [];
+          return m && (m.cut || m.better.trim()) ? [{ page: s.page, sentence: s.sentence, problem: s.question, better: m.cut ? "" : cleanStoryText(m.better) }] : [];
         });
         const { pages, done } = mendSentences(manuscript.pages, mends, (before, after) => faults(after) > faults(before), approvedLines(ctx));
         manuscript = tidy({ ...manuscript, pages });
@@ -907,7 +907,7 @@ export class AnthropicStoryProvider implements StoryProvider {
           round: "last",
           verdict: "revise",
           overall: `The last read stopped at ${stops.length}, and ${done.length} were mended.`,
-          issues: stops.map((s) => ({ page: s.page, problem: `${s.question} "${s.sentence}"`.slice(0, 400), fix: (done.find((d) => d.page === s.page && d.sentence === s.sentence)?.better ?? "Left as it was.").slice(0, 400), severity: "minor" as const })),
+          issues: stops.map((s) => ({ page: s.page, problem: `${s.question} "${s.sentence}"`.slice(0, 400), fix: (done.find((d) => d.page === s.page && d.sentence === s.sentence)?.better ?? "Left as it was.").slice(0, 400) || "Left out.", severity: "minor" as const })),
         });
       }
       await save("read");

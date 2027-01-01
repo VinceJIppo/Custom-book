@@ -85,7 +85,7 @@
         "pages": [
           "Every night the pet sleeps on the porch bench, right under the glowing Home Lantern by the front door. It curls up tight, nose to tail, and breathes huff, huff, huff until morning.",
           "While the Home Lantern glows, the whole house is warm, and the porch smells like toast. Below it, on a low hook, hangs a little iron lantern, open at the top like a bucket, with nothing in it.",
-          "Far to the north is a small orange light: Ember Peak, where the sun goes to sleep. Long ago one ember from there lit the Home Lantern. Nothing else can.",
+          "Far to the north is a small orange light: Ember Peak, where the sun goes to sleep. Long ago one ember from there lit the Home Lantern, and no other fire ever could.",
           "Then comes the longest night of winter. Frost creeps over the gate, up the path and onto the porch. The flame in the Home Lantern shrinks, flickers and goes out. The smell of toast is gone too.",
           "Indoors everyone is asleep, and the house is growing cold. The pet takes the little iron lantern by its handle, looks back once at the dark porch, and trots out through the gate.",
           "In the Whispering Wood snow hides the paths. The pet takes the widest gap between the pines and trots and trots, and comes to some paw prints. They are the pet's own. It has gone in a circle.",
@@ -106,7 +106,7 @@
           "The pet picks up the lantern and runs, over the last field, through the open gate and up onto the porch bench, right beside the dark Home Lantern.",
           "The pet nudges open the Home Lantern's little door and tips the iron lantern. The ember rolls in, and the Home Lantern blazes up gold. The iron lantern is empty. Behind the hills the sun gets up.",
           "The frost drips off the gate. The front door swings open to warm air and a smell of toast. Paw prints go from the bench to the far mountains and back. The pet is on the bench, fast asleep.",
-          "One spring night the little iron lantern is back on its hook. Bramble is on the gate, Fenn is in the stream and Tansy is on the roof. Under the Home Lantern the pet curls up. Huff, huff, huff."
+          "One spring night the friends come to stay. The lantern is on its hook, Bramble on the gate, Fenn in the rain barrel, Tansy on the roof. Under the Home Lantern the pet curls up. Huff, huff, huff."
         ],
         "samples": [
           {
@@ -119,7 +119,7 @@
           },
           {
             "page": 24,
-            "text": "One spring night Bramble sat on the gate, Fenn floated in the stream and Tansy had the whole roof to herself. Under the Home Lantern, {child} curled up tight, nose to tail. Huff, huff, huff."
+            "text": "One spring night the friends came to stay. Bramble sat on the gate, Fenn floated in the rain barrel and Tansy had the whole roof to herself. Under the Home Lantern, {child} curled up tight, nose to tail. Huff, huff, huff."
           }
         ],
         "notes": [

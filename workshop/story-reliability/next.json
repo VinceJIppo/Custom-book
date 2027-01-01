@@ -1,36 +1,8 @@
 {
- "number": 9,
+ "number": 10,
  "jobs": [
   {
-   "id": "telling-the-moon-3",
-   "script": "story-e2e",
-   "max": 0.3,
-   "args": [
-    "--story",
-    "telling-the-moon",
-    "--words",
-    "workshop/story-reliability/kept/telling-the-moon-1.json",
-    "--read-again",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "hearthlight-3",
-   "script": "story-e2e",
-   "max": 0.3,
-   "args": [
-    "--story",
-    "hearthlight",
-    "--words",
-    "workshop/story-reliability/kept/hearthlight-2.json",
-    "--read-again",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "red-rock-loop-3",
+   "id": "red-rock-loop-4",
    "script": "story-e2e",
    "max": 0.3,
    "args": [
@@ -44,7 +16,7 @@
    ]
   },
   {
-   "id": "plumtree-castle-2",
+   "id": "plumtree-castle-3",
    "script": "story-e2e",
    "max": 0.3,
    "args": [
@@ -58,29 +30,48 @@
    ]
   },
   {
-   "id": "trial-giant",
+   "id": "paddock-by-the-brook-2",
    "script": "story-e2e",
    "max": 0.3,
    "args": [
     "--story",
-    "giant-who-flipped-the-board",
+    "paddock-by-the-brook",
     "--words",
-    "workshop/story-reliability/kept/giant-who-flipped-the-board-2.json",
+    "workshop/story-reliability/kept/paddock-by-the-brook-1.json",
     "--read-again",
     "--until",
     "words"
    ]
   },
   {
-   "id": "trial-kettle",
+   "id": "where-is-big-cup-1",
    "script": "story-e2e",
-   "max": 0.3,
+   "max": 1.2,
    "args": [
     "--story",
-    "kettle-lane",
-    "--words",
-    "workshop/story-reliability/kept/kettle-lane-2.json",
-    "--read-again",
+    "where-is-big-cup",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "breezy-autumn-street-1",
+   "script": "story-e2e",
+   "max": 1.2,
+   "args": [
+    "--story",
+    "breezy-autumn-street",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "pinecone-pond-1",
+   "script": "story-e2e",
+   "max": 1.2,
+   "args": [
+    "--story",
+    "pinecone-pond",
     "--until",
     "words"
    ]

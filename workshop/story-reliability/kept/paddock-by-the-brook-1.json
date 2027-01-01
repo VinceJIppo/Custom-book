@@ -1,0 +1,889 @@
+{
+ "story": "puddle-full-of-sky",
+ "title": "Elsie and the Puddle Full of Sky",
+ "people": {
+  "star": {
+   "kind": "child",
+   "name": "Elsie",
+   "age": 6,
+   "pronouns": "she",
+   "look": "a six-year-old girl with fair freckled skin, gray eyes and a short strawberry blonde bob, wearing a cornflower blue shirt, cream riding trousers and short brown riding boots with a small heel"
+  },
+  "family": [
+   {
+    "kind": "grownup",
+    "name": "June",
+    "nickname": "Grandma June",
+    "relationship": "Grandma",
+    "pronouns": "she",
+    "look": "a grandmother with fair freckled skin, gray eyes and short curly silver hair, wearing a mustard yellow work shirt with rolled sleeves, blue dungarees and brown boots",
+    "about": "Elsie's grandma. Steady hands and never in a rush."
+   }
+  ],
+  "dedication": "For Elsie who goes first and shows the way"
+ },
+ "opening": null,
+ "outline": {
+  "title": "Elsie and the Puddle Full of Sky",
+  "premise": "Elsie and her pony Toffee are stopped by a shiny puddle on the way to the summer meadow, and Elsie finds a way to show Toffee it is safe.",
+  "worldRule": "Toffee is a real pony who cannot talk. She shows worry with her ears, nose and feet, and she will not step where she cannot see the bottom. Asking and pulling cannot work, because a pony who is worried is not being naughty, and she is far bigger and stronger than a child. Grandma June never pulls Toffee or leads her through, so only Elsie can find the fix.",
+  "problem": "Last night's rain has left a wide shiny puddle across the flat top of the lane, just before the summer meadow. It mirrors the sky so well that it looks bottomless, so Toffee is worried and stops at the edge. She will not go on.",
+  "goal": "Elsie wants to get Toffee across the puddle so they can have their first ride of the year to the summer meadow.",
+  "attempts": [
+   {
+    "attempt": "Elsie sits in the saddle and asks Toffee to walk on with a soft squeeze of her legs, a please and then a pretty please.",
+    "whyItFails": "Toffee listens, but she is worried about what is under the shiny water, and words cannot show her. Her feet stay where they are."
+   },
+   {
+    "attempt": "Elsie stands beside Toffee, takes the lead rope and gives it a light pull.",
+    "whyItFails": "Toffee leans back, and Elsie is far too small and light to move a pony. Pulling only makes a worried pony lean away."
+   }
+  ],
+  "turningPoint": "Elsie crouches and sees only sky in the puddle, then puts one boot toe in and finds the water is shallow and the lane is underneath. She remembers the first morning at the brook, when Grandma June went first and held out a hand. So she decides to walk into the puddle first herself.",
+  "resolution": "Elsie takes the rope, loose, and walks into the middle of the puddle, a little to one side. She holds out a hand and says, \"Easy. Step where I step.\" Toffee blows at the water, trusts Elsie, and steps in one white sock at a time. They cross together to the meadow.",
+  "kidSummary": [
+   "Elsie loves crossing the five stepping stones every morning to say good morning to her pony friend Toffee.",
+   "One day Elsie wants to ride Toffee up the lane to the summer meadow, but a wide shiny puddle lies across the lane and Toffee stops.",
+   "Elsie tries asking nicely from the saddle, but Toffee will not move, because she is worried about the puddle and words cannot show her what is under it.",
+   "Elsie tries pulling the rope, but Toffee only leans back, because a pony is far bigger and stronger than a girl.",
+   "So Elsie crouches down and sees only sky, then puts one boot toe in and finds the water is shallow.",
+   "Elsie remembers how Grandma June went first at the brook, so she walks into the puddle first and says, \"Easy. Step where I step.\"",
+   "Because Toffee trusts Elsie, she follows, and they both reach the meadow."
+  ],
+  "lessonShown": "Elsie does not pull or push. She goes first and stands where Toffee can see it is safe, and Toffee trusts her enough to follow. Elsie also learns to trust her own boot toe over how the puddle looks.",
+  "setups": [
+   {
+    "item": "the five flat stepping stones and the whispered \"Easy\" on the middle stone",
+    "setUpOnPage": 1,
+    "paysOffOnPage": 20
+   },
+   {
+    "item": "Grandma June going first at the brook and saying \"Easy. Step where I step.\" with a hand held out",
+    "setUpOnPage": 2,
+    "paysOffOnPage": 15
+   },
+   {
+    "item": "Toffee's two white socks on her front legs",
+    "setUpOnPage": 4,
+    "paysOffOnPage": 16
+   },
+   {
+    "item": "carrot on a flat hand and Toffee checking Elsie's pockets",
+    "setUpOnPage": 4,
+    "paysOffOnPage": 18
+   },
+   {
+    "item": "Grandma June holds the lead rope when Elsie rides",
+    "setUpOnPage": 5,
+    "paysOffOnPage": 19
+   },
+   {
+    "item": "short brown riding boots with a small heel",
+    "setUpOnPage": 1,
+    "paysOffOnPage": 13
+   },
+   {
+    "item": "the rain last night that made the puddle",
+    "setUpOnPage": 5,
+    "paysOffOnPage": 7
+   },
+   {
+    "item": "Toffee loves the meadow grass and walks faster for it",
+    "setUpOnPage": 6,
+    "paysOffOnPage": 18
+   }
+  ],
+  "continuity": [
+   {
+    "fact": "It is a fresh summer day after rain: wet green hedges, blue sky with puffy white clouds, and a brook that is slow and ankle deep.",
+    "fromPage": 1,
+    "toPage": 17
+   },
+   {
+    "fact": "Elsie wears a cornflower blue shirt, cream riding trousers and short brown riding boots with a small heel, and no glasses, on every page.",
+    "fromPage": 1,
+    "toPage": 20
+   },
+   {
+    "fact": "Elsie wears a buckled navy riding helmet whenever she rides or leads Toffee. She takes it off for the picnic on page 18 and buckles it on again before riding home.",
+    "fromPage": 5,
+    "toPage": 19
+   },
+   {
+    "fact": "Toffee wears a red halter. She wears a small brown saddle on the ride, but not in the paddock on pages 1 to 4 or at the picnic on page 18.",
+    "fromPage": 1,
+    "toPage": 20
+   },
+   {
+    "fact": "Grandma June holds the rope on every riding page and stands right beside Elsie when Elsie leads. Nobody stands behind Toffee.",
+    "fromPage": 5,
+    "toPage": 19
+   },
+   {
+    "fact": "The puddle is toe deep and lies across the flat top of the lane from hedge to hedge. It is still and shiny and mirrors a blue sky with one big white cloud.",
+    "fromPage": 7,
+    "toPage": 17
+   },
+   {
+    "fact": "After the crossing, Toffee's socks and feet are wet and Elsie's boots are wet.",
+    "fromPage": 17,
+    "toPage": 19
+   },
+   {
+    "fact": "On page 19 it is evening and the puddle mirrors a pink sky. The last page is the last of the light.",
+    "fromPage": 19,
+    "toPage": 20
+   }
+  ],
+  "characters": [
+   {
+    "name": "Elsie",
+    "species": "a girl, smaller than Grandma June and with her head at the height of Toffee's back",
+    "look": "fair freckled skin, gray eyes, short strawberry blonde bob, no glasses; cornflower blue shirt, cream riding trousers, short brown riding boots with a small heel; a navy riding helmet when riding or leading Toffee"
+   },
+   {
+    "name": "Grandma June",
+    "species": "a grandmother, taller than Elsie and a little taller than Toffee's back",
+    "look": "fair freckled skin, gray eyes, short curly silver hair, no glasses; mustard yellow work shirt with rolled sleeves, blue dungarees and brown boots"
+   },
+   {
+    "name": "Toffee",
+    "species": "a small real chestnut red pony, her back as high as Elsie's head",
+    "look": "long cream mane and tail, a white blaze down her face, two white socks on her front legs, a red halter, a small brown saddle on rides; never talks"
+   }
+  ],
+  "endingEcho": "On the last page Elsie crosses the five stepping stones for bed and stops on the middle stone to look back at Toffee, whose ears are up in the last light. She whispers \"Easy,\" just as on page 3.",
+  "pages": [
+   {
+    "pageNumber": 1,
+    "beat": "Elsie's morning world",
+    "summary": "Every morning Elsie crosses the five flat stepping stones at the bottom of the garden to say good morning to Toffee, the pony who is her best friend. The brook is slow and ankle deep, and Toffee waits across it in her grassy paddock. Grandma June, Elsie's grandma, stands close by on the bank, as she always does.",
+    "causeFromPrevious": "",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "Bright summer morning after rain. A garden runs down to a slow, shallow brook with five flat stones. Across it are a grassy paddock, a small red-roofed stable and a white gate. Elsie, in her cornflower blue shirt, cream riding trousers and short brown riding boots, steps across the first stones...."
+   },
+   {
+    "pageNumber": 2,
+    "beat": "The first time at the brook",
+    "summary": "Elsie remembers the first time, when the brook looked deep and she stopped at the edge. Grandma June stepped onto the first stone and held out a hand. \"Easy. Step where I step.\"",
+    "causeFromPrevious": "Crossing the stones every morning makes Elsie remember how the very first crossing felt.",
+    "characters": [
+     "Elsie",
+     "Grandma June"
+    ],
+    "visualState": "The same brook and five stones in the same bright summer light. A smaller, unsure Elsie in the same clothes stands at the bank looking at the water. Grandma June stands on the first stone with one hand held out to her. The water is slow and ankle deep but looks darker and deeper to Elsie."
+   },
+   {
+    "pageNumber": 3,
+    "beat": "Easy on the middle stone",
+    "summary": "Now Elsie walks across alone, with Grandma June close by on the bank. But on the middle stone, every morning, she still whispers, \"Easy.\" Across the brook Toffee waits with her ears up.",
+    "causeFromPrevious": "Because Grandma June went first that day, Elsie learned to cross, and she still whispers the word.",
+    "characters": [
+     "Elsie",
+     "Grandma June",
+     "Toffee"
+    ],
+    "visualState": "Elsie stands on the middle stone with her head bent, her mouth making the word. Grandma June watches from the near bank. Toffee stands at the paddock edge in her red halter with both ears pricked up."
+   },
+   {
+    "pageNumber": 4,
+    "beat": "Brushing and carrot",
+    "summary": "In the paddock Elsie brushes Toffee the way her hair grows, then gives her a carrot on a flat hand. Toffee eats the carrot, then checks Elsie's pockets, one after the other, in case there is another.",
+    "causeFromPrevious": "Elsie has crossed the brook to Toffee, so now she can greet her and look after her.",
+    "characters": [
+     "Elsie",
+     "Toffee"
+    ],
+    "visualState": "In the grassy paddock, Toffee's chestnut coat, long cream mane, white blaze and two white front socks are clear. She wears a red halter and no saddle. Elsie holds a brush in one hand and a carrot on her flat open palm. Toffee's nose is in Elsie's pocket. The red-roofed stable is behind them."
+   },
+   {
+    "pageNumber": 5,
+    "beat": "First ride of the year",
+    "summary": "Last night it rained, and today is the first ride of the year to the summer meadow. Elsie buckles on her riding helmet and sits up in the saddle. Grandma June takes the lead rope.",
+    "causeFromPrevious": "Now that Toffee has been brushed and fed, they are ready for the ride Elsie has been waiting for.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "The paddock is damp and shiny from the rain. Toffee has her small brown saddle on and her red halter. Elsie sits in the saddle in her buckled navy riding helmet and brown riding boots. Grandma June stands at Toffee's shoulder holding the lead rope."
+   },
+   {
+    "pageNumber": 6,
+    "beat": "Up the lane",
+    "summary": "They go out of the white gate and up the lane between the tall green hedges, clip, clop. Toffee walks a little faster because she remembers the meadow grass.",
+    "causeFromPrevious": "With the rope in Grandma June's hand and Elsie in the saddle, they set off for the meadow.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "A narrow lane climbs between high wet green hedges under a blue sky with puffy white clouds. Grandma June walks beside Toffee's shoulder with the rope loose. Elsie rides in her helmet. Toffee's ears are forward and her walk is brisk but slow, never a trot."
+   },
+   {
+    "pageNumber": 7,
+    "beat": "The wide shiny puddle",
+    "summary": "At the top, where the lane goes flat, last night's rain has left a wide shiny puddle from hedge to hedge. The meadow is just beyond it. Toffee stops at the edge with all four feet on the dry lane.",
+    "causeFromPrevious": "The lane climbs until it goes flat at the top, where the night's rain has collected. It is just where they were heading.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "The lane is flat at the top. A still, shiny puddle mirrors a blue sky and one big white cloud, from hedge to hedge. The green meadow and the big old oak are just visible beyond. Toffee stands at the edge with her hooves on the dry lane. Grandma June holds the rope loosely at her shoulder and..."
+   },
+   {
+    "pageNumber": 8,
+    "beat": "No way around, and Elsie decides",
+    "summary": "There is a hedge on each side and no way around. Toffee points her ears at the puddle and snorts softly. \"The meadow can wait,\" says Grandma June. Elsie looks at her worried friend. \"Let me ask her,\" she says.",
+    "causeFromPrevious": "Toffee has stopped and the puddle blocks the lane, so they must decide what to do. Grandma June will not pull her, so Elsie chooses to try.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "Tall hedges close in on both sides. Toffee's ears point straight at the water and her nostrils are soft and round. Grandma June holds the rope loosely and smiles calmly. Elsie, in her buckled navy helmet, leans forward in the saddle with a determined look and a hand on Toffee's neck."
+   },
+   {
+    "pageNumber": 9,
+    "beat": "First try: asking",
+    "summary": "Elsie gives a soft squeeze with both legs. \"Walk on, please.\" One of Toffee's ears turns back to listen. \"Pretty please?\" The other ear turns back. Her feet stay where they are.",
+    "causeFromPrevious": "Elsie has said she will ask Toffee herself, so she asks kindly from the saddle.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "Elsie sits in the saddle in her buckled navy helmet with her legs gently squeezing. Toffee has one ear turned back toward Elsie and one on the puddle. Her four feet are still planted on the dry lane. Grandma June holds the rope and waits beside Toffee's shoulder."
+   },
+   {
+    "pageNumber": 10,
+    "beat": "Lifted down",
+    "summary": "Asking has not worked, so Grandma June lifts Elsie down. Elsie stands beside Toffee on the dry lane with a hand on her warm neck. The puddle is very shiny and very still.",
+    "causeFromPrevious": "Toffee has not moved for the asking, so Elsie must try something from the ground.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "Elsie stands on the dry lane at Toffee's shoulder in her helmet, with one hand on Toffee's chestnut neck. Grandma June is right beside them holding the rope. The puddle shows the sky perfectly."
+   },
+   {
+    "pageNumber": 11,
+    "beat": "Second try: pulling",
+    "summary": "Elsie takes the rope and pulls. Toffee leans back. Elsie leans back too. It is a bit like pulling a house. Nobody goes anywhere.",
+    "causeFromPrevious": "Now that Elsie is standing on the ground, she tries pulling the rope to bring Toffee forward.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "Elsie stands a little to Toffee's side, not in front, holding the rope with both hands and leaning back. Toffee leans back with her neck stretched and her feet planted. Grandma June stands right beside Elsie, not pulling. Nobody is behind Toffee."
+   },
+   {
+    "pageNumber": 12,
+    "beat": "A puddle full of sky",
+    "summary": "Elsie hands the rope back to Grandma June and crouches at the edge to look. The puddle is full of sky. There is blue, and a big white cloud, a long, long way down.",
+    "causeFromPrevious": "Pulling has failed, so Elsie stops and looks closely at what Toffee is worried about.",
+    "characters": [
+     "Elsie",
+     "Grandma June",
+     "Toffee"
+    ],
+    "visualState": "Elsie crouches low at the puddle's edge in her helmet, face close to the water. The water shows blue sky and a white cloud that seems deep below. Grandma June holds the rope beside her and Toffee stands watching."
+   },
+   {
+    "pageNumber": 13,
+    "beat": "One boot toe",
+    "summary": "Elsie puts the toe of one boot in. The sky wobbles. The water comes up to the toe of the boot and no higher, and underneath there is only the lane.",
+    "causeFromPrevious": "Elsie wants to know how deep it really is, so she tests it with her boot.",
+    "characters": [
+     "Elsie",
+     "Grandma June",
+     "Toffee"
+    ],
+    "visualState": "Elsie's brown boot toe is in the water with small ripples. The reflected cloud is wobbling. The water barely covers the toe of her boot, and the lane shows beneath it. Toffee and Grandma June look on."
+   },
+   {
+    "pageNumber": 14,
+    "beat": "Remembering the brook",
+    "summary": "Elsie looks at Toffee. Toffee is looking at the puddle, at all that sky. Elsie thinks of the brook, and the first stone, and the hand held out.",
+    "causeFromPrevious": "Now that Elsie knows the puddle is shallow, she looks at Toffee and sees she is still unsure.",
+    "characters": [
+     "Elsie",
+     "Toffee"
+    ],
+    "visualState": "A close picture of Elsie looking up at Toffee, whose ears point at the puddle. Elsie's boot is just back on the dry lane. The puddle sky is still and bright."
+   },
+   {
+    "pageNumber": 15,
+    "beat": "Elsie goes first",
+    "summary": "Elsie takes the rope, loose this time, and walks in first to the middle of the puddle, a little to one side. She turns and holds out a hand. \"Easy. Step where I step.\"",
+    "causeFromPrevious": "Because she remembers Grandma June going first at the brook, Elsie decides to go first herself.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "Elsie stands in the middle of the puddle in her helmet, a little to one side of the path Toffee would take. The water is at her boot toes and ripples wobble the cloud. The rope hangs loose and is not wrapped round her hand. She holds out her other hand toward Toffee. Grandma June stands close by..."
+   },
+   {
+    "pageNumber": 16,
+    "beat": "A white sock steps in",
+    "summary": "Toffee puts her nose down and blows. The cloud wobbles. She lifts one foot with a white sock and sets it down in the sky. Splish. It is only water.",
+    "causeFromPrevious": "Elsie is standing safely in the puddle and calling to Toffee, so Toffee dares to look closer.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "Toffee's nose is low over the water. Her white-socked front foot is stepping into the puddle with a small splash and ripples across the reflected cloud. Elsie stands beside her with the loose rope. Grandma June is close at the edge."
+   },
+   {
+    "pageNumber": 17,
+    "beat": "Across to the meadow",
+    "summary": "The other white sock comes, and then her back feet. Splish, splash, splish. Elsie walks beside her all the way across, and Toffee steps out at the meadow with wet feet.",
+    "causeFromPrevious": "Because the first step was safe, Toffee trusts Elsie and keeps following.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "Toffee walks slowly through the puddle with Elsie at her side and the rope loose. Water sprays a little from her hooves. Grandma June wades a few steps along beside them, never behind Toffee. At the far side the lane meets the green meadow with buttercups. Toffee's feet and socks are wet, and so..."
+   },
+   {
+    "pageNumber": 18,
+    "beat": "Picnic under the oak",
+    "summary": "In the summer meadow Toffee eats long sweet grass under the big oak tree. Elsie unbuckles her helmet and has a picnic on a blanket. Toffee, done with the grass, comes to check the picnic, so Elsie gives her a carrot on a flat hand.",
+    "causeFromPrevious": "Now that they have crossed, they can enjoy the meadow Toffee remembered.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "A big old oak in a meadow of long grass and buttercups. Toffee wears her red halter and no saddle. Elsie and Grandma June sit on a blanket with a picnic. Elsie's helmet is off beside her. Toffee is sniffing toward the blanket and Elsie holds out a carrot on a flat open hand."
+   },
+   {
+    "pageNumber": 19,
+    "beat": "Home through pink sky",
+    "summary": "In the evening they go home down the lane, Grandma June at the rope and Elsie in the saddle with her helmet on. The puddle is full of pink sky now. Toffee walks straight through it. Splish, splash, splish, splash.",
+    "causeFromPrevious": "The day is ending, so they head home, and now Toffee knows the puddle is safe.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "Soft pink evening light. The puddle mirrors a pink sky. Toffee walks through it calmly with her ears relaxed and the saddle on. Elsie rides in her buckled helmet and Grandma June walks at the rope beside Toffee's shoulder."
+   },
+   {
+    "pageNumber": 20,
+    "beat": "Easy on the middle stone",
+    "summary": "Toffee is back in her paddock. Elsie crosses the brook for bed, one stone, two stones, and on the middle one stops and looks back. Two ears are up in the last of the light. \"Easy,\" Elsie whispers.",
+    "causeFromPrevious": "They have come home safely, so Elsie says goodnight to Toffee and crosses the stones as she always does.",
+    "characters": [
+     "Elsie",
+     "Toffee",
+     "Grandma June"
+    ],
+    "visualState": "The last of the pink evening light over the garden, brook and paddock. Elsie stands on the middle stone of five, looking back. Toffee stands in her paddock with both ears up, in her red halter, with her wet socks dried. Grandma June waits close by on the garden bank."
+   }
+  ],
+  "setup": {
+   "homeWorld": "A countryside home on a fresh summer morning after rain. The garden runs down to a slow, ankle deep brook with five flat stepping stones. Across it is Toffee's grassy paddock with a little red-roofed stable and a white gate to the lane. Elsie crosses the stones every morning to say good morning to Toffee, with Grandma June close by on the bank.",
+   "heroWant": "Elsie loves her pony Toffee and their mornings together. Today she wants their first ride of the year up the lane to the summer meadow.",
+   "innerNeed": "Trust. Elsie learns that a worried friend is not helped by pushing or pulling. She helps by going first, calmly, and showing it is safe. She also learns to trust what her own boot toe finds over how the puddle looks.",
+   "incitingIncident": "Last night's rain filled the flat top of the lane with a wide, shiny puddle from hedge to hedge, just before the meadow. It mirrors the sky so well that it looks bottomless, so when Elsie and Toffee reach it on their first ride of the year, Toffee stops at the edge with her ears pointed at the water.",
+   "whyItMatters": "Toffee is Elsie's best friend, and the first ride to the summer meadow is what Elsie has been waiting for. Toffee's worried ears and soft snort also matter to her. She cannot leave her friend frightened at the edge.",
+   "whyTheHero": "There is a hedge on each side, so there is no way around. Grandma June is right there but never pulls Toffee or leads her through. She says the meadow can wait. Elsie is the one Toffee trusts most, and Elsie is the one who says, \"Let me ask her.\" A grown-up pulling a worried pony would not fix anything anyway, so it is Elsie's turn to find a way.",
+   "decision": "On page 8, when Grandma June says the meadow can wait, Elsie says, \"Let me ask her,\" and chooses to try to get Toffee across herself.",
+   "journeyStartsOnPage": 9,
+   "plants": [
+    "The five stepping stones, the whispered \"Easy\" on the middle stone, and Grandma June going first with a hand held out (pages 2 and 3). They pay off when Elsie goes first into the puddle on page 15...",
+    "Toffee's two white socks and her red halter, shown clearly in the paddock (page 4). They pay off when one white sock steps into the puddle on page 16.",
+    "The carrot on a flat hand and Toffee checking Elsie's pockets (page 4). They pay off with the carrot at the picnic on page 18."
+   ],
+   "openingPages": [
+    {
+     "pageNumber": 1,
+     "beat": "Elsie's morning world",
+     "summary": "Every morning Elsie crosses the five flat stepping stones at the bottom of the garden to say good morning to Toffee, the pony who is her best friend. The brook is slow and ankle deep, and Toffee waits across it in her grassy paddock. Grandma June, Elsie's grandma, stands close by on the bank, as she always does.",
+     "causeFromPrevious": "",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "Bright summer morning after rain. A garden runs down to a slow, shallow brook with five flat stones. Across it are a grassy paddock, a small red-roofed stable and a white gate. Elsie, in her cornflower blue shirt, cream riding trousers and short brown riding boots, steps across the first stones...."
+    },
+    {
+     "pageNumber": 2,
+     "beat": "The first time at the brook",
+     "summary": "Elsie remembers the first time, when the brook looked deep and she stopped at the edge. Grandma June stepped onto the first stone and held out a hand. \"Easy. Step where I step.\"",
+     "causeFromPrevious": "Crossing the stones every morning makes Elsie remember how the very first crossing felt.",
+     "characters": [
+      "Elsie",
+      "Grandma June"
+     ],
+     "visualState": "The same brook and five stones in the same bright summer light. A smaller, unsure Elsie in the same clothes stands at the bank looking at the water. Grandma June stands on the first stone with one hand held out to her. The water is slow and ankle deep but looks darker and deeper to Elsie."
+    },
+    {
+     "pageNumber": 3,
+     "beat": "Easy on the middle stone",
+     "summary": "Now Elsie walks across alone, with Grandma June close by on the bank. But on the middle stone, every morning, she still whispers, \"Easy.\" Across the brook Toffee waits with her ears up.",
+     "causeFromPrevious": "Because Grandma June went first that day, Elsie learned to cross, and she still whispers the word.",
+     "characters": [
+      "Elsie",
+      "Grandma June",
+      "Toffee"
+     ],
+     "visualState": "Elsie stands on the middle stone with her head bent, her mouth making the word. Grandma June watches from the near bank. Toffee stands at the paddock edge in her red halter with both ears pricked up."
+    },
+    {
+     "pageNumber": 4,
+     "beat": "Brushing and carrot",
+     "summary": "In the paddock Elsie brushes Toffee the way her hair grows, then gives her a carrot on a flat hand. Toffee eats the carrot, then checks Elsie's pockets, one after the other, in case there is another.",
+     "causeFromPrevious": "Elsie has crossed the brook to Toffee, so now she can greet her and look after her.",
+     "characters": [
+      "Elsie",
+      "Toffee"
+     ],
+     "visualState": "In the grassy paddock, Toffee's chestnut coat, long cream mane, white blaze and two white front socks are clear. She wears a red halter and no saddle. Elsie holds a brush in one hand and a carrot on her flat open palm. Toffee's nose is in Elsie's pocket. The red-roofed stable is behind them."
+    },
+    {
+     "pageNumber": 5,
+     "beat": "First ride of the year",
+     "summary": "Last night it rained, and today is the first ride of the year to the summer meadow. Elsie buckles on her riding helmet and sits up in the saddle. Grandma June takes the lead rope.",
+     "causeFromPrevious": "Now that Toffee has been brushed and fed, they are ready for the ride Elsie has been waiting for.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "The paddock is damp and shiny from the rain. Toffee has her small brown saddle on and her red halter. Elsie sits in the saddle in her buckled navy riding helmet and brown riding boots. Grandma June stands at Toffee's shoulder holding the lead rope."
+    },
+    {
+     "pageNumber": 6,
+     "beat": "Up the lane",
+     "summary": "They go out of the white gate and up the lane between the tall green hedges, clip, clop. Toffee walks a little faster because she remembers the meadow grass.",
+     "causeFromPrevious": "With the rope in Grandma June's hand and Elsie in the saddle, they set off for the meadow.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "A narrow lane climbs between high wet green hedges under a blue sky with puffy white clouds. Grandma June walks beside Toffee's shoulder with the rope loose. Elsie rides in her helmet. Toffee's ears are forward and her walk is brisk but slow, never a trot."
+    },
+    {
+     "pageNumber": 7,
+     "beat": "The wide shiny puddle",
+     "summary": "At the top, where the lane goes flat, last night's rain has left a wide shiny puddle from hedge to hedge. The meadow is just beyond it. Toffee stops at the edge with all four feet on the dry lane.",
+     "causeFromPrevious": "The lane climbs until it goes flat at the top, where the night's rain has collected. It is just where they were heading.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "The lane is flat at the top. A still, shiny puddle mirrors a blue sky and one big white cloud, from hedge to hedge. The green meadow and the big old oak are just visible beyond. Toffee stands at the edge with her hooves on the dry lane. Grandma June holds the rope loosely at her shoulder and..."
+    },
+    {
+     "pageNumber": 8,
+     "beat": "No way around, and Elsie decides",
+     "summary": "There is a hedge on each side and no way around. Toffee points her ears at the puddle and snorts softly. \"The meadow can wait,\" says Grandma June. Elsie looks at her worried friend. \"Let me ask her,\" she says.",
+     "causeFromPrevious": "Toffee has stopped and the puddle blocks the lane, so they must decide what to do. Grandma June will not pull her, so Elsie chooses to try.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "Tall hedges close in on both sides. Toffee's ears point straight at the water and her nostrils are soft and round. Grandma June holds the rope loosely and smiles calmly. Elsie, in her buckled navy helmet, leans forward in the saddle with a determined look and a hand on Toffee's neck."
+    }
+   ],
+   "pages": [
+    {
+     "pageNumber": 1,
+     "beat": "Elsie's morning world",
+     "summary": "Every morning Elsie crosses the five flat stepping stones at the bottom of the garden to say good morning to Toffee, the pony who is her best friend. The brook is slow and ankle deep, and Toffee waits across it in her grassy paddock. Grandma June, Elsie's grandma, stands close by on the bank, as she always does.",
+     "causeFromPrevious": "",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "Bright summer morning after rain. A garden runs down to a slow, shallow brook with five flat stones. Across it are a grassy paddock, a small red-roofed stable and a white gate. Elsie, in her cornflower blue shirt, cream riding trousers and short brown riding boots, steps across the first stones...."
+    },
+    {
+     "pageNumber": 2,
+     "beat": "The first time at the brook",
+     "summary": "Elsie remembers the first time, when the brook looked deep and she stopped at the edge. Grandma June stepped onto the first stone and held out a hand. \"Easy. Step where I step.\"",
+     "causeFromPrevious": "Crossing the stones every morning makes Elsie remember how the very first crossing felt.",
+     "characters": [
+      "Elsie",
+      "Grandma June"
+     ],
+     "visualState": "The same brook and five stones in the same bright summer light. A smaller, unsure Elsie in the same clothes stands at the bank looking at the water. Grandma June stands on the first stone with one hand held out to her. The water is slow and ankle deep but looks darker and deeper to Elsie."
+    },
+    {
+     "pageNumber": 3,
+     "beat": "Easy on the middle stone",
+     "summary": "Now Elsie walks across alone, with Grandma June close by on the bank. But on the middle stone, every morning, she still whispers, \"Easy.\" Across the brook Toffee waits with her ears up.",
+     "causeFromPrevious": "Because Grandma June went first that day, Elsie learned to cross, and she still whispers the word.",
+     "characters": [
+      "Elsie",
+      "Grandma June",
+      "Toffee"
+     ],
+     "visualState": "Elsie stands on the middle stone with her head bent, her mouth making the word. Grandma June watches from the near bank. Toffee stands at the paddock edge in her red halter with both ears pricked up."
+    },
+    {
+     "pageNumber": 4,
+     "beat": "Brushing and carrot",
+     "summary": "In the paddock Elsie brushes Toffee the way her hair grows, then gives her a carrot on a flat hand. Toffee eats the carrot, then checks Elsie's pockets, one after the other, in case there is another.",
+     "causeFromPrevious": "Elsie has crossed the brook to Toffee, so now she can greet her and look after her.",
+     "characters": [
+      "Elsie",
+      "Toffee"
+     ],
+     "visualState": "In the grassy paddock, Toffee's chestnut coat, long cream mane, white blaze and two white front socks are clear. She wears a red halter and no saddle. Elsie holds a brush in one hand and a carrot on her flat open palm. Toffee's nose is in Elsie's pocket. The red-roofed stable is behind them."
+    },
+    {
+     "pageNumber": 5,
+     "beat": "First ride of the year",
+     "summary": "Last night it rained, and today is the first ride of the year to the summer meadow. Elsie buckles on her riding helmet and sits up in the saddle. Grandma June takes the lead rope.",
+     "causeFromPrevious": "Now that Toffee has been brushed and fed, they are ready for the ride Elsie has been waiting for.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "The paddock is damp and shiny from the rain. Toffee has her small brown saddle on and her red halter. Elsie sits in the saddle in her buckled navy riding helmet and brown riding boots. Grandma June stands at Toffee's shoulder holding the lead rope."
+    },
+    {
+     "pageNumber": 6,
+     "beat": "Up the lane",
+     "summary": "They go out of the white gate and up the lane between the tall green hedges, clip, clop. Toffee walks a little faster because she remembers the meadow grass.",
+     "causeFromPrevious": "With the rope in Grandma June's hand and Elsie in the saddle, they set off for the meadow.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "A narrow lane climbs between high wet green hedges under a blue sky with puffy white clouds. Grandma June walks beside Toffee's shoulder with the rope loose. Elsie rides in her helmet. Toffee's ears are forward and her walk is brisk but slow, never a trot."
+    },
+    {
+     "pageNumber": 7,
+     "beat": "The wide shiny puddle",
+     "summary": "At the top, where the lane goes flat, last night's rain has left a wide shiny puddle from hedge to hedge. The meadow is just beyond it. Toffee stops at the edge with all four feet on the dry lane.",
+     "causeFromPrevious": "The lane climbs until it goes flat at the top, where the night's rain has collected. It is just where they were heading.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "The lane is flat at the top. A still, shiny puddle mirrors a blue sky and one big white cloud, from hedge to hedge. The green meadow and the big old oak are just visible beyond. Toffee stands at the edge with her hooves on the dry lane. Grandma June holds the rope loosely at her shoulder and..."
+    },
+    {
+     "pageNumber": 8,
+     "beat": "No way around, and Elsie decides",
+     "summary": "There is a hedge on each side and no way around. Toffee points her ears at the puddle and snorts softly. \"The meadow can wait,\" says Grandma June. Elsie looks at her worried friend. \"Let me ask her,\" she says.",
+     "causeFromPrevious": "Toffee has stopped and the puddle blocks the lane, so they must decide what to do. Grandma June will not pull her, so Elsie chooses to try.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "Tall hedges close in on both sides. Toffee's ears point straight at the water and her nostrils are soft and round. Grandma June holds the rope loosely and smiles calmly. Elsie, in her buckled navy helmet, leans forward in the saddle with a determined look and a hand on Toffee's neck."
+    },
+    {
+     "pageNumber": 9,
+     "beat": "First try: asking",
+     "summary": "Elsie gives a soft squeeze with both legs. \"Walk on, please.\" One of Toffee's ears turns back to listen. \"Pretty please?\" The other ear turns back. Her feet stay where they are.",
+     "causeFromPrevious": "Elsie has said she will ask Toffee herself, so she asks kindly from the saddle.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "Elsie sits in the saddle in her buckled navy helmet with her legs gently squeezing. Toffee has one ear turned back toward Elsie and one on the puddle. Her four feet are still planted on the dry lane. Grandma June holds the rope and waits beside Toffee's shoulder."
+    },
+    {
+     "pageNumber": 10,
+     "beat": "Lifted down",
+     "summary": "Asking has not worked, so Grandma June lifts Elsie down. Elsie stands beside Toffee on the dry lane with a hand on her warm neck. The puddle is very shiny and very still.",
+     "causeFromPrevious": "Toffee has not moved for the asking, so Elsie must try something from the ground.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "Elsie stands on the dry lane at Toffee's shoulder in her helmet, with one hand on Toffee's chestnut neck. Grandma June is right beside them holding the rope. The puddle shows the sky perfectly."
+    },
+    {
+     "pageNumber": 11,
+     "beat": "Second try: pulling",
+     "summary": "Elsie takes the rope and pulls. Toffee leans back. Elsie leans back too. It is a bit like pulling a house. Nobody goes anywhere.",
+     "causeFromPrevious": "Now that Elsie is standing on the ground, she tries pulling the rope to bring Toffee forward.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "Elsie stands a little to Toffee's side, not in front, holding the rope with both hands and leaning back. Toffee leans back with her neck stretched and her feet planted. Grandma June stands right beside Elsie, not pulling. Nobody is behind Toffee."
+    },
+    {
+     "pageNumber": 12,
+     "beat": "A puddle full of sky",
+     "summary": "Elsie hands the rope back to Grandma June and crouches at the edge to look. The puddle is full of sky. There is blue, and a big white cloud, a long, long way down.",
+     "causeFromPrevious": "Pulling has failed, so Elsie stops and looks closely at what Toffee is worried about.",
+     "characters": [
+      "Elsie",
+      "Grandma June",
+      "Toffee"
+     ],
+     "visualState": "Elsie crouches low at the puddle's edge in her helmet, face close to the water. The water shows blue sky and a white cloud that seems deep below. Grandma June holds the rope beside her and Toffee stands watching."
+    },
+    {
+     "pageNumber": 13,
+     "beat": "One boot toe",
+     "summary": "Elsie puts the toe of one boot in. The sky wobbles. The water comes up to the toe of the boot and no higher, and underneath there is only the lane.",
+     "causeFromPrevious": "Elsie wants to know how deep it really is, so she tests it with her boot.",
+     "characters": [
+      "Elsie",
+      "Grandma June",
+      "Toffee"
+     ],
+     "visualState": "Elsie's brown boot toe is in the water with small ripples. The reflected cloud is wobbling. The water barely covers the toe of her boot, and the lane shows beneath it. Toffee and Grandma June look on."
+    },
+    {
+     "pageNumber": 14,
+     "beat": "Remembering the brook",
+     "summary": "Elsie looks at Toffee. Toffee is looking at the puddle, at all that sky. Elsie thinks of the brook, and the first stone, and the hand held out.",
+     "causeFromPrevious": "Now that Elsie knows the puddle is shallow, she looks at Toffee and sees she is still unsure.",
+     "characters": [
+      "Elsie",
+      "Toffee"
+     ],
+     "visualState": "A close picture of Elsie looking up at Toffee, whose ears point at the puddle. Elsie's boot is just back on the dry lane. The puddle sky is still and bright."
+    },
+    {
+     "pageNumber": 15,
+     "beat": "Elsie goes first",
+     "summary": "Elsie takes the rope, loose this time, and walks in first to the middle of the puddle, a little to one side. She turns and holds out a hand. \"Easy. Step where I step.\"",
+     "causeFromPrevious": "Because she remembers Grandma June going first at the brook, Elsie decides to go first herself.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "Elsie stands in the middle of the puddle in her helmet, a little to one side of the path Toffee would take. The water is at her boot toes and ripples wobble the cloud. The rope hangs loose and is not wrapped round her hand. She holds out her other hand toward Toffee. Grandma June stands close by..."
+    },
+    {
+     "pageNumber": 16,
+     "beat": "A white sock steps in",
+     "summary": "Toffee puts her nose down and blows. The cloud wobbles. She lifts one foot with a white sock and sets it down in the sky. Splish. It is only water.",
+     "causeFromPrevious": "Elsie is standing safely in the puddle and calling to Toffee, so Toffee dares to look closer.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "Toffee's nose is low over the water. Her white-socked front foot is stepping into the puddle with a small splash and ripples across the reflected cloud. Elsie stands beside her with the loose rope. Grandma June is close at the edge."
+    },
+    {
+     "pageNumber": 17,
+     "beat": "Across to the meadow",
+     "summary": "The other white sock comes, and then her back feet. Splish, splash, splish. Elsie walks beside her all the way across, and Toffee steps out at the meadow with wet feet.",
+     "causeFromPrevious": "Because the first step was safe, Toffee trusts Elsie and keeps following.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "Toffee walks slowly through the puddle with Elsie at her side and the rope loose. Water sprays a little from her hooves. Grandma June wades a few steps along beside them, never behind Toffee. At the far side the lane meets the green meadow with buttercups. Toffee's feet and socks are wet, and so..."
+    },
+    {
+     "pageNumber": 18,
+     "beat": "Picnic under the oak",
+     "summary": "In the summer meadow Toffee eats long sweet grass under the big oak tree. Elsie unbuckles her helmet and has a picnic on a blanket. Toffee, done with the grass, comes to check the picnic, so Elsie gives her a carrot on a flat hand.",
+     "causeFromPrevious": "Now that they have crossed, they can enjoy the meadow Toffee remembered.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "A big old oak in a meadow of long grass and buttercups. Toffee wears her red halter and no saddle. Elsie and Grandma June sit on a blanket with a picnic. Elsie's helmet is off beside her. Toffee is sniffing toward the blanket and Elsie holds out a carrot on a flat open hand."
+    },
+    {
+     "pageNumber": 19,
+     "beat": "Home through pink sky",
+     "summary": "In the evening they go home down the lane, Grandma June at the rope and Elsie in the saddle with her helmet on. The puddle is full of pink sky now. Toffee walks straight through it. Splish, splash, splish, splash.",
+     "causeFromPrevious": "The day is ending, so they head home, and now Toffee knows the puddle is safe.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "Soft pink evening light. The puddle mirrors a pink sky. Toffee walks through it calmly with her ears relaxed and the saddle on. Elsie rides in her buckled helmet and Grandma June walks at the rope beside Toffee's shoulder."
+    },
+    {
+     "pageNumber": 20,
+     "beat": "Easy on the middle stone",
+     "summary": "Toffee is back in her paddock. Elsie crosses the brook for bed, one stone, two stones, and on the middle one stops and looks back. Two ears are up in the last of the light. \"Easy,\" Elsie whispers.",
+     "causeFromPrevious": "They have come home safely, so Elsie says goodnight to Toffee and crosses the stones as she always does.",
+     "characters": [
+      "Elsie",
+      "Toffee",
+      "Grandma June"
+     ],
+     "visualState": "The last of the pink evening light over the garden, brook and paddock. Elsie stands on the middle stone of five, looking back. Toffee stands in her paddock with both ears up, in her red halter, with her wet socks dried. Grandma June waits close by on the garden bank."
+    }
+   ]
+  },
+  "wordsNote": null
+ },
+ "pages": [
+  {
+   "n": 1,
+   "text": "Every morning, Elsie crossed the brook at the bottom of the garden. There were five flat stepping stones, and the water ran slow and shallow beneath them. Grandma June stood close by on the bank, the way she always did. On the other side, in the grassy paddock, waited Toffee. Toffee was a small chestnut pony, and she was Elsie's best friend. Elsie crossed to say good morning.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 2,
+   "text": "The first time, the brook had looked deep. Elsie had stopped at the edge in her short brown boots and would not go on. Grandma June did not pull her. She stepped onto the first stone and held out a hand. \"Easy. Step where I step.\"",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 3,
+   "text": "Now Elsie crossed all by herself, with Grandma June close by. But on the middle stone, every morning, she still whispered, \"Easy.\" Across the brook, Toffee waited at the edge of her paddock with both ears up.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 4,
+   "text": "In the paddock, Elsie brushed Toffee the way her hair grew, from her long cream mane down to the two white socks on her front legs. Then she held out a carrot on a flat hand. Toffee ate the carrot. Then she checked Elsie's pockets, one after the other, in case there was another.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 5,
+   "text": "Last night it had rained. But today was the first ride of the year, up the lane to the summer meadow. Elsie buckled on her navy riding helmet and sat up tall in the saddle. Grandma June took hold of the lead rope and stood at Toffee's shoulder.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 6,
+   "text": "Out of the white gate and up the lane they went, clip, clop, between the tall green hedges. The leaves dripped in the sunshine. Toffee walked a little faster. She remembered the meadow grass.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 7,
+   "text": "At the top, where the lane went flat, a wide shiny puddle lay from hedge to hedge, left behind by the rain. The meadow was just beyond it. Toffee stopped at the edge, with all four feet on the dry lane.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 8,
+   "text": "There was a hedge on each side, and no way around. Toffee pointed her ears at the puddle and snorted softly. \"The meadow can wait,\" said Grandma June. Elsie put a hand on her neck. \"Let me ask her,\" she said, and she sat up in the saddle to try.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 9,
+   "text": "Elsie gave a soft squeeze with both legs. \"Walk on, please.\" One of Toffee's ears turned around to listen. \"Pretty please?\" The other ear turned around. Toffee was listening, but her feet stayed exactly where they were.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 10,
+   "text": "So Grandma June lifted Elsie down, and kept hold of the rope. Elsie stood beside Toffee on the dry lane, with a hand on her warm neck. The puddle was very shiny and very still.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 11,
+   "text": "Grandma June passed the rope to Elsie and stayed right beside her. Elsie stood a little to Toffee's side and pulled. Toffee leaned back. Elsie leaned back too. It was a bit like pulling a house. Nobody went anywhere.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 12,
+   "text": "Elsie handed the rope back to Grandma June. She crouched down at the edge of the puddle to look. The puddle was full of sky. There was blue, and a big white cloud, a long, long way down.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 13,
+   "text": "Elsie put the toe of one boot in. The sky wobbled. The water came up to the toe of her boot and no higher, and underneath there was only the lane.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 14,
+   "text": "Elsie stepped back onto the dry lane and looked at Toffee. Toffee was looking at the puddle, at all that sky. Elsie thought of the brook, and the first stone, and the hand held out.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 15,
+   "text": "Elsie took the rope, loose this time, and Grandma June let it go. Elsie walked in first, to the middle of the puddle, a little to one side. She turned and held out a hand. \"Easy. Step where I step.\"",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 16,
+   "text": "Toffee put her nose down and blew. The cloud wobbled. She lifted one foot with a white sock, and set it down in the sky. Splish. It was only water.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 17,
+   "text": "Then came the other white sock, and then her back feet. Splish, splash, splish. Elsie walked beside her, all the way across, with Grandma June close at her side. Toffee stepped out at the meadow with wet feet.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 18,
+   "text": "In the summer meadow, Toffee ate the long sweet grass under the big oak tree. Grandma June took off the saddle, and Elsie took off her helmet and sat down to a picnic on a blanket. Toffee finished checking the grass, and came to check the picnic.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 19,
+   "text": "In the evening they went home down the lane, Grandma June at the rope and Elsie in the saddle, with her helmet buckled on again. The puddle was full of pink sky now. Toffee walked straight through it. Splish, splash, splish, splash.",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  },
+  {
+   "n": 20,
+   "text": "Toffee was back in her paddock. Elsie crossed the brook for bed, one stone, two stones, and on the middle one she stopped and looked back. Grandma June waited on the bank. Toffee's two ears were up in the last of the light. Elsie whispered, \"Easy.\"",
+   "scene": null,
+   "layout": "fullBleed",
+   "textZone": "top"
+  }
+ ]
+}
