@@ -1,0 +1,41 @@
+{
+  "story": "paddock-by-the-brook",
+  "kind": "live",
+  "hash": "ff02a4262e85ebdc11af9d8caaa205f8a43edd3036216597d2ac880cbe727cd6",
+  "result": "parked",
+  "commit": "25f2c226b22e",
+  "date": "2027-01-01",
+  "reason": "Not tested yet.",
+  "parts": {
+    "freeChecks": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "planRead": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "words": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now.",
+      "families": []
+    },
+    "picturePlan": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "hardPages": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now.",
+      "pages": []
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    }
+  }
+}

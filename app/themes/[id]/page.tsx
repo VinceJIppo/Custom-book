@@ -25,21 +25,22 @@ function Lines({ lines }: { lines: string[] }) {
   );
 }
 
-/** What the story still needs before parents can pick it, and the file it becomes (lib/storyFile.ts). Nothing here publishes it. */
+/** What is wrong with the story's names and wording, what comes after, and the file it becomes (lib/storyFile.ts). Nothing here publishes it. */
 function ReadyForParents({ story, canTest }: { story: FinishedStory; canTest: boolean }) {
   const { left, settled } = story;
   return (
     <section className="ss-card ss-card--sunk space-y-4" data-testid="ready-for-parents">
-      <h2 className="title">Ready for parents</h2>
+      <h2 className="title">Before parents see it</h2>
       {left.length === 0 ? (
-        <p data-testid="story-ready">Your story is ready for parents, and it joins their list through a reviewed update, not from here.</p>
+        <p data-testid="story-ready">Its names and wording keep the house rules.</p>
       ) : (
         <div data-testid="things-to-know">
-          <h3 className="text-[19px] leading-[26px]">Before parents can pick it</h3>
+          <h3 className="text-[19px] leading-[26px]">Names and wording to fix</h3>
           <Lines lines={left} />
           <p className="body-s mt-2 text-ink-muted">None of it stops you from saving{canTest && " or making a test book"}.</p>
         </div>
       )}
+      <p data-testid="still-hidden">This page checks only names and wording. How the story reads and how its pictures turn out are tested at the story gate, and the story stays hidden from parents until it has passed.</p>
       {settled.length > 0 && (
         <div data-testid="settled-later">
           <h3 className="text-[19px] leading-[26px]">Fixed when it joins the app</h3>

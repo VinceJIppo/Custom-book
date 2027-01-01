@@ -1,0 +1,41 @@
+{
+  "story": "low-tide-shore",
+  "kind": "live",
+  "hash": "b34138816ddb3818ed6d44e0aaf7f585f656f905b240923a8c9d636793388c3d",
+  "result": "parked",
+  "commit": "25f2c226b22e",
+  "date": "2027-01-01",
+  "reason": "Not tested yet.",
+  "parts": {
+    "freeChecks": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "planRead": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "words": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now.",
+      "families": []
+    },
+    "picturePlan": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "hardPages": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now.",
+      "pages": []
+    },
+    "cardPictures": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    },
+    "wholeBook": {
+      "status": "not run",
+      "note": "Not tested yet, as the story is now."
+    }
+  }
+}

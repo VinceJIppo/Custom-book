@@ -59,7 +59,7 @@ const QUOTED = /["\u201c][^"\u201c\u201d]*["\u201d]/g;
  * and neither name may reach a book. Both go back to "the child" and "a grown-up", or to {child} and
  * {grownup} where the words are the book's own (a sample, and what a note puts in quotation marks). A name
  * one of the story's characters has is that character's, and stays. The theme's own name stays too ("Test copy for
- * Theo"), unless it is the story's title, which it then follows; "Ready for parents" lists one that is left
+ * Theo"), unless it is the story's title, which it then follows; "Before parents see it" lists one that is left
  * (it is printed in every book). `turned`: the names turned back, by place.
  * A theme without exactly one story never had an outline page, and is left as it is.
  */

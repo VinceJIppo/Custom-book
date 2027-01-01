@@ -8,7 +8,7 @@ import { useReady } from "./useReady";
 function Status({ state }: { state: SampleFormState }) {
   if (!state?.message) return null;
   return (
-    <p role="status" className={`ss-note py-2 ${state.ok ? "ss-note--success" : "ss-note--error"}`}>
+    <p role="status" className={`ss-note py-2 ${state.ok ? "ss-note--success" : state.ask ? "ss-note--warn" : "ss-note--error"}`}>
       {state.message}
     </p>
   );
@@ -25,14 +25,15 @@ function useKept(action: SampleAction) {
   return { state, busy, onSubmit };
 }
 
-/** One button on a story's sample (lib/samples), with why it couldn't be done under it. */
-export function SampleButton({ story, action, label, busyLabel, primary = false, confirmText, testId }: { story: string; action: SampleAction; label: string; busyLabel: string; primary?: boolean; confirmText?: string; testId: string }) {
+/** One button on a story's sample (lib/samples), with why it couldn't be done under it. `askedLabel`: what it says once the action has asked first, and the next press does it. */
+export function SampleButton({ story, action, label, askedLabel, busyLabel, primary = false, confirmText, testId }: { story: string; action: SampleAction; label: string; askedLabel?: string; busyLabel: string; primary?: boolean; confirmText?: string; testId: string }) {
   const ready = useReady();
   const { state, busy, onSubmit } = useKept(action);
-  const button = { disabled: !ready || busy, className: `ss-btn w-full sm:w-auto ${primary ? "ss-btn--primary" : "ss-btn--secondary"}`, "data-testid": testId, children: busy ? busyLabel : label };
+  const button = { disabled: !ready || busy, className: `ss-btn w-full sm:w-auto ${primary ? "ss-btn--primary" : "ss-btn--secondary"}`, "data-testid": testId, children: busy ? busyLabel : (state?.ask && askedLabel) || label };
   return (
     <form method="post" onSubmit={onSubmit} className="flex w-full flex-col gap-2 sm:w-auto">
       <input type="hidden" name="story" value={story} />
+      {state?.ask && <input type="hidden" name="seen" value={state.ask} />}
       {confirmText ? <ConfirmButton confirmText={confirmText} {...button} /> : <button {...button} />}
       <Status state={state} />
     </form>

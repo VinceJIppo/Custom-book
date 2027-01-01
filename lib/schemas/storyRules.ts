@@ -1,7 +1,7 @@
 /**
  * The house rules for a story parents can pick, as plain sentences about what still breaks them (empty
  * when nothing does). Used by the base-story tests, the story maker (before an outline is shown) and the
- * "Ready for parents" checklist. A theme can break these and still be saved and tested by an admin, so
+ * "Before parents see it" checklist. A theme can break these and still be saved and tested by an admin, so
  * they are never part of ThemeConfigSchema.
  * Pure: no database and no provider imports.
  */

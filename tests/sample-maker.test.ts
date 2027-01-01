@@ -572,6 +572,23 @@ describe("publishing a sample", () => {
     expect(await getStorage().exists(second.cover.imageUrl!.slice(1))).toBe(false);
   });
 
+  it("asks first when pages are flagged: it says which, and only the next press publishes them as they are", async () => {
+    const book = await made();
+    const flag = (n: number) => db.page.updateMany({ where: { bookId: book.id, storyNumber: n }, data: { imageStatus: "flagged" } });
+    const press = (seen = "") => actions.publishSampleAction(null, form({ story: SOLO, seen }));
+    await flag(3);
+    const first = (await press())!;
+    expect(first).toMatchObject({ ok: false, ask: expect.any(String), message: "The picture on page 3 may be wrong, and nothing is published yet. Look at it first. To publish it as it is, press Publish anyway." });
+    expect(await sampleBook(SOLO)).toBeNull();
+    // Another page flagged meanwhile was never shown to the admin, so the next press asks again.
+    await flag(5);
+    const second = (await press(first.ask))!;
+    expect(second.message).toContain("The pictures on pages 3 and 5 may be wrong");
+    expect(await sampleBook(SOLO)).toBeNull();
+    expect(await press(second.ask)).toEqual({ ok: true, message: "Published." });
+    expect(await sampleBook(SOLO)).not.toBeNull();
+  });
+
   it("two presses at once publish one whole version", async () => {
     await made();
     const both = await Promise.all([publishSample(SOLO), publishSample(SOLO)]);
