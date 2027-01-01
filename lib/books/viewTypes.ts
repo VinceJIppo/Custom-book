@@ -43,6 +43,8 @@ export interface BookView {
   contentKey: string;
   /** Where the recording of each place with words is played from. Only a published sample has them (lib/samples/reading.ts). */
   voice?: Record<string, string>;
+  /** How many times as fast as recorded it is read aloud (lib/books/readingSpeed.ts). Never kept with a published sample: it is the site's, not the book's. */
+  voiceSpeed?: number;
 }
 
 /** Somewhere in the book that can be read aloud: a cover, or a page by its number. */

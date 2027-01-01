@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { deviceRate, playAt } from "@/lib/books/speeds";
 import { wordsAt, type BookView, type Spot } from "@/lib/books/viewTypes";
 
 const noSubscribe = () => () => {};
@@ -11,6 +12,7 @@ const noSubscribe = () => () => {};
  * play. `spots`: what is on the screen when it is pressed, in reading order.
  */
 export function useReadAloud(book: BookView, spots: () => Spot[]) {
+  const speed = book.voiceSpeed ?? 1;
   const [reading, setReading] = useState(false);
   const player = useRef<HTMLAudioElement | null>(null);
   /** New each time something starts or stops, so whatever came before it has no more say. */
@@ -40,7 +42,7 @@ export function useReadAloud(book: BookView, spots: () => Spot[]) {
     const mine = turn.current;
     const over = () => mine === turn.current && setReading(false);
     const u = new SpeechSynthesisUtterance(words.join(" "));
-    u.rate = 0.9;
+    u.rate = deviceRate(speed);
     u.onend = over;
     u.onerror = over;
     window.speechSynthesis.speak(u);
@@ -60,6 +62,7 @@ export function useReadAloud(book: BookView, spots: () => Spot[]) {
     el.onended = () => mine === turn.current && byRecording(rest, mine);
     // One that breaks off after the phone paused it stays quiet: nobody pressed Read for the device's voice.
     el.onerror = () => mine === turn.current && (el.paused ? quiet() : failed());
+    playAt(el, speed);
     el.src = now.url;
     el.play().catch((err: Error) => err.name !== "AbortError" && failed());
   };
