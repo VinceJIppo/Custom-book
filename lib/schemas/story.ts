@@ -59,11 +59,11 @@ export type TextZone = z.infer<typeof TextZoneSchema>;
 /** One page's plan, worked out in code when the plans are saved (lib/books/state.ts planPages). */
 export const PagePlanSchema = z.object({
   /** One line per subject in the picture, e.g. "Theo: on the trail left of the round rock, facing right; rides his small green bike." */
-  lines: list(note(400), 16).default([]),
+  lines: list(note(800), 16).default([]),
   /** Subjects that are not in this picture at all, e.g. "the small grey bird (flew off)". */
-  away: list(note(160), 6).default([]),
+  away: list(note(300), 6).default([]),
   /** What changed since the page before, e.g. "Theo moved right, from ... to ...". */
-  changed: list(note(300), 8).default([]),
+  changed: list(note(600), 8).default([]),
 });
 export type PagePlan = z.infer<typeof PagePlanSchema>;
 
@@ -89,14 +89,14 @@ export const SceneSchema = z.object({
 export type Scene = Omit<z.infer<typeof SceneSchema>, "place" | "plan"> & { place?: string; plan?: PagePlan };
 
 /** A spot in a place where the words put someone, in picture words from the place's viewpoint (left or right of what). */
-export const SetSpotSchema = z.object({ id: note(40, 1), at: phrase(100, 3) });
+export const SetSpotSchema = z.object({ id: note(40, 1), at: phrase(200, 3) });
 
 /** One place where two or more pages happen (or an indoor place), with its fixed look from one viewpoint. */
 export const SetPlaceSchema = z.object({
   id: note(40, 1),
   name: note(60, 2),
   indoor: z.boolean().default(false),
-  layout: note(500, 10),
+  layout: note(700, 10),
   /** Left to right in the place's viewpoint. Older places have none. */
   spots: list(SetSpotSchema, 6).default([]),
 });
@@ -116,7 +116,7 @@ export const StateStepSchema = z.object({
   /** where only: the way they face and head; "" when it does not matter. */
   facing: z.enum(FACINGS).default(""),
   /** A short phrase that reads after the subject's name. For where: only extra position or lasting company, or "". */
-  value: phrase(120),
+  value: phrase(240),
   /** A few words copied from this page's words that cause it (a thinking aid; never used to drop a step). */
   because: note(120).default(""),
 });

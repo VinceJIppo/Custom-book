@@ -115,7 +115,8 @@ const EnvSchema = z.object({
   /** Parents read and approve the story before any pictures are drawn (and paid for). */
   STORY_REVIEW: bool.default(true),
   /**
-   * Draw one set picture of the story's main place (nobody in it) before the pages, and attach it to
+   * Before the pages, draw each place the story comes back to (nobody in it), each change of clothes that
+   * lasts and each made-up character once (lib/books/references.ts), and attach them to
    * every picture so the land, places and props match. Off: nothing is drawn or attached, but every
    * picture still gets the set's land, place and prop lines.
    */
@@ -265,6 +266,13 @@ const EnvSchema = z.object({
    * account can make a book first and order it afterwards (tests of the book itself run this way).
    */
   PAY_FIRST: bool.default(true),
+  /**
+   * A parent may see a book's cover and its first two pages before buying it (lib/books/preview.ts): "on",
+   * "testers" (only accounts that help test the site) or "off". Only while books are bought first.
+   */
+  FREE_PREVIEW: z.enum(["off", "testers", "on"]).default("on"),
+  /** How many books an account may see the first pages of for free. Each book it buys adds one. */
+  FREE_PREVIEWS_PER_ACCOUNT: z.coerce.number().int().min(0).max(100).default(1),
   /** What one account may cost in drawings and checks before it buys anything, ever (USD). */
   FREE_ACCOUNT_USD: z.coerce.number().min(0).default(2),
   /** Picture changes and story rewrites that come with every book. */

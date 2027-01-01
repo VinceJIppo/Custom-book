@@ -178,6 +178,12 @@ export function withWritten(w: BookWords, written: Array<{ pageNumber: number; t
   });
 }
 
+/** The same for a book's first pages, made before it is bought (lib/books/preview.ts): no other page is wanted yet. */
+export function withOpeningWords<P extends { pageNumber: number; text: string }>(w: BookWords, pages: P[]): P[] {
+  const text = new Map(withWritten(w, pages).map((p) => [p.pageNumber, p.text]));
+  return pages.map((p) => ({ ...p, text: text.get(p.pageNumber) ?? p.text }));
+}
+
 /** The pages the writer may change: every one when the parent asked for something of their own, else only the dreams and the page that names them. */
 export function openPages(w: BookWords): number[] | "any" {
   return w.requests.length ? "any" : [...w.dreams.map((d) => d.page), ...(w.list ? [w.list.page] : [])];

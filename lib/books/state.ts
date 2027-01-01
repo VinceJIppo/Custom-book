@@ -247,6 +247,8 @@ export function stateProblems(
   pages: Array<{ pageNumber: number; scene: Scene }>,
   manuscript: Array<{ pageNumber: number; text: string }>,
   names: PlanNames,
+  /** Pages whose picture is painted already: their scenes can't change, only where the plan puts them. */
+  kept: ReadonlySet<number> = new Set(),
 ): string[] {
   if (!set) return [];
   const out: string[] = [];
@@ -257,6 +259,7 @@ export function stateProblems(
   // 1. Choices.
   for (const t of tracks) for (const s of t.steps) if (offersChoice(s.value)) out.push(`Page ${s.page}: "${quote(`${t.subject} ${s.value}`)}" offers a choice: pick one.`);
   for (const pg of pages) {
+    if (kept.has(pg.pageNumber)) continue;
     for (const text of [pg.scene.action, ...(pg.scene.mustShow ?? [])]) if (offersChoice(text)) out.push(`Page ${pg.pageNumber}: "${quote(text)}" offers a choice: pick one.`);
   }
 
@@ -327,12 +330,18 @@ export function stateProblems(
       // A where step on this page (away, or somewhere else) says they left; so does being carried by someone who left.
       const w = whereTracks.find((t) => sameName(t.subject, person, all));
       const step = w && stepAt(w, now.pageNumber);
+      // Painted already: with no where in force, nothing in the plan says they are there.
+      if (kept.has(now.pageNumber) && !step) return false;
       if (step && step.page === now.pageNumber) return false;
       if (step && (step.spot.trim().toLowerCase() === AWAY || placeOfSpot(step.spot)?.id !== placeSlugs.get(place)?.id)) return false;
       return !carried(person);
     });
     if (gone.length) {
       const who = gone.length === 1 ? gone[0] : `${gone.slice(0, -1).join(", ")} and ${gone[gone.length - 1]}`;
+      if (kept.has(now.pageNumber)) {
+        out.push(`Page ${now.pageNumber} is painted already without ${who}, but their where still puts them there: give a where step on page ${now.pageNumber} with the spot "away", or the spot they went to.`);
+        continue;
+      }
       out.push(`Page ${now.pageNumber} happens in the same place as page ${before.pageNumber} but leaves out ${who}, and no where step sends them away: list them in characters, or give a where "away" step on the page whose words make them leave (a thought or feeling is not leaving).`);
     }
   }
@@ -489,6 +498,15 @@ function inLineOrder(c: PlanContext, characters: string[]): Subject[] {
   for (const s of c.subjects) if (!s.sky) add(s);
   for (const s of c.subjects) if (s.sky) add(s);
   return out;
+}
+
+/** What a page's plan says someone wears, exactly as their wears track has it, or "" when it doesn't say. */
+export function wearsIn(set: SetSheet, plan: PagePlan | undefined, subject: string): string {
+  const line = plan?.lines.find((l) => l.startsWith(`${capFirst(subject)}: `));
+  if (!line) return "";
+  const values = set.states.filter((t) => t.aspect === "wears" && t.subject === subject).flatMap((t) => t.steps.map((s) => noEndDot(s.value)));
+  // One may start with the whole of another ("... sheet" and "... sheet plus a coat"): the longest is the one said.
+  return values.filter((v) => v && line.includes(v)).sort((a, b) => b.length - a.length)[0] ?? "";
 }
 
 /** The plan's sky on page p ("" when the plan has none): the set picture is drawn in the light of its place's first page. */

@@ -47,6 +47,9 @@ Adapter: `lib/providers/gemini/image.ts` (raw HTTP, no SDK).
   look-alike cousins, so the page check gets everyone's drawings and names who is missing or drawn
   like someone else, and up to `CROWD_FIXES` (default 2) edit passes add or redraw just those
   people, at most 3 drawings beside the hero's each time (about $0.06 for the edit plus the check).
+  A character the story made up sends the one drawing of them the whole book copies, as a fifth when the
+  family leaves room (`MAX_DRAWN_PEOPLE` in lib/books/references.ts) and never beside a lineup; the
+  picture of the place goes last.
   "Change this picture" also sends the drawings of up to 3 people its note names.
   Also available: `gemini-3-pro-image` (premium, $0.134 to $0.24 per image).
 - **Request:** text prompt plus `{type:"image", mime_type, data}` reference parts, and
@@ -76,6 +79,7 @@ each read 117 words in 50 to 59 seconds of sound and took 12 to 15 seconds to ma
 - **Where they are used:** "Friendly" (Achird) reads every published sample book (`lib/samples/reading.ts`), and
   `/admin/voices` lets admins hear any of Google's 30 ready-made voices. Customers' own books are read by their phone or computer, and nothing in
   them is sent for a voice.
+- **Reading speed:** chosen on `/admin/voices` for every book at once (`lib/books/readingSpeed.ts`). Recordings are played faster, never made again.
 - **Request:** the same Interactions endpoint (v1beta only), model `gemini-3.8-flash-tts`. The words, the style
   ("warm and gentle, speaking slowly") and the voice go in separate fields, and `store: false` is always sent.
 - **What is sent:** only published sample books' words, whose people are made up, and the recordings an admin makes (below).
@@ -229,13 +233,13 @@ and couldn't be read from this environment, so it wasn't built.
 
 | | 12 pages | 16 pages | 24 pages |
 |---|---|---|---|
-| Gemini at 2K (default) + Claude | $2.84 | $3.37 | $4.53 |
-| Gemini at 4K + Claude | $4.02 | $4.88 | $6.72 |
-| OpenAI + Claude | $7.67 | $9.42 | $13.23 |
+| Gemini at 2K (default) + Claude | $3.18 | $3.73 | $4.91 |
+| Gemini at 4K + Claude | $4.37 | $5.24 | $7.10 |
+| OpenAI + Claude | $9.32 | $11.07 | $14.88 |
 
-These count a check of every picture, a redraw on a quarter of pages, the set picture, and the look
+These count a check of every picture, a redraw on a quarter of pages, the drawings the pages copy, and the look
 at the whole book with a few redraws after it. A book with more than 3 people beside the hero costs
-more (its crowded pages need fix passes): $3.67, $4.44 and $6.08 with Gemini at 2K. Real cost is
+more (its crowded pages need fix passes): $4.02, $4.82 and $6.48 with Gemini at 2K. Real cost is
 usually lower, and with `PICTURE_CHECK=flag` (the default) most of those redraws never happen: what
 each job really cost is on the admin's AI spend page. With a dearer provider or size one book can need more
 than `DAILY_COST_CAP_USD` ($10), so raise that with it: until then such a book only starts on a day

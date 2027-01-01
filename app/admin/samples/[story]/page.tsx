@@ -10,6 +10,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { flaggedNote } from "@/lib/books/flagged";
 import { plainPictureError } from "@/lib/books/pictureErrors";
 import { explainFailure } from "@/lib/books/progress";
+import { readingSpeed } from "@/lib/books/readingSpeed";
 import { buildBookView } from "@/lib/books/view";
 import type { BookView } from "@/lib/books/viewTypes";
 import { getConfig } from "@/lib/config";
@@ -213,7 +214,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
         </p>
       )}
       {view && <Attention id={id} state={state} view={view} />}
-      {view ? <Flipbook book={{ ...view, voice }} /> : (at === "ready" || at === "unchosen") && <Flipbook book={placeholderBook(story)} />}
+      {view ? <Flipbook book={{ ...view, voice }} /> : (at === "ready" || at === "unchosen") && <Flipbook book={{ ...placeholderBook(story), voiceSpeed: await readingSpeed() }} />}
     </div>
   );
 }

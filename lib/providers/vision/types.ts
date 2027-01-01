@@ -52,8 +52,12 @@ export interface PageCheckInput {
   heroSpecies?: string;
   /** The hero is a grandparent: drawn as a child or a teenager is drift. */
   heroGrownUp?: boolean;
-  /** "set": the book's set picture (one place drawn with nobody in it); otherwise a page or the cover. */
-  subject?: "page" | "set";
+  /**
+   * "set": a place drawn with nobody in it; "sheet": a character drawing the pages will copy, of someone in
+   * other clothes than on their own drawing (`sheet`), or someone made up (lib/jobs/handlers/set.ts);
+   * otherwise a page or the cover.
+   */
+  subject?: "page" | "set" | "sheet";
   /** What the parent asked for on this picture: never counted as a mistake. */
   parentNote?: string;
   /** This page's plan lines and "<someone> is not in this picture." lines (lib/books/state.ts), each answered yes, no or hidden. */
@@ -124,8 +128,8 @@ export interface BookCheckInput {
   world: string;
   /** The character guide, one line per character. */
   characters: string[];
-  /** The book's set picture, small, when there is one. */
-  setPicture: { image: ImageData; placeName: string } | null;
+  /** The pictures of the book's places that its pages were drawn to match, small. */
+  setPictures: Array<{ image: ImageData; placeName: string }>;
   pages: BookCheckPage[];
 }
 

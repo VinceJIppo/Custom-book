@@ -29,6 +29,7 @@ import { accountBlockOf, giveBackCheck, PHOTO_CHECKS_PAUSED } from "../ai/accoun
 import type { FaceBox, PhotoCheck, PhotoSubject } from "../providers/vision/types";
 import type { ImageData } from "../providers/types";
 import { isDogSpecies, parseBabyLook, petDescription, profileSubject } from "../schemas/child";
+import { dropOutfitDrawings } from "../books/outfitDrawings";
 import { forgetDrawing, writtenAboutDrawings } from "../feedback/record";
 import { SHEET_NOTE_MAX } from "./limits";
 import { chosenDrawingKey, sayWhatChanges } from "./fromDrawing";
@@ -500,15 +501,17 @@ async function claimSheetOption(userId: string, sheetId: string, index: number):
 
 /**
  * Deletes a character (an approved one, or a set of options not picked yet).
- * Its pictures are erased from storage right away. The record stays, marked
- * "deleted", so it still counts toward the character limits (deleting isn't a
- * way to get more tries). Books already made keep their pictures.
+ * Its pictures are erased from storage right away, and so are the drawings books
+ * made from it in other clothes. The record stays, marked "deleted", so it still
+ * counts toward the character limits (deleting isn't a way to get more tries).
+ * Books already made keep their pictures.
  */
 export async function deleteCharacterSheet(userId: string, sheetId: string): Promise<{ ok: true } | { ok: false; message: string }> {
   const sheet = await db.characterSheet.findFirst({ where: { id: sheetId, child: { userId } }, include: { child: true } });
   if (!sheet || sheet.status === "deleted") return { ok: false, message: "That character was not found." };
   if (sheet.status === "generating") return { ok: false, message: "This character is still being drawn. Delete it once it's done." };
   for (const key of sheet.imageKeys as string[]) await deleteWithScreenCopy(key);
+  await dropOutfitDrawings(userId, [sheet.id]);
   await db.$transaction(async (tx) => {
     await tx.characterSheet.update({
       where: { id: sheet.id },
@@ -526,6 +529,7 @@ export async function deleteCharacterSheet(userId: string, sheetId: string): Pro
       await tx.childProfile.update({ where: { id: sheet.childId }, data: { activeCharacterSheetId: next?.id ?? null } });
     }
   });
+  await dropOutfitDrawings(userId, [sheet.id]);
   return { ok: true };
 }
 

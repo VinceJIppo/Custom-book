@@ -136,7 +136,7 @@ function PageCard({ bookId, page, canRewrite }: { bookId: string; page: ReviewPa
 const IDEAS = ["Make it shorter", "Make it funnier", "Simpler words", "A gentler ending", "More about the pet", "Make it rhyme", "Give the grown-ups a bigger part", "A different problem to solve"];
 
 /** Rewrite the whole story or some pages from the parent's notes, with an Undo. */
-function ChangeStory({ bookId, pageCount, left }: { bookId: string; pageCount: number; left: number | null }) {
+function ChangeStory({ bookId, pageCount, left, seen }: { bookId: string; pageCount: number; left: number | null; seen: boolean }) {
   const [state, change, changing] = useActionState(changeStoryAction, null);
   const [undone, undo, undoing] = useActionState(undoStoryChangeAction, null);
   const [scope, setScope] = useState<"all" | "pages">("pages");
@@ -175,6 +175,11 @@ function ChangeStory({ bookId, pageCount, left }: { bookId: string; pageCount: n
             <span className="font-semibold">The whole story</span> <span className="text-sm text-ink-muted">a fresh version from your notes</span>
           </label>
         </div>
+        {seen && scope === "all" && (
+          <p className="text-sm text-ink-muted" data-testid="seen-replaced">
+            A fresh version gets its own title, cover and first pages, so the ones painted already won&apos;t be in it.
+          </p>
+        )}
         <label className="block">
           <span className="sr-only">What would you like to change?</span>
           <textarea
@@ -212,12 +217,21 @@ function ChangeStory({ bookId, pageCount, left }: { bookId: string; pageCount: n
           <Status state={undone} />
         </form>
       )}
-      <p className="text-xs text-ink-muted">{left !== null && `${left === 1 ? "1 rewrite is" : `${left} rewrites are`} left for this book. Changing words yourself is always free. `}Nothing is painted until you approve the story.</p>
+      <p className="text-xs text-ink-muted">{left !== null && `${left === 1 ? "1 rewrite is" : `${left} rewrites are`} left for this book. Changing words yourself is always free. `}{seen ? "Nothing more" : "Nothing"} is painted until you approve the story.</p>
     </details>
   );
 }
 
-/** The parent reads the whole story and fixes any words before a single picture is drawn. */
+/** "The cover and pages 1 and 2 are painted already ...": what was made before the book was bought, whether they saw it finished or not, and what changing it does. */
+export function seenText(seen: { cover: boolean; pages: number[] }): string {
+  const pages = seen.pages.length ? `${seen.pages.length === 1 ? "page" : "pages"} ${seen.pages.join(" and ")}` : "";
+  const what = [seen.cover ? "the cover" : "", pages].filter(Boolean).join(" and ");
+  const one = !(seen.cover && pages) && seen.pages.length < 2;
+  const change = seen.pages.length ? ` If you change the words on ${seen.pages.length === 1 ? "that page" : "one of those pages"}, we paint that page again to match.` : "";
+  return `${what.charAt(0).toUpperCase()}${what.slice(1)} ${one ? "is" : "are"} painted already, and ${one ? "goes" : "go"} into your book as ${one ? "it is" : "they are"}.${change}`;
+}
+
+/** The parent reads the whole story and fixes any words before the rest of its pictures are drawn. */
 export function StoryReview({
   bookId,
   title,
@@ -229,6 +243,7 @@ export function StoryReview({
   storyHref,
   rewritesLeft = null,
   unbought = false,
+  seen = null,
   question,
 }: {
   bookId: string;
@@ -245,6 +260,8 @@ export function StoryReview({
   rewritesLeft?: number | null;
   /** Not bought, or its payment is disputed: the words can still be read and edited, and nothing paid for is offered. */
   unbought?: boolean | "disputed";
+  /** What was painted before the book was bought and goes into it as it is: those pages, and the cover. */
+  seen?: { cover: boolean; pages: number[] } | null;
   /** What we ask a tester once they have read it (components/feedback/ShortQuestion.tsx). */
   question?: ReactNode;
 }) {
@@ -272,6 +289,11 @@ export function StoryReview({
         <p className="mt-2 max-w-2xl text-ink-muted">
           Read it through. Tap Edit on any page to change the words{unbought ? "" : ", or use Change something below"}. When it reads right, we&apos;ll draw the pictures to match.
         </p>
+        {seen && !unbought && (
+          <p className="mt-2 max-w-2xl text-ink-muted" data-testid="seen-pages">
+            {seenText(seen)}
+          </p>
+        )}
         {dedication && <p className="mt-2 italic text-ink-muted">Dedication: {dedication}</p>}
       </div>
 
@@ -298,7 +320,7 @@ export function StoryReview({
 
       {question}
 
-      {!unbought && <ChangeStory bookId={bookId} pageCount={pages.length} left={rewritesLeft} />}
+      {!unbought && <ChangeStory bookId={bookId} pageCount={pages.length} left={rewritesLeft} seen={!!seen} />}
 
       {unbought === true && (
         <Link href={`/books/${bookId}/order`} className="ss-btn ss-btn--primary" data-testid="buy-this-book">

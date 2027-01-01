@@ -1,7 +1,8 @@
 import { READING_LEVEL_RULES } from "../../schemas/book";
 import { voiceFor } from "../../schemas/voices";
 import { verseShape, wordCap } from "../../schemas/storyText";
-import type { BlindRead, Outline } from "../../schemas/story";
+import type { BlindRead, Outline, Scene } from "../../schemas/story";
+import { OPENING_PAGES, type Opening } from "../../schemas/opening";
 import { budgetText, storyBudget } from "../../books/budget";
 import { audienceFor, audienceText } from "../../books/audience";
 import type { ReadingLevel } from "../../schemas/book";
@@ -124,16 +125,16 @@ Rules for each page's scene:
 
 The set (one for the whole book, so every picture happens in the same world). Write it before the pages: decide the places, their spots and the states first, then write every scene from them.
 - world: how this story's land looks on every page, in plain color words an illustrator can follow (never hex codes): the ground's color and texture, the rocks, the plants, the sky and the light, and what it never looks like (for example "smooth rust-red dirt with little bumps; red sandstone towers far back under a clear blue sky; grey-green junipers and sage; small cactus in bloom well back from the trail; yellow and orange flowers; warm spring afternoon light; never green lawn, meadow or pale sand"). Start from the theme's setting. The land keeps these colors from the first page to the last unless the words say the place changes.
-- places: every place where two or more pages happen, and every indoor place (at most 4). For each give an id (short, lowercase, with dashes), the name the words use, indoor (true or false), layout and spots.
-  - layout: the place's fixed look in at most 70 words, seen from one viewpoint, with no people and nothing that happens on only one page. When anyone moves through the place (along a path, up a hill, from one part of a room to another), see it from the side, or at a slant from a little above, so the way runs from left to right across the picture (it may rise or curve a little) and the way toward the story's goal is on the right. Say what stands where from left to right, what is near and far, and how big each thing is next to the hero (for example "seen from the side and a little above, the trail runs from left to right across the lower half: a knee-high red dirt bank rises behind it; in the middle the trail narrows to one small bike wide; the twisty old juniper stands on the near side just right of the narrowest point, its trunk twisting up like a corkscrew under a flat round crown; yellow and orange flowers and soft soil edge the near side of the trail").
+- places: every place where two or more pages happen, and every indoor place (at most 4). Each one that pages come back to is drawn once with nobody in it before any page, and every page there is drawn to match that picture. For each give an id (short, lowercase, with dashes), the name the words use, indoor (true or false), layout and spots.
+  - layout: the place's fixed look in at most 90 words, seen from one viewpoint, with no people and nothing that happens on only one page. For a room, say where every door, window and piece of furniture the words or the scenes use stands, from left to right, with its color, so nothing moves from page to page. When anyone moves through the place (along a path, up a hill, from one part of a room to another), see it from the side, or at a slant from a little above, so the way runs from left to right across the picture (it may rise or curve a little) and the way toward the story's goal is on the right. Say what stands where from left to right, what is near and far, and how big each thing is next to the hero (for example "seen from the side and a little above, the trail runs from left to right across the lower half: a knee-high red dirt bank rises behind it; in the middle the trail narrows to one small bike wide; the twisty old juniper stands on the near side just right of the narrowest point, its trunk twisting up like a corkscrew under a flat round crown; yellow and orange flowers and soft soil edge the near side of the trail").
   - spots: the spots in this place where the words put someone, in order from left to right (at most 6): an id (short, lowercase, with dashes, different from every other id) and at: where it is in that view, saying left or right of what (for example {"id": "bend-before-rock", "at": "on the trail left of the round rock"}, {"id": "bend-at-rock", "at": "on the thin smooth strip in front of the round rock, between the rock and the flowers"}, {"id": "bend-past-rock", "at": "on the trail right of the round rock, by the twisty tree"}). A place where people sit or stand together on two or more pages (a table, a porch, a kitchen) gets a spot for each seat or place they use, left to right (for example "left chair at the round table", "right chair at the round table", "top step"), so everyone keeps the same seat on every page. Otherwise a place nobody moves through needs no spots.
 - props: every object the story's problem depends on (at most 4), by the shortest name the words use for it: its look (color, shape and size next to the hero), the id of the place it sits in, the first page whose words bring it in (fromPage), and the last page it is there (untilPage, or 0 if it stays). If the words say it blocks, fills or hides something, say exactly how much it fills and what space is left, so someone looking only at the pictures sees why it is a problem, and make that agree with every page of the words. Then write that place's layout so the way itself is a clear worn path that looks different from the ground beside it, with what keeps anyone from going round on both sides (a steep bank or wall, a drop, thick bushes, soft soil with plants, water), never open ground all round it (for example "a smooth round rust-red boulder as tall as the hero's handlebars; it fills the narrowest point from the bank behind, leaving only a strip of smooth dirt one wheel wide on the near side, with soft soil and flowers in front of the strip, where wheels must not go").
-- platePlace: the id of the outdoor place most pages happen in (an indoor place only when the whole story is indoors). It is drawn once with nobody in it and every page there is drawn to match it, so describe that place and its props as most of those pages show them.
+- platePlace: the id of the outdoor place most pages happen in, or "" when the whole story is indoors. Every other outdoor page matches the land in its picture, so describe that place and its props as most of those pages show them.
 - states: the plan for how everyone and everything stands on every page. Pictures are drawn one at a time, each from its own page's states, so this is the only way they agree. Write an entry for everything a reader could see change, or could notice changing by mistake, between pages. Each entry has a subject (a name exactly as the character guide, the cast list or a prop gives it, a thing the words name, or "the sky"), an aspect and steps. Each step has the page whose words cause it, the value from that page on, and because: a few words copied exactly from that page's words. The first step is how it is on the first page it is in the story. A value holds on every later page until the next step. Write each value as a short phrase that reads after the subject's name. The aspects:
   - where: where they are. spot is a spot id when they are at one of a place's spots; a place id when they are in that place but not at a spot (say where in value, for example "on a branch of the twisty tree"); "away" when they are not in the picture at all (gone home, flown off, lost); or "" for somewhere seen only once (say where in value). facing is "right" or "left", the way they face and head when they are going somewhere or looking along the way, or "" when it does not matter. value adds only lasting company, said with left and right in a place with spots (for example "just left of Theo, following him"); when that person moves on without them, give this one a new step on that page too. Write where for everyone who goes from spot to spot or place to place, arrives, leaves or turns round, for everyone who is in a place with seats on two or more pages (at their seat, even when they only sit there), and for anything that is moved, lost, found or handed over (for example "the key ring": "in Mrs. Okafor's hand", then "down in the gap under the leaves").
   - moves: how they get about or are held: on their own feet, riding what, or carried by whom and in what (for example "rides in the back carrier on Dad's back", "walks, no bike"). Write it on the one who is carried, not on the one who carries.
   - holds: what they hold or carry, and whose hand they hold (for example "carries the water bag on one shoulder").
-  - wears: their clothes and worn gear. For anyone with a character sheet write "wears their usual outfit from the character sheet" plus only what the words add (a helmet, a coat, pajamas), never other clothes or colors.
+  - wears: their clothes and worn gear. For anyone with a character sheet write "wears their usual outfit from the character sheet" plus only what the words add (a helmet, a coat), or the clothes the words put on them instead (for example "wears blue pajamas with white stars, barefoot"), never other clothes. Name every added piece with its color (the words' color, or one you choose), in under 30 words. Clothes worn on two or more pages are drawn once and copied, so when someone wears the same things again, repeat that value word for word, and give a new step only when the words have something put on or taken off. When something added over the usual outfit comes off, write exactly "wears their usual outfit from the character sheet" again (plus any added piece still worn). When they wear other clothes instead (pajamas), repeat those without the piece that came off. When shoes or another part of the usual outfit come off, say only how they are now ("..., barefoot"). Never mention what came off.
   - state: the condition of a thing or a person (open or shut, lit or dark, full or empty, wet, muddy, sleepy, drooping, tiny after shrinking).
   - count: how many there are, with the number (for example "three hens on the perch").
   - sky: exactly one entry, subject "the sky": the time of day, light, weather, season and tide (for example "warm mid-afternoon sun, clear blue sky").
@@ -499,8 +500,21 @@ export function describeContext(ctx: StoryContext, rule = readingRule(ctx)): str
       lesson: options.lesson || child.lesson || chosenStarter(ctx)?.trait || null,
       extraInstructionsFromParent: options.instructions || null,
     },
+    // Only for a book whose start the family saw before buying it: every other book's details stay as they are.
+    ...(ctx.opening ? { startOfTheBookAlreadyMade: openingForWriter(ctx.opening) } : {}),
   };
   return JSON.stringify(payload, null, 2);
+}
+
+/** The part of the book that is finished already, as every writing step reads it. */
+function openingForWriter(opening: Opening) {
+  return {
+    rule: `The title and pages 1 to ${opening.pages.length} are finished: the family has read them, seen their pictures and bought this book because of them. The title and those pages stay word for word as they are here. Plan and write everything else so it follows on from them: the same problem, people, place, time of day, objects and voice. Never start the story again on page ${opening.pages.length + 1}, never explain again what those pages already say, and never contradict them.`,
+    title: opening.title,
+    pages: opening.pages.map((p) => ({ pageNumber: p.pageNumber, text: p.text })),
+    settled: opening.promises,
+    howTheRestWasMeantToGo: opening.plan,
+  };
 }
 
 /** The theme's ready-made story idea the parent picked, if any. */
@@ -545,6 +559,7 @@ const NO_ADDED_MOTIVES =
 const PLAN_STEP = {
   plan: "Plan each page to hold its planned event, in this order. Only the names, details and family parts change for this child.",
   setup: "The opening is already planned too: your opening pages keep these events on these pages, and so does the rest of the book. Add no new event, conversation or reason to a planned page.",
+  opening: `Only pages 1 and 2 are made now. Each holds its planned event, with nothing important left out and nothing added that changes the story, and nothing a later page brings in is said, shown or hinted at. ${NO_ADDED_MOTIVES}`,
   write: `Write each page to hold its planned event, in this order, with nothing important left out, nothing added that changes the story, and no reason explained that the plan leaves out. ${NO_ADDED_MOTIVES}`,
   edit: "Flag as major any planned event that is missing or on the wrong page, unless the rules just above change or merge it. Never ask for a change that adds an event to a planned page, or moves, removes or contradicts one, and never ask for a reason or an answer to be told before the notes allow it. Flag as minor any motive or explanation the words put on a planned event that the plan does not have (\"It looked untidy, so...\"), and ask for it to be cut.",
   rewrite: `Fix the problems without adding an event to a planned page, or moving, removing or contradicting one. If a fix would break the plan, leave the plan's page as it is and fix the words around it. If a fix asks for a reason, a guess or a hint the plan does not have, make the page clearer without it. ${NO_ADDED_MOTIVES}`,
@@ -636,6 +651,7 @@ function approvedPagesText(words: BookWords): string {
 const WORDS_STEP: Record<keyof typeof PLAN_STEP, string> = {
   plan: "These words are the book. Plan the spine from them: each page's event is what its words already say, in this order. Add no event, reason, object or person. The one small problem is the crying, and the family trying one thing that does not work is the try that fails.",
   setup: "These words are the book: the opening pages keep exactly these events.",
+  opening: "These words are the book. Pages 1 and 2 are exactly the words above, and so is the title: give them back as they are, and make only what else you are asked for (their summaries, pictures and people).",
   write: "These words are the book: write them exactly as they are.",
   edit: "These words are approved: flag nothing about how they are told, only a name, a fact or a person that is wrong for this family.",
   rewrite: "These words are approved: keep every one that has nothing to do with the problems you were given.",
@@ -651,6 +667,7 @@ function approvedWordsBlock(ctx: StoryContext, words: BookWords, step: keyof typ
     `The narrator talks straight to ${name} as "you" on every page, and says the name ${name} only once, near the end. The title is exactly ${JSON.stringify(words.title)}.`,
     "Where the story budget, the story idea or any other rule here disagrees with these words, the words win.",
     WORDS_STEP[step],
+    ...(step === "opening" && words.requests.length ? ["This family needs something the approved words don't have. Change page 1 or 2 only where that can't be done on a later page, as little as it takes, and keep every other word:", ...words.requests.map((r) => `- ${r}`)] : []),
   ].join("\n");
 }
 
@@ -703,9 +720,127 @@ export function approvedWordsPrompt(ctx: StoryContext, words: BookWords, problem
     .join("\n");
 }
 
+/** The ready-made story idea the parent picked, as the planner reads it, or "". */
+function starterText(ctx: StoryContext): string {
+  const starter = chosenStarter(ctx);
+  return starter
+    ? `The parent chose this story idea. Build the spine on it: keep its problem, the detail it plants at the start, its failed tries (as many as the story budget allows) and the clever idea that solves it, but tell it with ${heroIsPet(ctx.child) ? `the family's ${heroSpecies(ctx.child)} as the hero (see PET HERO)` : heroIsGrownUp(ctx.child) ? `${starsOf(ctx)} as the hero${coStarsOf(ctx).length ? "es" : ""} (see GRANDPARENT HERO)` : "this child as the hero"} and give the people in otherPeopleInTheStory parts within the story budget. The STORY BUDGET and WHO IT'S FOR below come first: if the idea has more failed tries or more named characters than they allow, keep the ones the solution needs and drop or merge the rest (for a three-year-old, keep one failed try). Adapt names, details and the number of pages to this book.\nStory idea "${starter.title}": ${starter.idea}\n`
+    : "";
+}
+
+/** What a book's title may be. */
+function titleRule(ctx: StoryContext): string {
+  // A child's book keeps its wording exactly; a pet's book names its own star.
+  if (heroIsGrownUp(ctx.child)) return `short, includes ${JSON.stringify(titleStars(ctx))} exactly, suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only.`;
+  return heroIsPet(ctx.child)
+    ? "short, includes the hero's name or nickname (child.callThem), suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only (\"Mom\", never \"Mom Jess\")."
+    : "short, includes the child's name or nickname, suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only (\"Mom\", never \"Mom Jess\").";
+}
+
+/** What each entry of the character guide says. */
+const GUIDE_RULE =
+  "For each: name (for a real person, exactly their callThem, for example \"Mom\" or \"Aunt Lily\", never \"Mom Jess\" or \"Mom (Jess)\"; when callThem is null, the one name the words will use); species (exactly what kind of being, with color and size for animals, for example \"a small red fox\" or \"a fluffy white rabbit\", never just \"an animal\"); look (the colors, clothes and accessories they keep for the whole book, and what they do NOT wear, for example \"blue scarf, no glasses, no hat\"; for any person or person-like being, also their hair color and style or \"bald\", beard or none, skin and eye color, and their size next to the hero, so no page has to guess). Use the real people's appearance exactly as given. These never change during the story.";
+
+/** The cover's scene, for each kind of hero. */
+function coverSceneRule(ctx: StoryContext): string {
+  if (ctx.child.newborn) return `${heroCallName(ctx.child)} snug and content, held close or lying on a soft blanket, in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`;
+  if (heroIsGrownUp(ctx.child)) return `${starsOf(ctx)} in a joyful, proud pose${(ctx.cast ?? []).some((m) => m.kind === "child") ? " with a few of the grandchildren" : ""} in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`;
+  if (heroIsPet(ctx.child)) return `${heroCallName(ctx.child)} in a brave, joyful pose on four paws in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`;
+  return "the hero in a joyful pose in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.";
+}
+
+/** Everyone real and the theme's own characters, with how each must look, for the picture plans. */
+function castLooks(ctx: StoryContext): string {
+  const grandStars = new Set(coStarsOf(ctx).map((m) => m.id));
+  return [
+    // Same source as the story writer: the look from their character sheet (with any chosen hair length), then the typed look.
+    ...(ctx.cast ?? []).map((m) => {
+      const name = m.nickname || m.name;
+      const look = ctx.appearance?.people?.[name] ?? m.look ?? "drawn from their character reference sheet";
+      if (m.kind === "pet") return `${name} (the family ${m.species || "pet"}, a real pet): ${look}`;
+      if (m.newborn) return `${name} (newborn baby, a real person): ${look}`;
+      if (grandStars.has(m.id)) return `${name} (${m.relationship ?? "grandparent"}, who stars with the hero, a real person): ${look}`;
+      if (heroIsGrownUp(ctx.child)) return `${name} (${m.kind === "grownup" ? `${m.relationship ?? "grown-up"} to the grandchildren` : `grandchild${m.age ? `, age ${m.age}` : ""}`}, a real person): ${look}`;
+      return `${name} (${m.kind === "grownup" ? (m.relationship ?? "grown-up") : "child"}, a real person): ${look}`;
+    }),
+    ...ctx.theme.supportingCast.map((c) => `${c.name} (${c.role}): ${c.look}`),
+  ].join("\n");
+}
+
+/**
+ * The start of a book, for a parent who hasn't bought it yet: its title, cover and first pages with
+ * their picture plans, in one go. The rest is written later around what comes back (openingForWriter).
+ */
+export function openingPrompt(ctx: StoryContext, problems?: string[]): string {
+  const n = ctx.options.length;
+  const vignette = VIGNETTE_STYLES.has(ctx.options.style);
+  const slow = openingPagesFor(ctx) > OPENING_PAGES;
+  // A story with a plan or words of its own says what these two pages hold.
+  const approved = approvedPlan(ctx, "opening");
+  return [
+    "Here are the details for this book:",
+    describeContext(ctx),
+    "",
+    voiceBlock(ctx),
+    "",
+    starterText(ctx),
+    approved,
+    budgetText(n, ctx.options.readingLevel),
+    audienceTextFor(ctx),
+    "",
+    `Make the start of this book: its title, its cover and its first ${OPENING_PAGES} story pages, with the picture plans for them. The family sees exactly this, painted, before they choose the book. The other ${n - OPENING_PAGES} pages are written later around it, so these pages must be finished work, and a whole story must be able to follow from them.`,
+    `- plan: first, the whole story in four to six short, plain sentences: how it opens, what goes wrong and why, the try that fails and why, the clever idea that works, and how the end echoes the start. Keep it simple enough for this listener. Nobody but the next writer reads it.`,
+    `- title: ${titleRule(ctx)}`,
+    `- pages: exactly ${OPENING_PAGES}, numbered 1 to ${OPENING_PAGES}. For each: text, summary, scene, layout and textZone.`,
+    ...(approved
+      ? ["  - Pages 1 and 2 hold what is approved for them above, told so that a child wants the page turned."]
+      : chosenStarter(ctx)?.openingPages
+      ? [
+          "  - This story opens slowly on purpose. Pages 1 and 2 bring in the first two things its idea and rules open with, in their order, one new thing per page (a person, a habit, a place), led by whoever the rules say leads the start. Page 1 has a first line worth reading aloud, and page 2 follows because of page 1. Nothing has gone wrong yet, and nothing the rules keep for later is said, shown or hinted at.",
+        ]
+      : [
+          `  - Page 1 opens on ${heroCallName(ctx.child)}'s everyday world and what ${heroCallName(ctx.child)} loves or wants, with a first line worth reading aloud. Nothing has gone wrong yet.`,
+          slow
+            ? "  - Page 2 follows because of page 1 and brings the first small sign of what is coming, so a child wants the page turned. It doesn't explain the problem, solve anything or set off yet: that belongs to the pages after it."
+            : "  - Page 2 follows because of page 1 and brings the moment that changes the day, so a child wants the page turned. It doesn't solve anything.",
+        ]),
+    `  - text is only the words read aloud, finished and in the story's voice. Respect the reading level exactly: ${readingRule(ctx)}`,
+    "  - Say who someone is the first time they appear. Not everyone has to be on these pages: bring in only the people this start needs, and leave the others for later pages.",
+    "  - summary: what happens on the page, in one sentence.",
+    namesReminder(ctx),
+    "- promises: up to 8 short facts these words and pictures settle that the rest of the book must keep (an object and its color, the season, where they are, what someone said they would do).",
+    `- characters: EVERY character in the cover or in these pages. ${GUIDE_RULE}`,
+    "- world: how this story's land looks on every page, in plain color words an illustrator can follow (never hex codes): the ground, the plants, the sky and the light, and what it never looks like. Start from the theme's setting.",
+    "- places: the place these pages happen in (two only if the words move from one to another). For each: an id (short, lowercase, with dashes), the name the words use, indoor (true or false), and layout: how it looks from one viewpoint, seen from the side, in at most 60 words, with what stands left, middle and right, near and far, and no people. Leave spots empty.",
+    "- Each scene is one clear moment that shows exactly what its page's words say: action (who does what, and where each person is), characters, setting, mood, framing, mustShow (every concrete thing the words say a reader would look for, at least 1 and at most 6), continuity (anything else lasting about the world that must be visible) and place (the id of its place).",
+    `  - At most ${OPENING_PEOPLE} people and animals in any one picture, all of them named in that scene's characters with their kind in brackets, exactly as your characters list gives it. Name real people exactly as they are written below, so the illustrator can match their drawings.`,
+    "  - Everyone looks the same on the cover and on both pages. Never add glasses, hats or other accessories the characters list doesn't have, and never give an animal another kind.",
+    "  - Nothing appears in a picture before the words bring it in. Never ask for text, letters, words, signs or labels in a picture.",
+    vignette
+      ? '  - Layout: use "fullBleed" and textZone "top" on both pages. The words sit above one small picture that floats on the page, so frame each scene as a small, airy moment with space around it, and never plan open sky or empty ground for words.'
+      : '  - Layout: page 1 is "fullBleed" (the picture fills the page and the words sit over it at the textZone, so leave calm, uncluttered space there: "top" or "bottom"). Page 2 is "fullBleed", or "imageTop" with textZone "bottom" (the picture above, the words under it) when it has more words. Never a spread.',
+    `- coverScene: ${coverSceneRule(ctx)}`,
+    "",
+    `Theme mood for the pictures: ${ctx.theme.artDirection.mood}.`,
+    newbornSceneRule(ctx),
+    petSceneRule(ctx),
+    "Characters as they must look:",
+    castLooks(ctx),
+    "Only the people listed here are real family. Never add a parent, brother, sister or other relative to a scene. A grown-up who is not listed above (the words say only \"a grown-up\") is shown only partly: hands, back or from behind, never a clear face.",
+    ctx.appearance?.hero ? `${heroCallName(ctx.child)} (the hero): ${ctx.appearance.hero}` : "",
+    "",
+    "Before answering, read the two pages aloud in your head as if you had never seen the plan, and fix anything a child would not follow.",
+    retryNote(problems),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** The most people and animals in one picture of a book's opening: they are painted once, without the checks a bought book gets. */
+const OPENING_PEOPLE = 4;
+
 export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
   const n = ctx.options.length;
-  const starter = chosenStarter(ctx);
   const aud = audienceFor(ctx.options.readingLevel);
   // The failed tries come from the same budget the plan is checked against, so the two never disagree.
   const b = storyBudget(n, ctx.options.readingLevel);
@@ -716,9 +851,7 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
     "",
     voiceBlock(ctx),
     "",
-    starter
-      ? `The parent chose this story idea. Build the spine on it: keep its problem, the detail it plants at the start, its failed tries (as many as the story budget allows) and the clever idea that solves it, but tell it with ${heroIsPet(ctx.child) ? `the family's ${heroSpecies(ctx.child)} as the hero (see PET HERO)` : heroIsGrownUp(ctx.child) ? `${starsOf(ctx)} as the hero${coStarsOf(ctx).length ? "es" : ""} (see GRANDPARENT HERO)` : "this child as the hero"} and give the people in otherPeopleInTheStory parts within the story budget. The STORY BUDGET and WHO IT'S FOR below come first: if the idea has more failed tries or more named characters than they allow, keep the ones the solution needs and drop or merge the rest (for a three-year-old, keep one failed try). Adapt names, details and the number of pages to this book.\nStory idea "${starter.title}": ${starter.idea}\n`
-      : "",
+    starterText(ctx),
     approvedPlan(ctx, "plan"),
     budgetText(n, ctx.options.readingLevel),
     audienceTextFor(ctx),
@@ -726,19 +859,14 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
     `Plan the story spine before any words are written. The book has exactly ${n} story pages.`,
     `- kidSummary: first, the whole story in ${aud.summary} ${aud.listener} could say back,` +
       " in order, using \"wants\", \"but\", \"because\" and \"so\". The shape, not the words: \"[Hero] loves [something]. But one day [problem], because [reason], so [hero] wants [goal]. [Hero] tries [a try], but [why it fails]. So [hero] [uses the thing set up earlier], and [ending].\" Write one \"tries ..., but ...\" sentence for each failed try in attempts. If you can't say it this simply, the story is too complicated: simplify it before planning the pages.",
-    // A child's book keeps its wording exactly; a pet's book names its own star.
-    heroIsGrownUp(ctx.child)
-      ? `- title: short, includes ${JSON.stringify(titleStars(ctx))} exactly, suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only. premise: one line.`
-      : heroIsPet(ctx.child)
-      ? "- title: short, includes the hero's name or nickname (child.callThem), suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only (\"Mom\", never \"Mom Jess\"). premise: one line."
-      : "- title: short, includes the child's name or nickname, suits the voice, and has no commas or dashes. A real person in the title goes by their callThem only (\"Mom\", never \"Mom Jess\"). premise: one line.",
+    `- title: ${titleRule(ctx)} premise: one line.`,
     "- worldRule: how the magic or situation in this world works, in one or two plain sentences, including why the obvious quick fix will not work.",
     "- problem: what goes wrong and WHY, in kid logic. goal: what the hero wants because of it.",
     `- attempts: ${fails} ${b.attempts[1] === 1 ? "try that fails" : "tries that fail"} (the story budget's number), each with the clear reason it fails. Do not list the try that works. turningPoint: the idea or choice that changes things (it must use something set up earlier). resolution: how the problem is solved by the hero.`,
     "- lessonShown: the choice that shows the lesson (empty if there is no lesson). endingEcho: how the last page echoes the first.",
     "- setups: every object, character or ability the plot relies on, with the page where it is set up and the page where it pays off (set up first).",
     "- continuity: lasting visual facts the illustrator must keep (world changes, recurring props, who travels with the hero) with the page range they apply to. One short sentence per fact.",
-    "- characters: EVERY character who appears on more than one page, including the hero, the pet, friends, the real people and the theme's characters. For each: name (for a real person, exactly their callThem, for example \"Mom\" or \"Aunt Lily\", never \"Mom Jess\" or \"Mom (Jess)\"; when callThem is null, the one name the words will use); species (exactly what kind of being, with color and size for animals, for example \"a small red fox\" or \"a fluffy white rabbit\", never just \"an animal\"); look (the colors, clothes and accessories they keep for the whole book, and what they do NOT wear, for example \"blue scarf, no glasses, no hat\"; for any person or person-like being, also their hair color and style or \"bald\", beard or none, skin and eye color, and their size next to the hero, so no page has to guess). Use the real people's appearance exactly as given. These never change during the story.",
+    `- characters: EVERY character who appears on more than one page, including the hero, the pet, friends, the real people and the theme's characters. ${GUIDE_RULE}`,
     `- pages: exactly ${n} pages numbered 1 to ${n}. For each: the beat (a short label), a one or two sentence summary, causeFromPrevious (how it follows from the page before; empty only for page 1), the characters present, and visualState (what the world looks like on that page).`,
     retryNote(problems),
   ]
@@ -988,6 +1116,9 @@ export function editorPrompt(ctx: StoryContext, outline: Outline, pages: Array<{
     "The author's plan:",
     JSON.stringify({ kidSummary: outline.kidSummary, setup: outline.setup ? { homeWorld: outline.setup.homeWorld, heroWant: outline.setup.heroWant, incitingIncident: outline.setup.incitingIncident, whyItMatters: outline.setup.whyItMatters, whyTheHero: outline.setup.whyTheHero, decision: outline.setup.decision } : undefined, worldRule: outline.worldRule, problem: outline.problem, goal: outline.goal, attempts: outline.attempts, turningPoint: outline.turningPoint, resolution: outline.resolution, lessonShown: outline.lessonShown, setups: outline.setups, continuity: outline.continuity, characters: outline.characters }, null, 2),
     ctx.appearance?.hero ? `How ${heroCallName(ctx.child)} looks (from the character sheet; the words must never contradict it): ${ctx.appearance.hero}` : "",
+    ctx.opening
+      ? `The title (${JSON.stringify(ctx.opening.title)}) and pages 1 to ${ctx.opening.pages.length} are finished and can't be changed: the family has read them and bought this book because of them. Never give an issue for those pages. When something in them needs more, give the issue on the first later page whose words can say it, and flag any later page that contradicts them, repeats them or starts the story again.`
+      : "",
     realPeopleLine(ctx),
     "",
     "The draft:",
@@ -1104,21 +1235,23 @@ export function rewritePrompt(
     .join("\n");
 }
 
+/** The pictures this book has already, which the plans for the rest must match, or "". */
+function paintedText(ctx: StoryContext): string {
+  const { opening, painted } = ctx;
+  if (!opening || !painted || (!painted.cover && !painted.pages.length)) return "";
+  const plan = (scene: Scene) => JSON.stringify({ action: scene.action, characters: scene.characters, setting: scene.setting, framing: scene.framing, mustShow: scene.mustShow, continuity: scene.continuity });
+  return [
+    "Already painted: these pictures are finished and stay as they are, so the set and every other page must agree with them (the same land, places, colors, clothes, objects and time of day). Return their scenes as they are here, and write the set's world and places to match them.",
+    `- The land: ${opening.world}`,
+    ...opening.places.map((p) => `- ${p.name} (place id ${JSON.stringify(p.id)}): ${p.layout}`),
+    ...(painted.cover ? [`- The cover: ${plan(opening.coverScene)}`] : []),
+    ...opening.pages.filter((p) => painted.pages.includes(p.pageNumber)).map((p) => `- Page ${p.pageNumber}: ${plan(p.scene)}`),
+  ].join("\n");
+}
+
 export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>, problems?: string[], fixedLayouts: Array<{ pageNumber: number; layout: string; textZone: string }> = []): string {
   const grandStars = new Set(coStarsOf(ctx).map((m) => m.id));
-  const cast = [
-    // Same source as the story writer: the look from their character sheet (with any chosen hair length), then the typed look.
-    ...(ctx.cast ?? []).map((m) => {
-      const name = m.nickname || m.name;
-      const look = ctx.appearance?.people?.[name] ?? m.look ?? "drawn from their character reference sheet";
-      if (m.kind === "pet") return `${name} (the family ${m.species || "pet"}, a real pet): ${look}`;
-      if (m.newborn) return `${name} (newborn baby, a real person): ${look}`;
-      if (grandStars.has(m.id)) return `${name} (${m.relationship ?? "grandparent"}, who stars with the hero, a real person): ${look}`;
-      if (heroIsGrownUp(ctx.child)) return `${name} (${m.kind === "grownup" ? `${m.relationship ?? "grown-up"} to the grandchildren` : `grandchild${m.age ? `, age ${m.age}` : ""}`}, a real person): ${look}`;
-      return `${name} (${m.kind === "grownup" ? (m.relationship ?? "grown-up") : "child"}, a real person): ${look}`;
-    }),
-    ...ctx.theme.supportingCast.map((c) => `${c.name} (${c.role}): ${c.look}`),
-  ].join("\n");
+  const cast = castLooks(ctx);
   return [
     `Theme: ${ctx.theme.name}. Setting: ${ctx.theme.setting}. Mood: ${ctx.theme.artDirection.mood}.`,
     ctx.theme.contentRules.length
@@ -1154,18 +1287,13 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
     fixedLayouts.length
       ? `These pages' layouts and text positions are already chosen and stay exactly as they are, so frame each scene for its own (and return these same layouts and text positions): ${fixedLayouts.map((f) => `page ${f.pageNumber}: ${f.layout}, text at the ${f.textZone}`).join("; ")}.`
       : "",
+    paintedText(ctx),
     "",
     `For each of the ${ctx.options.length} pages, give the scene (action, characters, setting, mood, framing, mustShow, continuity, place), the layout and the textZone, following your rules.`,
     "Also list props: every recurring object and supporting character in the story, each by the shortest name the words use for it (for example \"Gizmo\", \"Boing-barrow\", \"Grumblesnoot\"). The app checks that none of them appears in a picture before the words introduce it.",
     "First write the set (world, places with their spots, props, platePlace and states) as your rules describe, starting from the theme's setting above and the manuscript; then the pages. Someone looking only at the pictures must see why the story's problem is a problem (for example, why the hero cannot simply go around something that blocks the way). The app copies each page's states into its picture word for word and checks every picture against them, so a state that is wrong, vague or offers a choice is wrong on every page.",
     "Also write storySummary: the whole story in four to six plain sentences (beginning, problem, attempts, solution, ending) for the illustrator to read before every page.",
-    ctx.child.newborn
-      ? `And a coverScene: ${heroCallName(ctx.child)} snug and content, held close or lying on a soft blanket, in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`
-      : heroIsGrownUp(ctx.child)
-        ? `And a coverScene: ${starsOf(ctx)} in a joyful, proud pose${(ctx.cast ?? []).some((m) => m.kind === "child") ? " with a few of the grandchildren" : ""} in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`
-      : heroIsPet(ctx.child)
-        ? `And a coverScene: ${heroCallName(ctx.child)} in a brave, joyful pose on four paws in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.`
-        : "And a coverScene: the hero in a joyful pose in the setting that hints at the story without spoiling it, with every character's whole head and body in view. The title is printed in its own band above the picture, so the picture needs no empty space for it.",
+    `And a coverScene: ${coverSceneRule(ctx)}`,
     retryNote(problems),
   ]
     .filter(Boolean)

@@ -10,7 +10,7 @@ import { geminiPrices } from "../providers/gemini/image";
 export interface PicturePrices {
   /** One page or cover picture, or one edit of it. */
   perIllustration: number;
-  /** The set picture: a reference for the pages, always drawn at 1K. */
+  /** One of the drawings the pages copy (a place, a change of clothes, a made-up character), always drawn at 1K. */
   perSet: number;
   /** One character drawing, always drawn at 2K. */
   perSheetOption: number;
@@ -18,11 +18,13 @@ export interface PicturePrices {
 
 /**
  * The most reference pictures a page sends (lib/jobs/handlers/illustrate.ts): the hero's drawing, 3 more
- * (3 people, or 2 and the family lineup) and the set picture. An edit sends as many: the picture, the hero's
- * drawing and 3 more.
+ * (3 people, or 2 and the family lineup), a made-up character's and the picture of its place. An edit sends no more.
+ * Only a parent's note adds to it, on a page where people wear something else: their drawings in their usual clothes, under a cent in all.
  */
-export const MAX_PAGE_REFERENCES = 5;
-/** The set picture sends its layout sketch at most. */
+export const MAX_PAGE_REFERENCES = 6;
+/** How many of those a usual book has (lib/books/references.ts): two places, two or three changes of clothes, a made-up character or two. */
+export const USUAL_REFERENCES = 6;
+/** Each sends one picture at most: a place's layout sketch, or someone's own drawing. */
 const MAX_SET_REFERENCES = 1;
 /** A character drawing sends up to 3 photos (or the chosen drawing) and the earlier drawing, with one to spare. */
 const MAX_SHEET_REFERENCES = 5;

@@ -120,9 +120,10 @@ export async function trySampleAgain(storyId: string): Promise<SampleResult> {
     return { ok: true };
   }
   // Every picture of a book that is "ready" was drawn or given up on by its own job. An overnight batch or a plan that
-  // failed on the way there is over: run again, it would draw the same pages a second time.
+  // failed on the way there is over: run again, it would draw the same pages a second time. The places and clothes
+  // (book.set) are drawn first when no page was painted, and never twice.
   const alone = book.status === "ready";
-  if (alone) await db.generationJob.updateMany({ where: { bookId: book.id, status: "failed", type: { in: ["book.batch", "book.batch.poll", "book.artdirect", "book.set", "book.check"] } }, data: { status: "cancelled" } });
+  if (alone) await db.generationJob.updateMany({ where: { bookId: book.id, status: "failed", type: { in: ["book.batch", "book.batch.poll", "book.artdirect", "book.check"] } }, data: { status: "cancelled" } });
   const r = await retryBook(book.userId, book.id);
   if (!r.ok) return r;
   if (alone) await drawNext(book.userId, book.id);

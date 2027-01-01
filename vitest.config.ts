@@ -25,6 +25,8 @@ export default defineConfig({
       SET_PICTURE: "false",
       // Most tests make books straight away; buying first has its own tests (tests/buy-first.test.ts).
       PAY_FIRST: "false",
+      // Tests of the first pages before buying turn them on (tests/first-pages.test.ts).
+      FREE_PREVIEW: "off",
       PICTURE_CHECK: "redraw",
       BATCH_POLL_SECONDS: "0",
       // Print files are made on their own in tests that need them (tests/order-flow.test.ts).

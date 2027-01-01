@@ -8,6 +8,7 @@ export type Effort = (typeof EFFORTS)[number];
 
 /** The story steps whose effort can be set on its own. Each step's label in the logs is in brackets. */
 export const STORY_STEPS = [
+  "opening", // (opening: the title, cover and first pages before a book is bought)
   "outline", // (outline)
   "setup", // (setup)
   "manuscript", // (manuscript)

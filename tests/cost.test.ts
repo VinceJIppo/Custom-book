@@ -13,8 +13,8 @@ import { resetProviders } from "@/lib/providers/registry";
 import { sampleEstimateUsd } from "@/lib/samples/make";
 import { jobCeilingUsd, jobEstimate, redrawsUsd } from "@/lib/spending/hold";
 
-/** A page at the standard 2K: the picture ($0.0504) and up to 5 reference pictures ($0.0017 each). */
-const PAGE = 0.0504 + 5 * 0.0017;
+/** A page at the standard 2K: the picture ($0.0504) and up to 6 reference pictures ($0.0017 each). */
+const PAGE = 0.0504 + 6 * 0.0017;
 /** The set picture at 1K, and its layout sketch. */
 const SET = 0.0336 + 0.0017;
 
@@ -37,17 +37,17 @@ describe("cost", () => {
   it("mock everything costs nothing", () => {
     expect(estimateBookCost({ storyPages: 16, storyProvider: "mock", storyModel: "mock", imageProvider: "mock", upscaler: "mock" }).totalUsd).toBe(0);
   });
-  it("the set picture is held for both its tries and listed once in the book's estimate", () => {
+  it("the drawings the pages copy are held with room for second tries and listed once in the book's estimate", () => {
     process.env.IMAGE_PROVIDER = "gemini";
     resetConfigCache();
-    expect(jobEstimate("book.set")).toBeCloseTo(2 * (SET + 0.03), 9);
+    expect(jobEstimate("book.set")).toBeCloseTo(6 * 1.5 * (SET + 0.03), 9);
     const real = { storyPages: 16, storyProvider: "mock", storyModel: "mock", imageProvider: "gemini", upscaler: "mock", vision: "anthropic" };
     const withSet = estimateBookCost({ ...real, setPicture: true });
     const without = estimateBookCost(real);
     // The story line stays first (the story jobs' cost ceilings read it).
     expect(withSet.lines[0].label).toMatch(/^Story text/);
-    expect(withSet.lines.find((l) => l.label === "1 set picture (drawn once and matched by every page)")?.usd).toBe(0.07); // 1K: $0.0353, and its check
-    expect(without.lines.some((l) => /set picture/.test(l.label))).toBe(false);
+    expect(withSet.lines.find((l) => l.label === "About 6 drawings for the pages to copy (places, changes of clothes, made-up characters)")?.usd).toBe(0.39); // each 1K: $0.0353, and its check
+    expect(without.lines.some((l) => /pages to copy/.test(l.label))).toBe(false);
     expect(withSet.totalUsd).toBeGreaterThan(without.totalUsd);
   });
   it("the whole-book check: $0.20 a book, a $0.52 ceiling for all its tries, and one line in the estimate with its usual redraws", async () => {
@@ -71,7 +71,7 @@ describe("cost", () => {
     expect(e.totalUsd).toBeLessThan(1); // plan, draft, review, rewrite, review, polish, art direction
     // What it would cost with Gemini on: everything the real estimate counts.
     const args = { storyPages: 16, storyProvider: "anthropic", storyModel: "claude-sonnet-5-5", upscaler: "mock", setPicture: true, bookCheck: true };
-    expect(estimateBookCost({ ...args, imageProvider: "mock", vision: "mock" }).withRealImagesUsd).toBeCloseTo(estimateBookCost({ ...args, imageProvider: "gemini", vision: "anthropic" }).totalUsd, 2);
+    expect(estimateBookCost({ ...args, imageProvider: "mock", vision: "mock" }).withRealImagesUsd).toBeCloseTo(estimateBookCost({ ...args, imageProvider: "gemini", vision: "anthropic" }).totalUsd, 1); // each line is rounded to the cent
   });
 });
 
@@ -84,18 +84,18 @@ describe("picture prices follow the settings", () => {
   it("a picture is priced at the size and by the model the site draws with", () => {
     expect(picturePrices("gemini").perIllustration).toBeCloseTo(PAGE, 9); // the standard setting, 2K
     settings({ GEMINI_PAGE_SIZE: "1K" });
-    expect(picturePrices("gemini").perIllustration).toBeCloseTo(0.0336 + 5 * 0.0017, 9);
+    expect(picturePrices("gemini").perIllustration).toBeCloseTo(0.0336 + 6 * 0.0017, 9);
     settings({ GEMINI_PAGE_SIZE: "4K" });
     const at4K = picturePrices("gemini").perIllustration;
-    expect(at4K).toBeCloseTo(0.113 + 5 * 0.0017, 9);
+    expect(at4K).toBeCloseTo(0.113 + 6 * 0.0017, 9);
     // "auto" draws full pages at 4K.
     settings({ GEMINI_PAGE_SIZE: "auto" });
     expect(picturePrices("gemini").perIllustration).toBe(at4K);
     settings({ GEMINI_PAGE_SIZE: "2K", GEMINI_IMAGE_MODEL: "gemini-3-pro-image" });
-    expect(picturePrices("gemini").perIllustration).toBeCloseTo(0.134 + 5 * 0.0011, 9);
+    expect(picturePrices("gemini").perIllustration).toBeCloseTo(0.134 + 6 * 0.0011, 9);
     // A model that isn't in the table is priced like the dearest, as the adapter charges it.
     settings({ GEMINI_IMAGE_MODEL: "some-new-model" });
-    expect(picturePrices("gemini").perIllustration).toBeCloseTo(0.134 + 5 * 0.0011, 9);
+    expect(picturePrices("gemini").perIllustration).toBeCloseTo(0.134 + 6 * 0.0011, 9);
     // No provider set up yet: planned at Gemini's price. The offline one is free.
     expect(picturePrices("none yet")).toEqual(picturePrices("gemini"));
     expect(picturePrices("mock")).toEqual({ perIllustration: 0, perSet: 0, perSheetOption: 0 });
@@ -133,8 +133,8 @@ describe("picture prices follow the settings", () => {
     const real = { storyPages: 20, storyProvider: "anthropic", storyModel: "claude-sonnet-5-5", imageProvider: "gemini", upscaler: "sharp", vision: "anthropic", setPicture: true, bookCheck: true };
     const at2K = estimateBookCost(real).totalUsd;
     expect(at2K).toBeGreaterThan(3.5);
-    expect(at2K).toBeLessThan(4.3);
-    expect(estimateBookCost(real).lines[1]).toEqual({ label: "21 illustrations (gemini)", usd: 1.24 });
+    expect(at2K).toBeLessThan(4.5);
+    expect(estimateBookCost(real).lines[1]).toEqual({ label: "21 illustrations (gemini)", usd: 1.27 });
     settings({ GEMINI_PAGE_SIZE: "4K" });
     expect(estimateBookCost(real).totalUsd).toBeGreaterThan(at2K + 1.5);
     // A sample is its book, and each of its people drawn ($0.06) and described ($0.05).

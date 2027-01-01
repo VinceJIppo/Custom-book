@@ -1,11 +1,11 @@
 /**
  * Admins only: redraw every picture of a finished book with the current picture rules (the set and
- * its set picture, the scene-continuity plan, the land line and the look at the whole book).
+ * the drawings its pages copy, the scene-continuity plan, the land line and the look at the whole book).
  *
  * In order: the art director plans every picture again from the words as they are now
  * (book.artdirect with `whole`, which keeps each page's words, layout and text position and replaces
- * only the scenes, the set and the continuity plan); a new set picture is drawn (book.set); every
- * story page is redrawn (page.illustrate with `redraw`, so its current picture goes into its history
+ * only the scenes, the set and the continuity plan); its places, clothes and made-up characters are
+ * drawn anew (book.set); every story page is redrawn (page.illustrate with `redraw`, so its current picture goes into its history
  * and can be restored) and the cover too (book.cover with `redraw`), one job each and never
  * overnight; then the whole-book check runs like for a new book. Meanwhile the book is "generating":
  * it shows the normal picture progress, can't be ordered, and is ready again at the end. Print
@@ -23,7 +23,9 @@ import { freeBudgetProblem } from "../cost/siteBudget";
 import { dailyUsage } from "../cost/usage";
 import { getUpscaler, imageProviderChoice } from "../providers/registry";
 import { OutlineSchema } from "../schemas/story";
+import { dropReferences } from "./outfitDrawings";
 import { underBudget } from "./pages";
+import { referencesOf } from "./references";
 import { newBookCheckKey } from "./state";
 
 /**
@@ -111,7 +113,7 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
   const estimatedCostUsd = (await bookSpentSoFar(book.id)) + usd;
 
   // The free accounts' budget again, together with the save that sets the money aside (see withSiteLock).
-  return withSiteLock(async (): Promise<WholeRedrawResult> => {
+  const done = await withSiteLock(async (): Promise<WholeRedrawResult> => {
     const free = await freeBudgetProblem(user, usd);
     if (free) return { ok: false, message: free };
     return db.$transaction(async (tx): Promise<WholeRedrawResult> => {
@@ -119,8 +121,9 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
       if (late) return { ok: false, message: late };
       const outline = {
         ...(book.outline as object),
-        // The old set picture is drawn again for the new plans (lib/books/set.ts).
+        // The drawings the pages copy are made again for the new plans (lib/books/references.ts).
         setPlate: null,
+        references: null,
         // A fresh look at the whole book once the new pictures are drawn, even if the plans can't be refreshed
         // (the art director gives the new plans their own key).
         bookCheckKey: newBookCheckKey(),
@@ -144,6 +147,8 @@ async function redrawWholeBookLocked(user: { id: string; email: string }, bookId
       return { ok: true, pictures: book.pages.length + 1, estimateUsd: usd };
     });
   }, { busy: { ok: false, message: SITE_BUSY } });
+  if (done.ok) await dropReferences(referencesOf(book));
+  return done;
 }
 
 /**

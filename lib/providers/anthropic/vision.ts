@@ -255,6 +255,8 @@ mainAnimal: the whole main animal (the largest, sharpest, most central one; with
     const intro =
       input.subject === "set"
         ? "The image is a set picture: one place from the story, drawn with nobody in it, that every page in that place will copy. Judge the place strictly against its layout and props below: where a prop blocks or fills a way, the way must read as a clear path and the prop must fill it, leaving only the space described, so open ground all round it is a contradiction."
+        : input.subject === "sheet"
+          ? `${withSheet ? `Image 1 is the approved character sheet for ${input.childName}. Image 2 is a new drawing of ${input.childName} in other clothes` : `The image is a drawing of ${input.childName}, someone from the story`}, shown three times side by side on a plain background (the whole body, a three-quarter view and a close-up), which every page will copy. It is not a page: there are no words, and being shown three times is right. Judge it strictly against the description below: every piece of clothing named there is worn, in its color. Judge only the character: what kind of being it is, its build, colors, markings, hair, face, clothes and the things it always wears or carries. Places, scenery, other characters, habits, sounds and its size next to others are left out on purpose and are never missing.`
         : crowd
           ? [
               withSheet ? `Image 1 is the approved character sheet for the hero, ${input.childName}.` : `The hero is ${input.childName}.`,
@@ -329,9 +331,7 @@ Within one place the viewpoint stays the same, so left and right are fixed: the 
       system: VISION_SYSTEM,
       build: (p) => [
         { type: "text" as const, text: intro },
-        ...(input.setPicture
-          ? [imageBlock(input.setPicture.image), { type: "text" as const, text: `The image above is the set picture of ${input.setPicture.placeName}: the map of that place, drawn with nobody in it.` }]
-          : []),
+        ...input.setPictures.flatMap((s) => [imageBlock(s.image), { type: "text" as const, text: `The image above is the set picture of ${s.placeName}: the map of that place, drawn with nobody in it.` }]),
         ...input.pages.flatMap((pg) => [
           {
             type: "text" as const,

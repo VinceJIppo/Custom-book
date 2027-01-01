@@ -118,6 +118,13 @@ describe("pagesToFix: which pages a whole-book check redraws and which it flags"
     expect(pagesToFix(breaks, 4, "redraw").redraw).toHaveLength(2);
     expect(pagesToFix(breaks, 12, "flag").redraw).toEqual([]);
     expect(pagesToFix(breaks, 12, "flag").flag).toHaveLength(5);
+    // A page to keep takes no redraw from the others.
+    const [first, second] = pagesToFix(breaks, 4, "redraw").redraw.map((r) => r.page);
+    const kept = pagesToFix(breaks, 4, "redraw", new Set([first]));
+    expect(kept.redraw).toHaveLength(2);
+    expect(kept.redraw.map((r) => r.page)).toContain(second);
+    expect(kept.redraw.map((r) => r.page)).not.toContain(first);
+    expect(kept.flag.map((f) => f.page)).toContain(first);
     expect(out.flag[0].notes).toEqual(["Continuity: Mama: right of the round rock; should be: left of the round rock"]);
   });
 
@@ -260,6 +267,21 @@ describe("the whole-book check", () => {
     expect(vision.state.bookInputs).toHaveLength(1);
   });
 
+  it("a page painted before the book was bought is flagged, never painted over", async () => {
+    vision.state.breaks = [brk(2), brk(3)];
+    const bookId = await newBook();
+    await runUntil(checkQueued(bookId));
+    const before = (await story(bookId))[1].imageKey!;
+    await db.bookPreview.create({ data: { bookId, page2Key: before } });
+    await runUntil(checkDone(bookId));
+    expect((await outline(bookId)).bookCheck).toMatchObject({ redrawn: [3], flagged: [2] });
+    await drainQueue();
+    const page = (await story(bookId))[1];
+    expect(page).toMatchObject({ imageKey: before, imageStatus: "flagged" });
+    expect(page.qaIssues).toContain("Continuity: Teddy: right of the round rock; should be: left of the round rock");
+    expect((await bookOf(bookId)).status).toBe("ready");
+  });
+
   it("a continuity redraw whose own check can't run keeps the old picture, flagged: an unchecked redraw never replaces a page", async () => {
     vision.state.breaks = [brk(4)];
     const bookId = await newBook();
@@ -297,13 +319,15 @@ describe("the whole-book check", () => {
     expect((await outline(bookId)).bookCheck).toMatchObject({ failed: true });
   });
 
-  it("Try again after the set picture gave up finishes the book again instead of leaving it generating", async () => {
+  it("Try again after the drawings the pages copy gave up finishes the book again instead of leaving it generating", async () => {
     setEnv({ SET_PICTURE: "true" });
     images.failFor.add("Set picture");
     const bookId = await newBook();
     await drainQueue();
     expect((await bookOf(bookId)).status).toBe("ready");
-    expect((await db.generationJob.findMany({ where: { bookId, status: "failed" } })).map((j) => j.type)).toEqual(["book.set"]);
+    expect((await bookOf(bookId)).outline).toMatchObject({ setPlate: { failed: true } });
+    // As it is left when every try of that job has failed.
+    await db.generationJob.updateMany({ where: { bookId, type: "book.set" }, data: { status: "failed" } });
     images.failFor.clear();
     const drawn = images.reqs.length;
     expect((await retryBook(userId, bookId)).ok).toBe(true);
@@ -492,8 +516,8 @@ describe("the whole-book check", () => {
     await drainQueue();
     expect((await approveAtGeminiPrices(checked)).ok).toBe(true);
     // 12 pages and the cover; their checks (17, this checker's at $0.02) and usual redraws (4); then the look at
-    // the whole book ($0.20) and ceil(12/8) = 2 redraws with their checks. A picture is $0.0504 at 2K, with up to 5 references.
-    const page = 0.0504 + 5 * 0.0017;
+    // the whole book ($0.20) and ceil(12/8) = 2 redraws with their checks. A picture is $0.0504 at 2K, with up to 6 references.
+    const page = 0.0504 + 6 * 0.0017;
     const cents = (n: number) => Math.round(n * 100) / 100;
     expect(await held(checked)).toBeCloseTo(cents(13 * page) + cents(17 * 0.02 + 4 * page) + cents(0.2 + 2 * (page + 0.02)), 9);
     resetProviders({ image: images, vision: new MockVisionProvider(), upscaler: new MockUpscaler(), story: new MockStoryProvider(), moderation: new MockModerationProvider() });
@@ -501,13 +525,13 @@ describe("the whole-book check", () => {
     await drainQueue();
     expect((await approveAtGeminiPrices(offline)).ok).toBe(true);
     expect(await held(offline)).toBeCloseTo(cents(13 * page), 9);
-    // The set picture is drawn on its own first, so it is held at the full price even when the pages go overnight.
+    // The drawings the pages copy are made on their own first, so they are held at the full price even when the pages go overnight.
     setEnv({ SET_PICTURE: "true" });
     for (const speed of ["now", "overnight"] as const) {
       const id = await newBook();
       await drainQueue();
       expect((await approveAtGeminiPrices(id, speed)).ok).toBe(true);
-      expect(await held(id)).toBeCloseTo(cents(13 * page * (speed === "overnight" ? 0.5 : 1)) + cents(0.0336 + 0.0017), 9);
+      expect(await held(id)).toBeCloseTo(cents(13 * page * (speed === "overnight" ? 0.5 : 1)) + cents(6 * (0.0336 + 0.0017)), 9);
     }
     // More than 3 people beside the hero: 7 crowded pictures get a fix pass (an edit and a check that costs double).
     setEnv({ SET_PICTURE: "false" });

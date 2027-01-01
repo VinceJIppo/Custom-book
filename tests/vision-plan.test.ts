@@ -107,7 +107,7 @@ describe("the whole-book check call", () => {
     childName: "Teddy",
     world: "red dirt under a blue sky",
     characters: ["Dad is a grown-up man on every page: brown hair."],
-    setPicture: { image: img, placeName: "the narrow bend" },
+    setPictures: [{ image: img, placeName: "the narrow bend" }],
     pages: [1, 2].map((n) => ({ page: n, image: img, text: `Words of page ${n}.`, place: "the narrow bend", spotOrder: "In the narrow bend, from left to right: left; right.", plan: [`Teddy: left, page ${n}.`], flagged: n === 2 ? ["Story: a missing hat"] : [] })),
   };
   const breaks = { breaks: [{ page: 2, subject: "Teddy", kind: "where", seen: "right of the rock", expected: "left of the rock", basis: "plan", fix: "Put Teddy left of the rock.", sure: 0.9 }], planGaps: ["the bike's color"] };

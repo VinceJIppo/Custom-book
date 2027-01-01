@@ -18,20 +18,30 @@ export function pictureSpeedOf(book: Pick<Book, "options">): PictureSpeed {
   return parsed.success ? parsed.data : "now";
 }
 
+/** The cover, where pages go by their id. */
+export const COVER_KEY = "cover";
+
+/** The pictures of a book with a job waiting or running, by page id or "cover". */
+export async function picturesUnderway(bookId: string, tx: Prisma.TransactionClient = db): Promise<Set<string>> {
+  const jobs = await tx.generationJob.findMany({ where: { bookId, type: { in: ["page.illustrate", "page.edit", "book.cover"] }, status: { in: ["queued", "running"] } }, select: { type: true, pageId: true } });
+  return new Set(jobs.flatMap((j) => (j.type === "book.cover" ? [COVER_KEY] : (j.pageId ?? []))));
+}
+
 /**
  * Queues the pictures for every story page still waiting for one, plus the cover.
  * "now" draws each picture as its own job; "overnight" sends them all to the
  * image service's batch queue in one go (about half price, ready within a day).
- * A book with a set but no set picture yet draws that first (book.set), and its job
- * calls this again once the set picture is saved (or given up on).
+ * A book with a set first gets the drawings its pages copy (book.set, lib/books/references.ts), and that
+ * job calls this again once they are settled.
  */
 export async function queuePictures(book: Pick<Book, "id" | "userId" | "options" | "coverImageKey">, tx: Prisma.TransactionClient = db) {
   const pages = await tx.page.findMany({ where: { bookId: book.id, kind: "story", imageStatus: "pending" }, select: { id: true }, orderBy: { index: "asc" } });
   // Read the set fresh: callers may hold a copy of the book from before the plans were saved.
   const fresh = pages.length ? await tx.book.findUnique({ where: { id: book.id }, select: { outline: true, coverImageKey: true } }) : null;
-  if (fresh && getConfig().SET_PICTURE && setOf(fresh)?.platePlace && !plateOf(fresh)) {
+  if (fresh && getConfig().SET_PICTURE && setOf(fresh) && !plateOf(fresh)) {
     const waiting = await tx.generationJob.count({ where: { bookId: book.id, type: "book.set", status: { in: ["queued", "running"] } } });
-    if (!waiting) await enqueue("book.set", {}, { userId: book.userId, bookId: book.id }, tx);
+    // More tries than other jobs: each draws only what is left, and without them every page goes by the words.
+    if (!waiting) await enqueue("book.set", {}, { userId: book.userId, bookId: book.id, maxAttempts: 6 }, tx);
     return { pages: pages.length, mode: pictureSpeedOf(book) };
   }
   // An admin's whole-book redraw (lib/books/redraw.ts): every page redrawn into its history and a new cover, always "now".
@@ -43,14 +53,14 @@ export async function queuePictures(book: Pick<Book, "id" | "userId" | "options"
     await enqueue("book.batch", {}, { userId: book.userId, bookId: book.id }, tx);
     return { pages: pages.length, mode: "overnight" as const };
   }
-  // A page that already has a picture job waiting or running isn't queued twice.
-  const busy = new Set((await tx.generationJob.findMany({ where: { bookId: book.id, type: { in: ["page.illustrate", "page.edit"] }, status: { in: ["queued", "running"] } }, select: { pageId: true } })).map((j) => j.pageId));
+  // A picture that already has a job waiting or running isn't queued twice.
+  const busy = await picturesUnderway(book.id, tx);
   // One insert for the whole book, in page order and then the cover: this runs inside the approval's
   // save, which a busy database would otherwise hold open for one insert per page.
   await enqueueMany(
     [
       ...pages.filter((p) => !busy.has(p.id)).map((p) => ({ type: "page.illustrate" as const, payload: { pageId: p.id }, opts: { userId: book.userId, bookId: book.id, pageId: p.id } })),
-      ...(book.coverImageKey ? [] : [{ type: "book.cover" as const, payload: {}, opts: { userId: book.userId, bookId: book.id } }]),
+      ...(book.coverImageKey || busy.has(COVER_KEY) ? [] : [{ type: "book.cover" as const, payload: {}, opts: { userId: book.userId, bookId: book.id } }]),
     ],
     tx,
   );

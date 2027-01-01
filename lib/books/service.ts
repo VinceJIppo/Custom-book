@@ -22,6 +22,8 @@ import { estimateBookCost, pictureExtras } from "../cost/estimate";
 import { dailyUsage } from "../cost/usage";
 import { underBudget } from "./pages";
 import { waitsToBeRead } from "./readFirst";
+import { plateOf } from "./set";
+import { newBookCheckKey } from "./state";
 import { bookSpentSoFar, jobEstimate } from "../spending/hold";
 import { startOfToday } from "../cost/siteBudget";
 import { isPayer } from "../payments/payer";
@@ -336,13 +338,38 @@ export async function retryFailedJobs(userId: string, bookId: string) {
   if (counted) await countChanges(db, bookId, "picture", counted);
   // A page that kept its earlier picture waits for the new one too, so the book isn't finished before the last of them.
   const redrawn = failedJobs.flatMap((j) => (j.pageId && (j.type === "page.illustrate" || j.type === "page.edit") ? [j.pageId] : []));
+  // The drawings the pages copy come first again: once they are settled, that job queues every picture itself. The
+  // look at the whole book had few pictures to look at or none, so it gets another.
+  const waits = (await drawingsFirst(book, failedJobs)) ? failedJobs.filter((j) => PICTURES.includes(j.type) && !ownRedraw(j.payload)).map((j) => j.id) : [];
+  const outline = waits.length ? ({ ...((book.outline ?? {}) as object), setPlate: null, bookCheckKey: newBookCheckKey(), bookCheck: null } as Prisma.InputJsonValue) : undefined;
   await db.$transaction([
     db.page.updateMany({ where: { bookId, OR: [{ imageStatus: "failed" }, { id: { in: redrawn } }] }, data: { imageStatus: "pending" } }),
-    db.book.update({ where: { id: bookId }, data: { status: "generating" } }),
+    db.book.update({ where: { id: bookId }, data: { status: "generating", ...(outline ? { outline } : {}) } }),
+    db.generationJob.updateMany({ where: { id: { in: waits }, status: "failed" }, data: { status: "cancelled" } }),
   ]);
   // Each job gets a fresh picture budget; earlier draws stay on record.
-  for (const j of failedJobs) await retryJob(j.id, userId);
+  for (const j of failedJobs) if (!waits.includes(j.id)) await retryJob(j.id, userId);
   return failed;
+}
+
+const PICTURES = ["page.illustrate", "book.cover", "book.batch", "book.batch.poll"];
+/** A parent's redraw with a note, or one that used up a picture change: it goes as it is, so nothing of it is lost. */
+const ownRedraw = (payload: Prisma.JsonValue) => {
+  const p = payload as { redraw?: boolean; note?: string } | null;
+  return !!p?.redraw && (!!p.note || givesChangeBack(p));
+};
+
+/**
+ * The image service was out when a book's places, clothes and made-up characters were to be drawn
+ * (lib/jobs/handlers/set.ts), and still out for the pages: nothing was painted without them yet, so "Try again"
+ * draws them first. Not for an admin's redraw of a whole book, whose pages have pictures.
+ */
+async function drawingsFirst(book: Pick<Book, "id" | "outline">, failed: Array<{ id: string; type: string; payload: Prisma.JsonValue }>): Promise<boolean> {
+  const plate = plateOf(book);
+  const set = failed.find((j) => j.type === "book.set");
+  if (!set || !plate || failed.some((j) => (j.payload as { whole?: boolean } | null)?.whole)) return false;
+  const { createdAt } = await db.generationJob.findUniqueOrThrow({ where: { id: set.id }, select: { createdAt: true } });
+  return !(await db.generationJob.count({ where: { bookId: book.id, type: { in: ["page.illustrate", "book.batch.poll"] }, status: { notIn: ["failed", "cancelled"] }, createdAt: { gte: createdAt } } }));
 }
 
 /**

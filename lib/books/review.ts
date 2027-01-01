@@ -25,8 +25,11 @@ import { bookSpentSoFar } from "../spending/hold";
 const STORY_REWRITE_USD = 1.2;
 /** A high-side figure for rewriting a range of pages (the money checks and its cost ceiling). */
 const PAGES_REWRITE_USD = 0.15;
+import { dropReferences } from "./outfitDrawings";
 import { queuePictures } from "./pictures";
+import { referencesOf } from "./references";
 import { settleLayouts } from "./paginate";
+import { keepPainted, paintedFor, paintedOpening, paintedPage } from "./preview";
 import { failedCallMessage, recordFailedInlineSpend, recordInlineSpend } from "../spending/spend";
 import { ceilingFor, storyTryUsd, withCostCeiling } from "../cost/ceiling";
 import { INPUT_TOKENS, MAX_TOKENS } from "../providers/anthropic/limits";
@@ -78,7 +81,9 @@ async function rewriteWholeStoryLocked(userId: string, bookId: string, instructi
     ...(book.options as object),
     storyFeedback: { note, previousTitle: book.title ?? undefined, previousSummary: (outline?.storySummary || outline?.premise || "").slice(0, 1500) || undefined },
   };
+  // Its first pages were for the story it had. Their files go with the book.
   await db.$transaction(async (tx) => {
+    await tx.bookPreview.deleteMany({ where: { bookId: book.id } });
     await tx.page.deleteMany({ where: { bookId: book.id } });
     await countChanges(tx, book.id, "rewrite");
     await tx.book.update({ where: { id: book.id }, data: { status: "generating", outline: Prisma.DbNull, coverImageKey: null, options: options as Prisma.InputJsonValue, estimatedCostUsd } });
@@ -201,10 +206,16 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
     await maybeFinalizeBook(book.id);
     return { result: { skipped: "no picture waits for new plans" } };
   }
-  const ctx = await storyContextWithLooks(book, storyContextFor(book));
+  // Pictures the parent saw before buying the book go into it as they are, on the pages whose words they still
+  // fit, and the rest is planned to match them. Never for a whole new set of pictures, or once a page has one.
+  const painted = whole || story.some((p) => p.imageKey) ? null : await paintedOpening(book, story.map((p) => ({ pageNumber: p.storyNumber!, text: p.text })));
+  const looks = await storyContextWithLooks(book, storyContextFor(book));
+  const ctx = painted ? { ...looks, ...paintedFor(painted) } : looks;
   const res = await getStoryProvider().directArt(
     outline,
     story.map((p) => {
+      const seen = painted?.pages.has(p.storyNumber!) ? painted.opening.pages.find((o) => o.pageNumber === p.storyNumber) : undefined;
+      if (seen) return { pageNumber: p.storyNumber!, text: p.text, scene: seen.scene, layout: seen.layout, textZone: seen.textZone, fixedLayout: true };
       if (whole) {
         // The whole redraw keeps each page's layout and text position, so the art director frames for them.
         const layout = StoryLayoutSchema.safeParse(p.layout);
@@ -225,30 +236,35 @@ export async function artDirectHandler(job: GenerationJob): Promise<JobOutcome> 
     return db.$transaction(async (tx) => {
       // Every provider's plans get the layouts this book can print (the vignette looks use one layout). A
       // whole-book redraw keeps the layouts and text positions the pages have, and takes only the scenes.
-      for (const plan of whole ? art.pages : settleLayouts(art.pages, book.style)) {
+      for (const plan of whole ? art.pages : settleLayouts(keepPainted(art.pages, painted), book.style)) {
         const page = story.find((p) => p.storyNumber === plan.pageNumber);
-        if (page) await tx.page.update({ where: { id: page.id }, data: whole ? { scene: plan.scene as unknown as Prisma.InputJsonValue } : { scene: plan.scene as unknown as Prisma.InputJsonValue, layout: plan.layout, textZone: plan.textZone } });
+        if (page) await tx.page.update({ where: { id: page.id }, data: whole ? { scene: plan.scene as unknown as Prisma.InputJsonValue } : { scene: plan.scene as unknown as Prisma.InputJsonValue, layout: plan.layout, textZone: plan.textZone, ...paintedPage(painted, plan.pageNumber) } });
       }
+      const cover = book.coverImageKey ? null : painted?.cover;
       await tx.book.update({
         where: { id: book.id },
         data: {
+          ...(cover ? { coverImageKey: cover } : {}),
           outline: {
             ...(book.outline as object),
-            coverScene: art.coverScene,
+            ...(cover ? { coverFit: "below-title", coverVersion: book.version } : {}),
+            coverScene: cover ? painted!.opening.coverScene : art.coverScene,
             storySummary: art.storySummary,
             artText: Object.fromEntries(story.map((p) => [p.storyNumber, p.text])),
-            // The set goes with these plans; its set picture is drawn again for them (lib/books/set.ts).
+            // The set goes with these plans; the drawings its pages copy are made again for them (lib/books/references.ts).
             set: art.set,
             setPlate: null,
+            references: null,
             // New plans get one fresh look at the whole book once their pictures are drawn (lib/jobs/handlers/bookCheck.ts).
             bookCheckKey: newBookCheckKey(),
             bookCheck: null,
           } as unknown as Prisma.InputJsonValue,
         },
       });
-      await queuePictures(book, tx);
+      await queuePictures(cover ? { ...book, coverImageKey: cover } : book, tx);
     });
   });
+  await dropReferences(referencesOf(book));
   return { usage: res.usage, result: { pages: res.value.pages.length } };
 }
 

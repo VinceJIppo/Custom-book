@@ -3,6 +3,7 @@
  * (people.ts), made by the site itself when an admin asks for it (make.ts) and public only once an admin
  * presses Publish (publish.ts). A story with no published sample simply has no link to one.
  */
+import { readingSpeed } from "../books/readingSpeed";
 import type { BookView } from "../books/viewTypes";
 import { db } from "../db";
 import { errorMessage, log } from "../log";
@@ -101,8 +102,8 @@ export async function sampleStories(): Promise<SampleStory[]> {
 /** A story's published sample, as anyone reads it, or null. */
 export async function sampleBook(storyId: string): Promise<BookView | null> {
   if (!STORY_ID.test(storyId)) return null;
-  const row = await db.sampleBook.findUnique({ where: { storyId }, select: { view: true } });
-  return (row?.view as unknown as BookView | undefined) ?? null;
+  const [row, voiceSpeed] = await Promise.all([db.sampleBook.findUnique({ where: { storyId }, select: { view: true } }), readingSpeed()]);
+  return row ? { ...(row.view as unknown as BookView), voiceSpeed } : null;
 }
 
 /** A version is never used twice, so its pictures can be kept by browsers for good. */

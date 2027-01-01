@@ -16,7 +16,7 @@ export const TERMS: LegalPage = {
     "You are responsible for the photos, names and words you give us, and for the story and pictures you approve for print. Please check every page, name and spelling before you order.",
     "Stories and pictures are made with AI. Your child's character is drawn from your photos, but we can't promise a perfect likeness.",
     "Lulu, our print partner, prints and ships every book and is responsible for print quality. If a book arrives damaged or misprinted, tell us within 21 days of the date it shipped. If it never arrives, tell us within 45 days of that date. We take it up with Lulu for you.",
-    "You buy a book before we make it. You can cancel for a full refund until you approve the words and we start on the pictures. After that it is made for one child, so we can't take returns or give refunds if you change your mind. Your rights under the law still apply.",
+    "You may see the cover and first pages of a book before you buy it, and we make the whole book once you have. You can cancel for a full refund until you approve the words and we paint the rest of the pictures. After that it is made for one child, so we can't take returns or give refunds if you change your mind. Your rights under the law still apply.",
     `You have ${LOOK_OVER_HOURS} hours to look over your finished book, change it and approve it. If you don't approve it in that time, we print it as it is.`,
     "We never use your photos or your books for marketing, examples or training."
   ],
@@ -96,7 +96,7 @@ export const TERMS: LegalPage = {
       "bullets": [
         "The character is an illustration based on your photos (or, for a newborn, on your description), not a photo. We can't promise it will look exactly like your child, your family or your pet, or exactly the same on every page.",
         "Pictures can have odd details, such as an extra finger, a muddled background or a scene that doesn't quite match the words. The app checks pictures for some of these problems, but it can't catch them all.",
-        "Stories can contain mistakes or lines you don't like. You can change the story before any pictures are drawn, and change words and redraw pictures afterwards.",
+        "Stories can contain mistakes or lines you don't like. You can change the story before we paint the whole book, and change words and redraw pictures afterwards.",
         "Every book comes with a set number of picture changes and rewrites, as section 13 explains.",
         "Pictures drawn by Google's Gemini carry an invisible SynthID watermark that marks them as made with AI."
       ]
@@ -125,7 +125,7 @@ export const TERMS: LegalPage = {
       "id": "checking-your-book-before-you-order",
       "heading": "8. Checking your book before it is printed",
       "paragraphs": [
-        "You are your book's final proofreader. Before any pictures are drawn, you read and approve the story. After the pictures are drawn, you can review every page and the cover, change words and redraw pictures.",
+        "You are your book's final proofreader. Before we paint the whole book, you read and approve the story. If you saw its cover and first pages before you bought it, they go into the book as you saw them unless you change them. After the pictures are drawn, you can review every page and the cover, change words and redraw pictures.",
         `When a book you bought is finished, we email you and you have ${LOOK_OVER_HOURS} hours to look it over, change it and approve it for printing. We remind you by email about ${REMINDER_HOURS} hours before the time is up. If you haven't approved it by then, we send it to Lulu as it is, and that counts as your approval. Asking for changes doesn't start the ${LOOK_OVER_HOURS} hours again. If a picture is still being painted when the time is up, we wait for it and then send the book. If a change you asked for fails on our side, we tell you and you have ${REMINDER_HOURS} more hours. If you've written to us about the book through our contact page, we answer you before it is printed.`,
         "When you approve the finished book for printing, or order another copy of it, you confirm that it is ready to print as it is. Lulu prints your book exactly as the print files show it. Neither we nor Lulu can fix a mistake in a book after you approve it for printing, and mistakes that were in the book you approved aren't covered by section 11 or our refund rules. You can fix the book and order a new copy at the normal price.",
         "We check your print files with Lulu before they are printed. This catches most technical file problems, but not spelling or picture mistakes.",
@@ -142,7 +142,7 @@ export const TERMS: LegalPage = {
       "id": "ordering-and-paying",
       "heading": "9. Ordering and paying",
       "paragraphs": [
-        "You buy a book when you choose its story. We then write it for you, you read it and approve the words, and we paint the pictures. The price covers all of that and one printed hardcover. When you approve the finished book, or the time to look it over is up (see section 8), we send it to Lulu. You can order more copies of a finished book at any time.",
+        "You choose a story, and we may show you the cover and first pages of your book before you decide to buy it. When you buy the book, we write it for you, you read it and approve the words, and we paint the pictures. The price covers all of that and one printed hardcover. When you approve the finished book, or the time to look it over is up (see section 8), we send it to Lulu. You can order more copies of a finished book at any time.",
         "Prices are in US dollars. At checkout you see a line for your book and a line for shipping. Any tax the printer charges is included. The shipping price is the rate Lulu quotes for your address and the option you choose. Our [Shipping page](/shipping) explains the options.",
         "Prices can change until you pay. We work out the final price again when you go to pay, and the amount on the payment page is the amount you pay. If the shipping option you chose is no longer offered for your address, we will ask you to choose again.",
         "Payment is handled by Stripe on its own secure page. You enter your card details with Stripe, and we never see your full card number. The payment page stays open for one hour. If you leave it or cancel, nothing is charged.",
@@ -218,7 +218,7 @@ export const TERMS: LegalPage = {
       "heading": "12. Cancellations and refunds",
       "paragraphs": [
         "You can cancel a book you bought for a full refund until you approve its words. Write to us at [CONTACT EMAIL] or from our [contact page](/contact?topic=billing#help).",
-        "Once you approve the words, we start painting pictures of one child, so we don't accept returns or give refunds if you change your mind. If the finished book still isn't right after you have used the changes that come with it, tell us before it goes to the printer and we will work with you to put it right.",
+        "Once you approve the words, we paint the rest of the pictures of one child, so we don't accept returns or give refunds if you change your mind. If the finished book still isn't right after you have used the changes that come with it, tell us before it goes to the printer and we will work with you to put it right.",
         "When you approve a finished book for printing, the time to look it over is up (see section 8), or you pay for another copy of one, it goes to Lulu right away, and Lulu starts printing after a short waiting period. From then on you can't cancel or change the order. The only exception to cancelling is an order that is running late, as section 10 explains. If you notice a mistake in the shipping address, write to us at [CONTACT EMAIL] straight away. Lulu can sometimes change the address before the book ships, but it can't promise to.",
         "If Lulu accepts a quality claim but can't send a replacement, we refund that book (see section 11).",
         "Refunds go back to the card you paid with, through Stripe, and your bank decides how long they take to appear. We refund what you paid. If you used a coupon, you can use it again as long as it hasn't expired or been turned off.",
@@ -246,7 +246,7 @@ export const TERMS: LegalPage = {
         "1 switch to a new drawing: if you have someone in your book drawn again, we redraw every page they are on and the cover once, without using your picture changes.",
         "5 story rewrites: each time you ask us to rewrite the whole story or several pages counts as one.",
         "A change that fails on our side can be tried again. We may put limits on how much can be made in one day.",
-        "Before you buy. You can have characters drawn before you buy a book, up to a set amount for each account. We may change that amount, and we give a smaller one to a person who has had an account before."
+        "Before you buy. You can have characters drawn, and we may show you the cover and first pages of a book, up to a set amount for each account. We may change those amounts, and we give smaller ones to a person who has had an account before. Seeing them doesn't mean you have to buy the book, and we may not always be able to offer them."
       ]
     },
     {

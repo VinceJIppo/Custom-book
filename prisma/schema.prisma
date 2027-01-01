@@ -57,6 +57,9 @@ model User {
   /// How many of its deleted books had a written story (lib/books/storyCounts.ts), so an admin's count
   /// of the stories an account had written never goes down. Only the number: the books are gone.
   storiesDeleted   Int       @default(0)
+  /// How many books it has seen the first pages of before buying (lib/books/preview.ts), counted once
+  /// their words are written. Never goes down, so deleting a book or the account doesn't bring a free one back.
+  previewsUsed     Int       @default(0)
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
   /// Set when the parent deletes their account. The row then only holds paid order and
@@ -494,12 +497,38 @@ model Book {
   feedback        Feedback[]
   feedbackRecords FeedbackRecord[]
   exports BookExport[]
+  preview BookPreview?
 
   @@index([userId])
   @@index([childId])
   /// Books being made, read site-wide on every free start and AI job (lib/spending/hold.ts), and
   /// the stuck-book repair (lib/jobs/aiJobs.ts), which also looks at updatedAt.
   @@index([status, updatedAt])
+}
+
+/// A book's cover and first pages, made before it is bought (lib/books/preview.ts). They stay here until
+/// its words are approved, so an unbought book never has pages of its own. Whether it is still being made
+/// is worked out from its jobs, never stored.
+model BookPreview {
+  id              String    @id @default(cuid())
+  bookId          String    @unique
+  book            Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  /// The title, words and picture plans (OpeningSchema in lib/schemas/opening.ts). Null until written.
+  opening         Json?
+  /// The book's title, once written, for lists of books.
+  title           String?
+  /// The drawings of its people the pictures were made from (drawnFrom in lib/books/opening.ts).
+  drawnFrom       String    @default("")
+  /// One column per picture: they are painted at the same time.
+  coverKey        String?
+  page1Key        String?
+  page1WorkingKey String?
+  page2Key        String?
+  page2WorkingKey String?
+  /// When its last picture was there, which is also when the parent was emailed. Once only.
+  readyAt         DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 }
 
 model Page {

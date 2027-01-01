@@ -51,7 +51,7 @@ export default async function CharacterPage({
   const sp = await searchParams;
   const child = await db.childProfile.findFirst({
     where: { id, userId: user.id },
-    include: { photos: { orderBy: { createdAt: "asc" } }, characterSheets: { orderBy: { createdAt: "desc" } }, books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true } } },
+    include: { photos: { orderBy: { createdAt: "asc" } }, characterSheets: { orderBy: { createdAt: "desc" } }, books: { orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, preview: { select: { title: true } } } } },
   });
   if (!child) notFound();
   const storage = getStorage();
@@ -65,7 +65,7 @@ export default async function CharacterPage({
   const joinsBooks = subject === "grownup" || pet;
   // This page is the person's own page: their character, their books, and editing or deleting them.
   const editHref = subject === "grownup" ? `/people/${child.id}/edit` : pet ? `/pets/${child.id}/edit` : `/children/${child.id}/edit`;
-  const castIn = (await db.book.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, castSnapshot: true } })).filter(
+  const castIn = (await db.book.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, select: { id: true, title: true, status: true, castSnapshot: true, preview: { select: { title: true } } } })).filter(
     (b) => Array.isArray(b.castSnapshot) && (b.castSnapshot as Array<{ id: string }>).some((c) => c.id === child.id),
   );
   // Everyone's own books (a pet can star in a story made for pets), then the books they joined.
@@ -488,7 +488,7 @@ export default async function CharacterPage({
                   href={`/books/${b.id}`}
                   className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[var(--radius-md)] bg-paper-raised px-4 py-3 ring-1 ring-line hover:bg-paper-sunk"
                 >
-                  <span className="min-w-0 break-words font-display">{b.title ?? "New story"}</span>
+                  <span className="min-w-0 break-words font-display">{b.title ?? b.preview?.title ?? "New story"}</span>
                   <span className={bookStatusPill(b.status)}>{bookStatusLabel(b.status)}</span>
                 </Link>
               </li>

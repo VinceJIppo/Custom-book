@@ -3,6 +3,7 @@ import { LOOK_OVER_HOURS } from "@/lib/books/lookOver";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { getOptionalUser } from "@/lib/auth";
+import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getConfig } from "@/lib/config";
 import { BOOK_FOR_LABEL, orderLabel, showsArrival, type Labelled } from "@/lib/orders/status";
@@ -104,7 +105,7 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
               {books.slice(0, 6).map((b) => (
                 <li key={b.id}>
                   <Link href={`/books/${b.id}`} className="ss-btn ss-btn--secondary ss-btn--sm">
-                    {b.title || "Untitled book"}
+                    {nameOf(b)}
                   </Link>
                 </li>
               ))}
@@ -173,7 +174,10 @@ function SelfServe({ topic, signedIn, orders, books, errorRef }: { topic: Suppor
 }
 
 type OrderRow = Labelled & { id: string; bookTitle: string; trackingUrl: string | null; estimatedArrival: string | null };
-type BookRow = { id: string; title: string | null };
+const BOOK = { id: true, title: true, preview: { select: { title: true } } } satisfies Prisma.BookSelect;
+type BookRow = Prisma.BookGetPayload<{ select: typeof BOOK }>;
+/** Its title, or the one on its first pages while it isn't bought (lib/books/preview.ts). */
+const nameOf = (b: BookRow) => b.title || b.preview?.title || "Untitled book";
 
 /** Contact us: pick what it's about, see the quickest answer, and only then write to us (plan: contact page triage). */
 export default async function ContactPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -185,7 +189,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   const [orders, books]: [OrderRow[], BookRow[]] = user
     ? await Promise.all([
         db.order.findMany({ where: { userId: user.id, paidAt: { not: null } }, orderBy: { createdAt: "desc" }, take: 10, select: orderSelect }),
-        db.book.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, take: 20, select: { id: true, title: true } }),
+        db.book.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, take: 20, select: BOOK }),
       ])
     : [[], []];
   // A link from an older order or book still picks it (same ownership rules as the server).
@@ -194,7 +198,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
     if (extra) orders.unshift(extra);
   }
   if (user && sp.book && !books.some((b) => b.id === sp.book)) {
-    const extra = await db.book.findFirst({ where: { id: sp.book, userId: user.id }, select: { id: true, title: true } });
+    const extra = await db.book.findFirst({ where: { id: sp.book, userId: user.id }, select: BOOK });
     if (extra) books.unshift(extra);
   }
   // Keep the order, book, error reference and page they came from as they change topic.
@@ -248,7 +252,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
               info={info}
               signedIn={!!user}
               orders={orders.map((o) => ({ id: o.id, label: `${o.bookTitle || "Your book"} · order ${o.id.slice(-8).toUpperCase()} · ${orderLabel(o)}` }))}
-              books={books.map((b) => ({ id: b.id, label: b.title || "Untitled book" }))}
+              books={books.map((b) => ({ id: b.id, label: nameOf(b) }))}
               defaults={{
                 orderId: orders.some((o) => o.id === sp.order) ? sp.order : undefined,
                 bookId: books.some((b) => b.id === sp.book) ? sp.book : undefined,

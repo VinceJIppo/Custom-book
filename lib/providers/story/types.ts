@@ -3,6 +3,7 @@ import type { BookOptions } from "../../schemas/book";
 import type { ThemeConfig } from "../../schemas/theme";
 import type { VoiceId } from "../../schemas/voices";
 import type { CharacterBible, EditorReport, Outline, Scene, SetSheet, StoryLayout, StoryPagesResult, StorySetup, TextZone } from "../../schemas/story";
+import type { Opening } from "../../schemas/opening";
 import type { StoryCard, StoryFeel, StoryVoice } from "../../schemas/storyMaker";
 import type { ImageData, WithUsage } from "../types";
 
@@ -17,6 +18,10 @@ export interface StoryContext {
   forVerse?: VoiceId;
   /** How the real people look, from their approved character sheets (name -> description). */
   appearance?: { hero?: string; people?: Record<string, string> };
+  /** The title and first pages the parent saw before buying the book (lib/books/opening.ts): the rest is written around them. */
+  opening?: Opening;
+  /** Which of the opening's pictures are in this book as they were painted (planning the pictures only). */
+  painted?: { cover: boolean; pages: number[] };
 }
 
 export interface ManuscriptResult {
@@ -133,6 +138,8 @@ export interface PageSurroundings {
 
 export interface StoryProvider {
   readonly name: string;
+  /** A book's title, cover and first pages with their picture plans, in one go, before the book is bought. */
+  writeOpening(ctx: StoryContext): Promise<WithUsage<Opening>>;
   generateOutline(ctx: StoryContext): Promise<WithUsage<Outline>>;
   /** The setup agent: plans the opening pages so the hero has a clear reason to set off. */
   planSetup(outline: Outline, ctx: StoryContext): Promise<WithUsage<StorySetup>>;

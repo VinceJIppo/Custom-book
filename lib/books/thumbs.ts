@@ -3,16 +3,17 @@ import { faceUrl, screenUrl } from "../images/screen";
 
 const TTL = 3600;
 
-/** A cover picture for each book (or its first painted page while the cover is on its way). */
+/** A cover picture for each book: the one of its first pages (lib/books/preview.ts) before it has its own, or its first painted page. */
 export async function bookThumbs(books: Array<{ id: string; coverImageKey: string | null }>): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   const missing = books.filter((b) => !b.coverImageKey).map((b) => b.id);
   const firstPages = missing.length
     ? await db.page.findMany({ where: { bookId: { in: missing }, kind: "story", imageKey: { not: null } }, orderBy: { index: "asc" }, select: { bookId: true, imageKey: true } })
     : [];
+  const previews = missing.length ? await db.bookPreview.findMany({ where: { bookId: { in: missing }, coverKey: { not: null } }, select: { bookId: true, coverKey: true } }) : [];
   await Promise.all(
     books.map(async (b) => {
-      const key = b.coverImageKey ?? firstPages.find((p) => p.bookId === b.id)?.imageKey;
+      const key = b.coverImageKey ?? previews.find((p) => p.bookId === b.id)?.coverKey ?? firstPages.find((p) => p.bookId === b.id)?.imageKey;
       if (key) out[b.id] = await screenUrl(key, TTL);
     }),
   );

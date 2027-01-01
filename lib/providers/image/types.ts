@@ -5,6 +5,8 @@ import type { ImageData, Usage, WithUsage } from "../types";
 export interface IllustrationRequest {
   /** Approved Character Sheet image. Never raw photos. Null when no sheet is approved yet. */
   characterRef: ImageData | null;
+  /** When characterRef has the hero in this page's clothes and the parent left a note: in their usual ones, which it may ask for. */
+  heroUsual?: ImageData;
   bible: CharacterBible | null;
   childName: string;
   scene: Scene;
@@ -57,7 +59,7 @@ export interface IllustrationRequest {
 export interface SceneSet {
   /** How the land looks on every page, in color words ("" indoors). */
   world: string;
-  /** The page happens in an indoor place: no land line and no set picture. */
+  /** The page happens in an indoor place: no land line, and no set picture but the place's own. */
   indoor: boolean;
   /** The set place this page happens in, with its fixed look and its spots' "at" texts, left to right (older places have none). */
   place?: { name: string; layout: string; spots?: string[] };
@@ -72,6 +74,8 @@ export interface SceneSet {
    * where the way, the prop and its gap go (lib/books/sketch.ts), attached after every other image.
    */
   sketch?: { image: ImageData; prop: string; gap: boolean };
+  /** The set picture only: a page already painted in its place (a book's first pages, lib/books/preview.ts), for it to match. */
+  painted?: ImageData;
 }
 
 export interface CastRef {
@@ -83,9 +87,15 @@ export interface CastRef {
   kind?: "child" | "grownup" | "pet";
   /** A newborn baby (kind "child"). */
   newborn?: boolean;
+  /** Someone the story made up, whose one drawing for the book is sent (lib/books/references.ts). */
+  madeUp?: boolean;
   /** Pets: what kind of animal, e.g. "golden retriever". */
   species?: string;
   image: ImageData | null;
+  /** When they are drawn in this page's clothes and the parent left a note: them in their usual ones, which it may ask for. */
+  usual?: ImageData;
+  /** The same in words, for someone in the family lineup. */
+  usualOutfit?: string;
   bible: CharacterBible | null;
   look?: string;
   /** e.g. "hair length: long hair that falls well past the shoulders"; overrides the sheet and photos. */
@@ -108,6 +118,8 @@ export interface EditCastRef {
   /** Who they are, e.g. "Uncle to the grandchildren, a grown-up". */
   label: string;
   image: ImageData;
+  /** When `image` has them in this page's clothes: them in their usual ones (CastRef.usual). */
+  usual?: ImageData;
   /** A grown-up, a child or the family's pet; a newborn baby; a pet's kind of animal. */
   kind?: "child" | "grownup" | "pet";
   newborn?: boolean;
@@ -125,11 +137,14 @@ export interface CastLineup {
 
 /**
  * Reference images in the order adapters attach them: the hero's sheet, then each cast member's, then
- * the family lineup, then the set picture last.
+ * the family lineup, then anyone in their usual clothes, and the set picture last.
  */
-export function referenceImages(req: Pick<IllustrationRequest, "characterRef" | "cast" | "set" | "lineup">): ImageData[] {
-  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image), req.lineup?.image, req.set?.plate?.image, req.set?.sketch?.image].filter((x): x is ImageData => !!x);
+export function referenceImages(req: Pick<IllustrationRequest, "characterRef" | "heroUsual" | "cast" | "set" | "lineup">): ImageData[] {
+  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image), req.lineup?.image, ...usualImages(req), req.set?.plate?.image, req.set?.sketch?.image, req.set?.painted].filter((x): x is ImageData => !!x);
 }
+
+/** The hero in their usual clothes, then each of the others with a drawing of their own (someone in the family lineup has none). */
+const usualImages = (req: { heroUsual?: ImageData; cast?: Array<{ image: ImageData | null; usual?: ImageData }> }) => [req.heroUsual, ...(req.cast ?? []).map((c) => (c.image ? c.usual : undefined))].filter((x): x is ImageData => !!x);
 
 export interface StoryContextForArt {
   /** The whole story in a few sentences. */
@@ -146,8 +161,11 @@ export interface StoryContextForArt {
 export interface CharacterSheetRequest {
   /** Raw photos of the person or pet. Only ever sent for character sheets. Empty for a newborn, a dog drawn from `description`, and the made-up people in a sample book. */
   photos: ImageData[];
-  /** A child (keep their age), a grown-up, a newborn baby (no photos) or the family pet. */
-  subject?: "child" | "grownup" | "newborn" | "pet";
+  /**
+   * A child (keep their age), a grown-up, a newborn baby (no photos) or the family pet. "character": someone
+   * the story made up, of any kind, drawn from `description` for the pages to copy (lib/books/references.ts).
+   */
+  subject?: "child" | "grownup" | "newborn" | "pet" | "character";
   /** How they look, in words: a newborn's (babyLookText), a described dog's (dogLookText) or a made-up person's (lib/samples/people.ts), drawn from alone when there are no photos. */
   description?: string;
   /** A pet: what kind of animal, e.g. "dog" or "golden retriever puppy". */
@@ -159,6 +177,8 @@ export interface CharacterSheetRequest {
   /** A grown-up's pronouns ("she", "he" or "they"), so the default outfit suits them. */
   pronouns?: string;
   count: number;
+  /** "1K" for a drawing only the pages copy. One a parent chooses is drawn larger. */
+  size?: "1K";
   /** Which prompt variant the first drawing uses, so each new try is a different take (default 0). */
   firstVariant?: number;
   /** Drawing again: what the parent asked to change ("curlier hair, add freckles"). */
@@ -170,17 +190,21 @@ export interface CharacterSheetRequest {
    * character drawing, sent in place of the photos, so the new try is the same character with only the changes.
    */
   drawing?: ImageData | null;
+  /** A drawing only the pages copy: a page already painted with this character (or these clothes) in it (a book's first pages, lib/books/preview.ts), for it to match. */
+  painted?: ImageData | null;
 }
 
-/** The images a character drawing sends: up to 4 photos (or the chosen character drawing), then the earlier drawing when drawing again. */
-export function sheetImages(req: Pick<CharacterSheetRequest, "photos" | "previous" | "drawing">): ImageData[] {
-  return [...req.photos.slice(0, 4), ...(req.drawing ? [req.drawing] : []), ...(req.previous ? [req.previous] : [])];
+/** The images a character drawing sends: up to 4 photos (or the chosen character drawing), then the earlier drawing when drawing again, or a painted page to match. */
+export function sheetImages(req: Pick<CharacterSheetRequest, "photos" | "previous" | "drawing" | "painted">): ImageData[] {
+  return [...req.photos.slice(0, 4), ...(req.drawing ? [req.drawing] : []), ...(req.previous ? [req.previous] : []), ...(req.painted ? [req.painted] : [])];
 }
 
 export interface EditRequest {
   image: ImageData;
   instruction: string;
   characterRef: ImageData | null;
+  /** When characterRef has the hero in this page's clothes: in their usual ones, which the change may ask for. */
+  heroUsual?: ImageData;
   style: ArtStyle;
   childName: string;
   textZone: TextZone | null;
@@ -199,11 +223,13 @@ export interface EditRequest {
   keep?: string;
   /** Other people's drawings the change needs (someone to add, or to draw like their drawing), after the hero's sheet. */
   cast?: EditCastRef[];
+  /** Anyone else in the picture who is in other clothes than usual: what they usually wear, which the change may ask for. */
+  others?: Array<{ name: string; usualOutfit: string }>;
 }
 
-/** The images an edit sends: the picture being changed, the hero's sheet, then each other person's drawing. */
-export function editImages(input: Pick<EditRequest, "image" | "characterRef" | "cast">): ImageData[] {
-  return [input.image, ...(input.characterRef ? [input.characterRef] : []), ...(input.cast ?? []).map((c) => c.image)];
+/** The images an edit sends: the picture being changed, the hero's sheet, each other person's drawing, then anyone in their usual clothes. */
+export function editImages(input: Pick<EditRequest, "image" | "characterRef" | "heroUsual" | "cast">): ImageData[] {
+  return [input.image, ...(input.characterRef ? [input.characterRef] : []), ...(input.cast ?? []).map((c) => c.image), ...usualImages(input)];
 }
 
 export interface ImageProvider {

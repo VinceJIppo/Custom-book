@@ -49,8 +49,8 @@ export interface PacketPass {
   done: boolean;
 }
 
-/** Jobs nobody is waiting in front of the screen for: looking whether overnight pictures are done, and jobs beside a book. */
-const NOBODY_WAITS: JobType[] = [...NOT_BOOK_JOBS, "book.batch.poll"];
+/** Jobs nobody is waiting in front of the screen for: looking whether overnight pictures are done, and jobs beside a book (but not its first pages). */
+const NOBODY_WAITS: JobType[] = [...NOT_BOOK_JOBS.filter((t) => !t.startsWith("preview.")), "book.batch.poll"];
 
 /**
  * Any job that is running or could start now, a print file or booklet waiting for its next try, or

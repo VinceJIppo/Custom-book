@@ -30,6 +30,7 @@ import { storyContextFor } from "./context";
 import { COMMAS } from "./cover";
 import { heroCallName } from "./familyNames";
 import { GIFT_KEY, giftPath } from "./giftLink";
+import { readingSpeed } from "./readingSpeed";
 import { buildBookView } from "./view";
 import type { BookView } from "./viewTypes";
 
@@ -184,7 +185,7 @@ export async function giftView(book: BookWithPages, key: string, present?: numbe
   if (book.coverImageKey) names.set(book.coverImageKey, pictureName("cover", book.coverImageKey));
   for (const p of book.pages) if (p.imageKey && !names.has(p.imageKey)) names.set(p.imageKey, pictureName(`p${p.index}`, p.imageKey));
   const view = await buildBookView(book, { resolveUrl: (k) => `${giftPath(key)}/picture/${from}${names.get(k)}` });
-  return { ...view, id: "", warnings: [], pages: view.pages.map((p) => ({ ...p, pageId: null })) };
+  return { ...view, id: "", warnings: [], voiceSpeed: await readingSpeed(), pages: view.pages.map((p) => ({ ...p, pageId: null })) };
 }
 
 /** The same book, with its id for the tester whose own it is: what they say with Send feedback is then about this book (components/feedback/reading.ts). */

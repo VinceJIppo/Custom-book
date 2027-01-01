@@ -43,7 +43,7 @@ function stateOf(jobs: Array<{ status: string }>): StepState {
 }
 
 /** What progress needs of a book its caller has already read: then only the jobs are read here. */
-export type KnownBook = { status: string; outline: unknown; pages: Array<{ kind: string; imageStatus: string }> };
+export type KnownBook = { status: string; outline: unknown; coverImageKey: string | null; pages: Array<{ kind: string; imageStatus: string }> };
 
 /**
  * Plain-English progress for the live progress panel. Pass `book` when the caller has just read it
@@ -52,7 +52,7 @@ export type KnownBook = { status: string; outline: unknown; pages: Array<{ kind:
 export async function getBookProgress(bookId: string, expectedStoryPages: number, opts: { withProblems?: boolean; book?: KnownBook } = {}): Promise<BookProgress> {
   const known = opts.book;
   const [book, jobs, pages] = await Promise.all([
-    known ?? db.book.findUnique({ where: { id: bookId }, select: { status: true, outline: true } }),
+    known ?? db.book.findUnique({ where: { id: bookId }, select: { status: true, outline: true, coverImageKey: true } }),
     db.generationJob.findMany({ where: { bookId, type: { notIn: NOT_BOOK_JOBS } }, orderBy: { createdAt: "asc" }, select: { type: true, status: true, costUsd: true, error: true, attempts: true, maxAttempts: true, createdAt: true } }),
     known ? known.pages.filter((p) => p.kind === "story") : db.page.findMany({ where: { bookId, kind: "story" }, select: { imageStatus: true } }),
   ]);
@@ -61,7 +61,8 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   const latest = (t: string) => of(t).slice(-1);
   const outline = stateOf(latest("book.outline"));
   const text = stateOf(latest("book.pages"));
-  const cover = stateOf(latest("book.cover"));
+  // One painted before the book was bought (lib/books/preview.ts) has no job of the book's own.
+  const cover = !of("book.cover").length && book?.coverImageKey ? "done" : stateOf(latest("book.cover"));
   const draft = (book?.outline ?? null) as { premise?: string; drafting?: string } | null;
   const premise = draft?.premise || undefined;
   const pictureJobs = jobs.some((j) => ["page.illustrate", "book.cover", "book.batch", "book.artdirect", "book.set", "book.check"].includes(j.type));
@@ -94,7 +95,8 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   const done = pages.filter((p) => p.imageStatus === "ready" || p.imageStatus === "flagged").length;
   const failed = pages.filter((p) => p.imageStatus === "failed").length;
   const art: StepState = total === 0 ? "waiting" : done + failed === total ? (failed ? "failed" : "done") : "working";
-  const retrying = jobs.find((j) => j.status === "queued" && j.error);
+  // One that only waits for something else (putBack in lib/jobs/queue.ts) has used none of its tries.
+  const retrying = jobs.find((j) => j.status === "queued" && j.error && j.attempts > 0);
   const steps = [
     { id: "outline", label: "Planning the story", state: outline },
     { id: "pages", label: "Writing every page", state: text },
@@ -104,7 +106,7 @@ export async function getBookProgress(bookId: string, expectedStoryPages: number
   const planning = jobs.some((j) => j.type === "book.artdirect" && (j.status === "queued" || j.status === "running"));
   if (planning && art === "working") steps[2].detail = "Planning each picture from your story...";
   const setting = jobs.some((j) => j.type === "book.set" && (j.status === "queued" || j.status === "running"));
-  if (setting) steps[2].detail = "Painting the story's main place first so every page matches it";
+  if (setting) steps[2].detail = "Painting the places, clothes and characters every page will match";
   const overnight = jobs.some((j) => (j.type === "book.batch" || j.type === "book.batch.poll") && (j.status === "queued" || j.status === "running"));
   if (overnight) steps[2].detail = "Overnight: usually a few hours, always within a day";
   // The look at the whole book after the last picture (lib/jobs/handlers/bookCheck.ts), and the few redraws it asks for.

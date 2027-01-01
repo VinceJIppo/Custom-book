@@ -31,6 +31,7 @@ import { hasName, heroCallName } from "./familyNames";
 import { bookLooks, guideNames, guideWithLook, lookFor } from "./realLooks";
 import { freshScene } from "./state";
 import { underBudget } from "./pages";
+import { pictureNotes } from "./pictureNotes";
 import { castSizeOf } from "./redraw";
 
 /** A book can switch drawings while its story is read and once its pictures are finished. */
@@ -102,42 +103,11 @@ function sceneOf(raw: unknown): Scene | null {
   return parsed.success ? parsed.data : null;
 }
 
-/**
- * What a page's picture was last asked to show beyond its scene: the notes of the edits since its last
- * full redraw, and that redraw's own note (a parent's "add Aunt Karla waving"). Each history entry is
- * the page as it was before a change, named after that change, so the newest entry names the change
- * that made the picture shown now.
- */
-async function pictureNotes(pageIds: string[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  if (!pageIds.length) return out;
-  const versions = await db.pageVersion.findMany({ where: { pageId: { in: pageIds } }, select: { pageId: true, version: true, note: true }, orderBy: { version: "desc" } });
-  const done = new Set<string>();
-  // A restored picture is the one of that earlier version: its own changes are the ones before it.
-  const below = new Map<string, number>();
-  // A note that takes someone out ("take Aunt Karla out of this picture") never puts them in.
-  const takesOut = /\b(?:remove|take\b.*\bout|leave\b.*\bout|without|delete|erase|get rid of|no longer|not in)\b/i;
-  for (const v of versions) {
-    if (done.has(v.pageId)) continue;
-    const limit = below.get(v.pageId);
-    if (limit != null && v.version >= limit) continue;
-    const note = v.note ?? "";
-    const add = (text: string) => {
-      if (!takesOut.test(text)) out.set(v.pageId, [out.get(v.pageId), text].filter(Boolean).join(" "));
-    };
-    const restored = /^Restored version (\d+)/.exec(note);
-    if (restored) below.set(v.pageId, Number(restored[1]));
-    else if (note.startsWith("Edit: ")) add(note.slice(6));
-    else if (note.startsWith("Redraw: ")) {
-      add(note.slice(8));
-      done.add(v.pageId);
-    } else if (note.startsWith("Continuity fix: ")) {
-      add(note.slice(16));
-      done.add(v.pageId);
-    } else if (/^(Redraw|Whole book redraw)/.test(note)) done.add(v.pageId);
-    // Anything else (new words, a new layout) leaves the picture as it was.
-  }
-  return out;
+// A note that takes someone out ("take Aunt Karla out of this picture") never puts them in.
+const TAKES_OUT = /\b(?:remove|take\b.*\bout|leave\b.*\bout|without|delete|erase|get rid of|no longer|not in)\b/i;
+/** What each picture was last asked to show beyond its scene (a parent's "add Aunt Karla waving"), newest first. */
+async function askedToShow(pageIds: string[]): Promise<Map<string, string>> {
+  return new Map([...(await pictureNotes(pageIds))].map(([id, notes]) => [id, notes.map((n) => n.text).filter((text) => !TAKES_OUT.test(text)).join(" ")]));
 }
 
 /**
@@ -169,7 +139,7 @@ async function whereDrawn(book: BookRow, ctx: ReturnType<typeof storyContextFor>
     return castInScene(ctx, scene, heroName, { words: withPlan ? undefined : words, asked }).some((f) => f.m.id === who.personId);
   };
   const story = book.pages.filter((p) => p.kind === "story" && p.storyNumber != null);
-  const notes = await pictureNotes(story.map((p) => p.id));
+  const notes = await askedToShow(story.map((p) => p.id));
   const pages: Drawn["pages"] = [];
   for (const p of story) {
     let scene: Scene | null = null;

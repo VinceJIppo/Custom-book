@@ -1,7 +1,8 @@
 import type { JobType } from "../queue";
 import type { JobHandler } from "../types";
 import { outlineHandler, pagesHandler } from "./story";
-import { coverHandler, editHandler, illustrateHandler, setHandler } from "./illustrate";
+import { coverHandler, editHandler, illustrateHandler } from "./illustrate";
+import { setHandler } from "./set";
 import { maybeFinalizeBook } from "./finalize";
 import { bookCheckHandler } from "./bookCheck";
 import { batchHandler, batchPollHandler } from "./batch";
@@ -12,10 +13,14 @@ import { orderStatusHandler, orderSubmitHandler } from "./orders";
 import { storyDraftHandler } from "./storyDraft";
 import { sweepDeletedAccount } from "../../accounts/deleteAccount";
 import { sweepDeletedBook } from "../../books/deleteBook";
+import { previewPictureHandler, previewWordsHandler } from "./preview";
 import { sampleMakeHandler } from "../../samples/make";
 import { sampleVoiceHandler } from "../../samples/reading";
 
 export const handlers: Record<JobType, JobHandler> = {
+  // The cover and first pages of a book that isn't bought yet: the words, then each picture.
+  "preview.words": previewWordsHandler,
+  "preview.picture": previewPictureHandler,
   "book.outline": outlineHandler,
   "book.pages": pagesHandler,
   "page.illustrate": illustrateHandler,
@@ -25,7 +30,7 @@ export const handlers: Record<JobType, JobHandler> = {
   "book.cover": coverHandler,
   "book.batch": batchHandler,
   "book.artdirect": artDirectHandler,
-  // The book's set picture, drawn before the pages so every page matches it.
+  // The places, clothes and made-up characters every page copies, drawn before the pages.
   "book.set": setHandler,
   // One look at the whole book after its last picture, for breaks between pages (and a few continuity redraws).
   "book.check": bookCheckHandler,

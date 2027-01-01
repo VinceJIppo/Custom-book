@@ -168,9 +168,10 @@ export async function nameWaitingOrder(client: Pick<Prisma.TransactionClient, "o
   await client.order.updateMany({ where: waiting, data: { bookTitle } });
 }
 
-/** What to call a book: its own title, or the story's before it is written. */
-export function titleBeforeWriting(book: Pick<Book, "title" | "options" | "themeSnapshot">): string {
+/** What to call a book: its own title, the one on its first pages (lib/books/preview.ts), or the story's before it is written. */
+export function titleBeforeWriting(book: Pick<Book, "title" | "options" | "themeSnapshot"> & { preview?: { title: string | null } | null }): string {
   if (book.title) return book.title;
+  if (book.preview?.title) return book.preview.title;
   const starters = (book.themeSnapshot as unknown as Pick<ThemeConfig, "starters"> | null)?.starters ?? [];
   const id = (book.options as { starterId?: string } | null)?.starterId;
   return (starters.find((s) => s.id === id) ?? starters[0])?.title ?? "Your book";

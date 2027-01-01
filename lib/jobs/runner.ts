@@ -18,7 +18,7 @@ import { db } from "../db";
 import { isAdminEmail } from "../admin";
 import { isHouseAccount } from "../samples/account";
 import { isPayer } from "../payments/payer";
-import { BUY_FIRST, giveChangeBack, givesChangeBack, isBookPaid, mustPayFirst, stopUnpaidBook } from "../books/paid";
+import { BUY_FIRST, giveChangeBack, givesChangeBack, isBookPaid, mustPayFirst, stopUnpaidBook, UNPAID } from "../books/paid";
 import { freeBudgetUsedUp, startOfToday } from "../cost/siteBudget";
 import { AI_JOB_SET, stopAccountWork } from "./aiJobs";
 import { NotYetError } from "./types";
@@ -34,10 +34,13 @@ import { accountBlockOf } from "../ai/accountBlocked";
  * payment was refunded or disputed meanwhile) neither; accounts that haven't paid not once today's free budget is spent. Admins and paying
  * customers always may (apart from being blocked).
  */
-async function paidJobProblem(userId: string, bookId: string | null): Promise<"blocked" | "unpaid" | "budget" | null> {
+async function paidJobProblem(userId: string, { type, bookId }: Pick<GenerationJob, "type" | "bookId">): Promise<"blocked" | "unpaid" | "budget" | null> {
   const u = await db.user.findUnique({ where: { id: userId }, select: { approval: true, email: true } });
   if (!u) return null;
   if (u.approval === "rejected" && !isAdminEmail(u.email)) return "blocked";
+  // The first pages shown before buying: their cost was set aside when they started, so they never wait
+  // for tomorrow half painted, and they are finished when the book is bought meanwhile.
+  if (type.startsWith("preview.")) return null;
   // A bought book's own work is paid for by its order: it never waits for the free accounts' budget.
   if (bookId && mustPayFirst(u.email)) return (await isBookPaid(bookId)) ? null : "unpaid";
   if (isHouseAccount(u.email) || (await isPayer(userId))) return null;
@@ -53,16 +56,36 @@ function optionalExtra(job: Pick<GenerationJob, "type" | "payload">) {
   return job.type === "book.check" || (job.type === "page.illustrate" && !!(job.payload as { fix?: unknown } | null)?.fix);
 }
 
+const NO_HANDLER = "No handler for job type";
+
+/**
+ * Around a deploy the copy of the site that is being replaced may take a job of a kind it doesn't know, and
+ * fails it. This copy does know it: the job goes back in the queue, unless someone asked for it again since, or
+ * it is for the first pages of a book that was bought meanwhile (its story was planned without them).
+ */
+async function takeBackUnknown(now: Date) {
+  const { db } = await import("../db");
+  const lost = await db.generationJob.findMany({
+    where: { status: "failed", runAfter: { gte: new Date(now.getTime() - 3600_000) }, error: { startsWith: NO_HANDLER }, type: { in: Object.keys(handlers) } },
+    select: { id: true, type: true, bookId: true, userId: true, finishedAt: true },
+  });
+  for (const { id, type, bookId, userId, finishedAt } of lost) {
+    if (type.startsWith("preview.") && !(bookId && (await db.book.count({ where: { id: bookId, status: UNPAID } })))) continue;
+    const again = await db.generationJob.count({ where: { type, bookId, userId, createdAt: { gt: finishedAt ?? now } } });
+    if (!again) await db.generationJob.updateMany({ where: { id, status: "failed" }, data: { status: "queued", error: null, finishedAt: null, attempts: { decrement: 1 } } });
+  }
+}
+
 export async function runJob(job: GenerationJob) {
   const handler = handlers[job.type as JobType];
   if (!handler) {
-    await fail(job, new Error(`No handler for job type ${job.type}`), {
+    await fail(job, new Error(`${NO_HANDLER} ${job.type}`), {
       permanent: true,
     });
     return;
   }
   if (job.userId && AI_JOB_SET.has(job.type)) {
-    const holdUp = await paidJobProblem(job.userId, job.bookId);
+    const holdUp = await paidJobProblem(job.userId, job);
     if (holdUp === "blocked") {
       // A blocked account's AI work doesn't run (blocking stops its queued jobs; this catches the rest).
       await fail(job, new Error("This account was blocked."), { permanent: true });
@@ -211,6 +234,7 @@ export async function reclaimAbandonedJobs(now = new Date()) {
     log.warn(`Job ${job.type} ${job.id} failed: its worker stopped on every try`, { attempts: job.attempts });
     await onJobGaveUp(job, new Error(reason)).catch((err) => log.error("Clean-up after an abandoned job failed", { jobId: job.id, err: errorMessage(err) }));
   }
+  await takeBackUnknown(now);
   return { requeued: await reclaimExpired(now), failed: exhausted.length };
 }
 
@@ -280,13 +304,16 @@ async function onJobGaveUp(job: GenerationJob, _err: unknown) {
     const { bookCheckGaveUp } = await import("./handlers/bookCheck");
     await bookCheckGaveUp(job, _err);
   } else if (job.type === "book.set") {
-    // No set picture: the pages are drawn with the set's words only.
-    const { setGaveUp } = await import("./handlers/illustrate");
+    // The pages go ahead with the drawings there are, and the set's words for the rest.
+    const { setGaveUp } = await import("./handlers/set");
     await setGaveUp(job);
   } else if (job.type === "book.batch" || job.type === "book.batch.poll") {
     // The overnight batch couldn't be sent or checked: draw the pictures the normal way.
     const { batchGaveUp } = await import("./handlers/batch");
     await batchGaveUp(job);
+  } else if ((job.type === "preview.words" || job.type === "preview.picture") && job.bookId) {
+    const { tellIfStopped } = await import("../books/preview");
+    await tellIfStopped(job.bookId);
   } else if (job.type === "book.cover" && job.bookId) {
     const { maybeFinalizeBook } = await import("./handlers/finalize");
     await maybeFinalizeBook(job.bookId);
@@ -322,7 +349,7 @@ const isPrintRender = (job: Pick<GenerationJob, "type">) => PRINT_RENDER_JOBS.in
  * the whole-book check and collecting overnight pictures (all image work) wait until it is done.
  * PRINT_RENDER_SIDE_JOBS "all" lifts this (anything but a second render).
  */
-export const LIGHT_JOBS: JobType[] = ["book.outline", "book.pages", "book.artdirect", "page.revise", "book.finalize", "export.validate", "order.submit", "order.status", "account.sweep", "book.sweep", "story.draft"];
+export const LIGHT_JOBS: JobType[] = ["preview.words", "book.outline", "book.pages", "book.artdirect", "page.revise", "book.finalize", "export.validate", "order.submit", "order.status", "account.sweep", "book.sweep", "story.draft"];
 
 /** What a slot may claim now: beside a print render, while print renders wait for memory, or anything. */
 export function claimFilter(printing: boolean, holdPrints: boolean): { only?: JobType[]; skip?: JobType[] } {

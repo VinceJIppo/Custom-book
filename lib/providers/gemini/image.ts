@@ -20,7 +20,7 @@
 import sharp from "sharp";
 import { editImages, referenceImages, sheetImages, type BatchImageProvider, type BatchItem, type BatchReadOptions, type BatchResult, type BatchState, type CharacterSheetRequest, type EditRequest, type IllustrationRequest, type ImageProvider } from "../image/types";
 import { buildCharacterSheetPrompt, buildEditPrompt, buildIllustrationPrompt, nearestAspect } from "../image/prompt";
-import { afterPaid, PermanentProviderError, type ImageData, type Usage, type WithUsage } from "../types";
+import { afterPaid, PermanentProviderError, ProviderAuthError, type ImageData, type Usage, type WithUsage } from "../types";
 
 export const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
 export const GEMINI_API_REVISION = "2026-05-20";
@@ -154,6 +154,8 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
       const msg = `Gemini image request failed (HTTP ${res.status}): ${detail}`;
       // 429 and 5xx are worth retrying; other client errors will fail again.
       if (res.status === 429 || res.status >= 500) throw new Error(msg);
+      // The key, the account or the model is refused: nothing to do with this picture.
+      if ([401, 402, 403, 404].includes(res.status) || /api[ _]key/i.test(detail)) throw new ProviderAuthError(msg);
       throw new PermanentProviderError(msg);
     }
     const json = (await res.json()) as { steps?: Array<{ type: string; content?: ContentBlock[] }>; output_image?: ContentBlock };
@@ -187,7 +189,7 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
     for (let i = 0; i < input.count; i++) {
       // A later option that fails still owes the options already drawn.
       const r = await afterPaid(i ? { provider: this.name, model: this.model, imageCalls: i, costUsd: Math.round(cost * 1e6) / 1e6 } : undefined, () =>
-        this.call(buildCharacterSheetPrompt({ ...input, variant: (input.firstVariant ?? 0) + i, hasPrevious: !!input.previous, hasPhotos: input.photos.length > 0, fromDrawing: !!input.drawing }), sheetImages(input), 3 / 2, "2K"),
+        this.call(buildCharacterSheetPrompt({ ...input, variant: (input.firstVariant ?? 0) + i, hasPrevious: !!input.previous, hasPhotos: input.photos.length > 0, fromDrawing: !!input.drawing, hasPainted: !!input.painted }), sheetImages(input), 3 / 2, input.size ?? "2K"),
       );
       results.push(r.value);
       cost += r.usage.costUsd;
@@ -201,7 +203,7 @@ export class GeminiImageProvider implements ImageProvider, BatchImageProvider {
   }
 
   editIllustration(input: EditRequest): Promise<WithUsage<ImageData>> {
-    const prompt = buildEditPrompt({ instruction: input.instruction, style: input.style, childName: input.childName, hasCharacterRef: !!input.characterRef, textZone: input.textZone, heroNewborn: input.heroNewborn, heroGrows: input.heroGrows, heroRides: input.heroRides, heroSpecies: input.heroSpecies, heroGrownUp: input.heroGrownUp, keep: input.keep, cast: input.cast });
+    const prompt = buildEditPrompt({ instruction: input.instruction, style: input.style, childName: input.childName, hasCharacterRef: !!input.characterRef, textZone: input.textZone, heroNewborn: input.heroNewborn, heroGrows: input.heroGrows, heroRides: input.heroRides, heroSpecies: input.heroSpecies, heroGrownUp: input.heroGrownUp, keep: input.keep, heroUsual: input.heroUsual, cast: input.cast, others: input.others });
     const aspect = input.image.width && input.image.height ? input.image.width / input.image.height : 1;
     return this.call(prompt, editImages(input), aspect, this.sizeFor(input.targetPx));
   }

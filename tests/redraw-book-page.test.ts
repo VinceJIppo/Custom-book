@@ -96,7 +96,7 @@ describe("the Redraw the whole book card and action", () => {
     resetConfigCache();
     resetProviders({ vision: { name: "fake", model: "m", checkPhoto: async () => ({ value: { faces: 1, ok: true, problems: [] }, usage: { provider: "fake", costUsd: 0 } }), checkPage: async () => ({ value: { likeness: null, story: { score: 1, missing: [] }, ok: true }, usage: { provider: "fake", costUsd: 0 } }) } });
     try {
-      expect(card(await page(adminBook))).toContain(`then draws a new set picture, every page and the cover and looks over the whole book at the end, for about $${wholeRedrawEstimate(12).totalUsd.toFixed(2)}.`);
+      expect(card(await page(adminBook))).toContain(`then draws the places, clothes and made-up characters its pages copy, every page and the cover and looks over the whole book at the end, for about $${wholeRedrawEstimate(12).totalUsd.toFixed(2)}.`);
     } finally {
       process.env.SET_PICTURE = "false";
       resetConfigCache();

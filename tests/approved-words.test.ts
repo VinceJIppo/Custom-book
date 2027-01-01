@@ -2,10 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { approvedWords, nothingToWrite, whoIsInTheCar, withWritten, writtenProblems } from "@/lib/books/approvedWords";
 import { AnthropicStoryProvider } from "@/lib/providers/anthropic/story";
 import { completeGuide, RIDING_NEWBORN_SPECIES } from "@/lib/books/appearance";
-import { approvedPlan, approvedWordsPrompt, artDirectionPrompt, describeContext, revisePrompt } from "@/lib/providers/anthropic/storyPrompts";
+import { approvedPlan, approvedWordsPrompt, artDirectionPrompt, describeContext, openingPrompt, revisePrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
 import type { StoryContext } from "@/lib/providers/story/types";
+import { OpeningSchema } from "@/lib/schemas/opening";
+import { keepPlan } from "@/lib/books/opening";
 import type { CastMemberSnapshot } from "@/lib/schemas/child";
 import { DEFAULT_STORY_LENGTH } from "@/lib/schemas/book";
 import { ApprovedWordsSchema, babyRides, ThemeConfigSchema } from "@/lib/schemas/theme";
@@ -279,7 +281,7 @@ describe("what the writer is asked", () => {
 
   it("plans the book from the words, keeps them in every step, and talks to the baby on a page changed later", () => {
     const ctx = ctxFor([mama, daddy], { dreams: ["A vet"] });
-    for (const step of ["plan", "write", "edit", "rewrite", "parent"] as const) {
+    for (const step of ["plan", "opening", "write", "edit", "rewrite", "parent"] as const) {
       const block = approvedPlan(ctx, step);
       expect(block, step).toContain("APPROVED WORDS");
       expect(block, step).toContain(APPROVED[13]);
@@ -296,6 +298,82 @@ describe("what the writer is asked", () => {
     expect(own[4]).toContain("A vet");
     expect(own[17]).toMatch(/A vet.*"So who is this\?" whispered Mama\.$/);
     expect(own[18]).toBe(APPROVED[18]);
+  });
+});
+
+describe("its cover and first pages, made before the book is bought", () => {
+  const scene = (action: string) => ({ action, characters: ["Rosie (baby)", "Daddy (grown-up)"], setting: "the hall", mood: "warm", framing: "medium", mustShow: ["a row of hooks"], continuity: "", place: "hall" });
+  /** What the writer might send back: its own title, and its own words on both pages. */
+  const sent = {
+    plan: "Daddy puts up hooks and the family brings Rosie home very slowly, guessing who she might be one day.",
+    title: "Rosie Comes Home",
+    promises: ["The hat is green."],
+    characters: [{ name: "Rosie", species: "a newborn baby", look: "a tiny baby in a green hat" }],
+    world: "A chilly, bright morning in a small town.",
+    places: [{ id: "hall", name: "the hall", indoor: true, layout: "The red door on the left and a long row of hooks beside it.", spots: [] }],
+    coverScene: scene("Daddy holds Rosie by the hooks"),
+    pages: [
+      { pageNumber: 1, text: "Dad hung some hooks for you.", summary: "Daddy hangs hooks.", scene: scene("Daddy hangs up a hat"), layout: "imageTop", textZone: "bottom" },
+      { pageNumber: 2, text: "Mama put a yellow hat on you, brand new.", summary: "The little hat goes on.", scene: scene("Mama pulls the hat down"), layout: "fullBleed", textZone: "bottom" },
+    ],
+  };
+  const opened = async (ctx: StoryContext) => {
+    const p = new AnthropicStoryProvider({ apiKey: "test", model: "test" } as never);
+    let asked = "";
+    let notes: string[] = [];
+    (p as unknown as { claude: unknown }).claude = {
+      generate: async (o: { build: () => string; softCheck: (x: unknown) => string[] }) => {
+        asked = o.build();
+        const value = OpeningSchema.parse(sent);
+        notes = o.softCheck(value);
+        return { value, usage: { provider: "anthropic", costUsd: 0.05 } };
+      },
+    };
+    return { opening: (await p.writeOpening(ctx)).value, asked, notes, p };
+  };
+
+  it("keep the approved words, whatever the writer sends back, and so does the rest of the book", async () => {
+    const ctx = ctxFor([mama, daddy], { dreams: ["A vet"] });
+    const { opening, asked, notes } = await opened(ctx);
+    expect(opening.pages.map((p) => p.text)).toEqual(APPROVED.slice(0, 2));
+    expect(notes).toEqual([]);
+    expect(asked).toContain("APPROVED WORDS");
+    expect(asked).toContain("Pages 1 and 2 are exactly the words above, and so is the title");
+    // Bought: the words are the same ones, with the family's own dream still to write.
+    const p = new AnthropicStoryProvider({ apiKey: "test", model: "test" } as never);
+    const rest = approvedWords(ctx)!.list!.rest;
+    const generate = vi.fn().mockResolvedValue({ value: { pages: [{ pageNumber: 5, text: `At the first red light, you squeaked. "Maybe you'll be a vet," whispered Mama.` }, { pageNumber: 18, text: `There was no vet under it. ${rest}` }], dedication: "", backCoverBlurb: "" }, usage: { provider: "anthropic", costUsd: 0.05 } });
+    (p as unknown as { claude: unknown }).claude = { generate };
+    const outline = keepPlan((await new MockStoryProvider().generateOutline(ctx)).value, opening);
+    const whole = (await p.writeManuscript(outline, { ...ctx, opening })).value.pages.map((x) => x.text);
+    expect(whole.filter((t, i) => t !== APPROVED[i])).toHaveLength(2);
+  });
+
+  it("change only for what a family asked for, and stay as the family saw them in the whole book", async () => {
+    const ctx = ctxFor([mama, daddy], { instructions: "The hat is yellow, not green" });
+    const { opening, asked } = await opened(ctx);
+    expect(asked).toContain('- The parent asked: "The hat is yellow, not green"');
+    expect(opening.pages[1].text).toBe("Mama put a yellow hat on you, brand new.");
+    const p = new AnthropicStoryProvider({ apiKey: "test", model: "test" } as never);
+    let told = "";
+    const generate = vi.fn(async (o: { build: () => string }) => {
+      told = o.build();
+      return { value: { pages: [{ pageNumber: 2, text: "Another page two altogether." }, { pageNumber: 17, text: "Inside it was warm, and Mama lifted off your little yellow hat." }], dedication: "", backCoverBlurb: "" }, usage: { provider: "anthropic", costUsd: 0.05 } };
+    });
+    (p as unknown as { claude: unknown }).claude = { generate };
+    const outline = keepPlan((await new MockStoryProvider().generateOutline(ctx)).value, opening);
+    const whole = (await p.writeManuscript(outline, { ...ctx, opening })).value.pages.map((x) => x.text);
+    expect(told).toContain("Mama put a yellow hat on you, brand new.");
+    expect(whole[1]).toBe("Mama put a yellow hat on you, brand new.");
+    expect(whole[16]).toContain("yellow hat");
+  });
+
+  it("are asked for like any other opening, with nothing of the usual advice on how a story starts", () => {
+    const text = openingPrompt(ctxFor([mama, daddy]));
+    expect(text).toContain("Pages 1 and 2 hold what is approved for them above");
+    expect(text).not.toContain("Page 1 opens on");
+    expect(text).not.toMatch(/[\u2013\u2014]/);
+    expect(approvedPlan(ctxFor([mama, daddy]), "opening")).not.toMatch(/[{}]/);
   });
 });
 

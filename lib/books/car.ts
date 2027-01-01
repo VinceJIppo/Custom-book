@@ -6,9 +6,10 @@ import { placeId } from "./state";
  * comes out seen from the side and cut open, with every seat in a row of its own and the baby facing the
  * way it drives. So it is a thing, never a place, and while the baby is in it each picture takes one of two views.
  *
- * Those two come from 14 test pictures (2027-01-01). From outside, the painter turned the baby's seat the wrong
- * way round in 6 of 9 (straight from the side every time, even told left and right outright). From inside,
- * looking forward, and through an open back door, it was right in 5 of 5.
+ * Those two come from 17 test pictures (2027-01-01). From outside, the painter turned the baby's seat the wrong
+ * way round in 6 of 9 (straight from the side every time, even told left and right outright). From inside and
+ * through an open back door it was right in 6 of 8. Words alone are not enough: with a picture of the empty back
+ * seat to copy it was right in 6 of 6 (workshop/story-reliability/evidence), which this does not do yet.
  */
 
 /** How the picture check starts a car mistake. */

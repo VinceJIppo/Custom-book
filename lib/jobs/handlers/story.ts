@@ -12,6 +12,8 @@ import { heroIsGrownUp, heroIsPet } from "../../schemas/child";
 import type { JobOutcome } from "../types";
 import { afterPaid, PermanentProviderError, sumUsage, type Usage, type WithUsage } from "../../providers/types";
 import { applySetup } from "../../books/setup";
+import { keepPlan, keepSetup, keepWords } from "../../books/opening";
+import { keepPainted, openingToKeep, paintedFor, paintedOpening, paintedPage } from "../../books/preview";
 import type { DraftCheckpoint, ManuscriptResult } from "../../providers/story/types";
 import type { StoryPagesResult } from "../../schemas/story";
 import { notifyStoryReady } from "../../books/notify";
@@ -29,7 +31,9 @@ async function loadBook(job: GenerationJob) {
 
 export async function outlineHandler(job: GenerationJob): Promise<JobOutcome> {
   const book = await loadBook(job);
-  const ctx = await storyContextWithLooks(book, storyContextFor(book));
+  // What the parent saw before buying it stays: the title, the people and the first pages (lib/books/opening.ts).
+  const opening = await openingToKeep(book.id);
+  const ctx = { ...(await storyContextWithLooks(book, storyContextFor(book))), ...(opening ? { opening } : {}) };
   let outline = outlineFor(book);
   const provider = getStoryProvider();
   // Only calls that returned; a step that fails after them (a save, the setup step) still owes them.
@@ -40,9 +44,10 @@ export async function outlineHandler(job: GenerationJob): Promise<JobOutcome> {
       usages.push(res.usage);
       // Every theme character and the pet get a stated kind of animal, even if the plan left them out,
       // and a real grown-up's entry is named by what the words call them ("Mom", never "Mom Jess").
-      outline = { ...res.value, characters: realPeopleInGuide(completeGuide(res.value.characters, ctx), ctx) };
-      // Approved words come with their title, unless the parent asked for changes to an earlier version.
-      const title = ctx.options.storyFeedback ? null : approvedWords(ctx)?.title;
+      const planned = keepPlan(res.value, opening);
+      outline = { ...planned, characters: realPeopleInGuide(completeGuide(planned.characters, ctx), ctx) };
+      // Approved words come with their title, unless the parent asked for changes to an earlier version (or saw its first pages with one).
+      const title = opening || ctx.options.storyFeedback ? null : approvedWords(ctx)?.title;
       if (title) outline.title = title;
       // Saved before the setup step, so a retry doesn't plan the spine again.
       await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue, title: outline.title } });
@@ -53,7 +58,7 @@ export async function outlineHandler(job: GenerationJob): Promise<JobOutcome> {
       // The setup agent plans the opening: the hero's world, what goes wrong, and why they set off.
       const res = await provider.planSetup(outline, ctx);
       usages.push(res.usage);
-      outline = applySetup(outline, res.value);
+      outline = applySetup(outline, keepSetup(res.value, opening));
       await db.book.update({ where: { id: book.id }, data: { outline: outline as unknown as Prisma.InputJsonValue } });
     }
     await enqueue("book.pages", {}, { userId: book.userId, bookId: book.id });
@@ -74,13 +79,16 @@ async function patchOutline(bookId: string, patch: Record<string, unknown>) {
 
 export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
   const book = await loadBook(job);
-  const ctx = await storyContextWithLooks(book, storyContextFor(book));
+  const opening = await openingToKeep(book.id);
+  const ctx = { ...(await storyContextWithLooks(book, storyContextFor(book))), ...(opening ? { opening } : {}) };
   const outline = outlineFor(book);
   if (!outline) throw new PermanentProviderError("Book has no outline yet");
   const raw = (book.outline ?? {}) as { draft?: DraftCheckpoint | null };
   const review = getConfig().STORY_REVIEW;
   // Written the same way either way: a sample made with all the others goes on to its pictures by itself.
   const wait = waitsToBeRead(book);
+  // With no reading first, the plans made below are final, so they are made around the pictures there are.
+  const painted = opening && !review ? await paintedOpening(book, opening.pages) : null;
   // Progress is saved after every stage, so a retry picks up where it stopped.
   const opts = {
     resume: raw.draft ?? null,
@@ -89,8 +97,9 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
   };
   const provider = getStoryProvider();
   // With story review on, picture plans wait until the parent approves the words.
-  const result = review ? await provider.writeManuscript(outline, ctx, opts) : await provider.generatePages(outline, ctx, opts);
-  const { value, usage } = result as WithUsage<ManuscriptResult & Partial<StoryPagesResult>>;
+  const result = review ? await provider.writeManuscript(outline, ctx, opts) : await provider.generatePages(outline, painted ? { ...ctx, ...paintedFor(painted) } : ctx, opts);
+  const { value: made, usage } = result as WithUsage<ManuscriptResult & Partial<StoryPagesResult>>;
+  const value = { ...made, pages: keepWords(made.pages, opening) };
   const dedication = ctx.options.dedication || value.dedication;
   // "This book belongs to": the child, for a pet's own book the family's first child (or a line to write
   // a name on), and for a grandparent's book the grandparents who star in it ("Grandma and Grandpa").
@@ -104,7 +113,7 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
     const art = value.coverScene ? applyPlans(withEveryGrandkid(value as StoryPagesResult, ctx), value.pages, planNames(ctx, outline.characters, value.set)) : null;
     const pages = (art?.pages ?? value.pages) as Array<{ pageNumber: number; scene?: unknown; layout?: string; textZone?: string }>;
     // Every provider's plans get the layouts this book can print (the vignette looks use one layout).
-    const planned = new Map(settleLayouts(pages, book.style).map((p) => [p.pageNumber, p]));
+    const planned = new Map(settleLayouts(art ? keepPainted(art.pages, painted) : pages, book.style).map((p) => [p.pageNumber, p]));
     return db.$transaction(async (tx) => {
       // The book (or its child) was deleted while the words were written: nothing to save, but the words are still charged.
       if (!(await tx.book.findUnique({ where: { id: book.id }, select: { id: true } }))) return false;
@@ -127,6 +136,7 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
             layout: plan?.layout ?? "fullBleed",
             textZone: plan?.textZone ?? "bottom",
             imageStatus: "pending",
+            ...paintedPage(painted, p.pageNumber),
           };
         }),
         { bookId: book.id, index: 3 + value.pages.length, kind: "theEnd", layout: "theEnd", text: "The End", textZone: "bottom" },
@@ -137,18 +147,20 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
       if (art) {
         // The illustrator reads the summary before every page.
         // artText: the words the picture plans were made for, so later edits know to refresh them.
-        // set: the book's land, places, props and continuity plan; setPlate: its set picture, drawn before the pages (lib/books/set.ts).
+        // set: the book's land, places, props and continuity plan; setPlate and references: the drawings every page
+        // copies, made before the pages (lib/books/set.ts, lib/books/references.ts).
         // bookCheckKey: these plans get one look at the whole book once their pictures are drawn (lib/jobs/handlers/bookCheck.ts).
-        Object.assign(next, { coverScene: art.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])), set: art.set, setPlate: null, bookCheckKey: newBookCheckKey(), bookCheck: null });
+        Object.assign(next, { coverScene: painted?.cover ? painted.opening.coverScene : art.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])), set: art.set, setPlate: null, references: null, bookCheckKey: newBookCheckKey(), bookCheck: null });
       }
-      await tx.book.update({ where: { id: book.id }, data: { dedication, backBlurb: value.backCoverBlurb, outline: next as Prisma.InputJsonValue } });
+      if (painted?.cover) Object.assign(next, { coverFit: "below-title", coverVersion: book.version });
+      await tx.book.update({ where: { id: book.id }, data: { dedication, backBlurb: value.backCoverBlurb, ...(painted?.cover ? { coverImageKey: painted.cover } : {}), outline: next as Prisma.InputJsonValue } });
       if (review && !wait) {
         await enqueue("book.artdirect", {}, { userId: book.userId, bookId: book.id }, tx);
       } else if (review) {
         // Stop here: the parent (an admin, for a sample book) reads and can edit the words before any picture is paid for.
         await tx.book.update({ where: { id: book.id }, data: { status: "story_review" } });
       } else {
-        await queuePictures(book, tx);
+        await queuePictures(painted?.cover ? { ...book, coverImageKey: painted.cover } : book, tx);
       }
       return true;
     });

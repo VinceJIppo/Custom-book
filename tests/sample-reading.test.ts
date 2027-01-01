@@ -118,7 +118,7 @@ describe("recording the published samples", () => {
     expect(new Set(speak.mock.calls.map(([r]) => r.voice))).toEqual(new Set([SAMPLE_VOICE]));
     const book = (await sampleBook("lumas-glow"))!;
     expect(book.voice).toEqual(Object.fromEntries(clipsOf(view()).map((c) => [c.spot, `/samples/lumas-glow/voice/${c.file}`])));
-    expect({ ...book, voice: undefined }).toEqual({ ...JSON.parse(JSON.stringify(view())), voice: undefined });
+    expect({ ...book, voice: undefined }).toEqual({ ...JSON.parse(JSON.stringify(view())), voice: undefined, voiceSpeed: 1 });
     // Its cost is the site's own.
     expect(await spent()).toEqual(Array(2).fill({ ours: true, kind: "sample.voice", usd: 0.07 }));
     await readSamples();

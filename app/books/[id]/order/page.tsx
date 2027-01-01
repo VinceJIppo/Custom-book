@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 export default async function OrderBook({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ cancelled?: string; error?: string }> }) {
   const user = await requireOnboardedUser();
   const bookId = (await params).id;
-  const own = await db.book.findFirst({ where: { id: bookId, userId: user.id }, include: { child: { select: { firstName: true, nickname: true } } } });
+  const own = await db.book.findFirst({ where: { id: bookId, userId: user.id }, include: { child: { select: { firstName: true, nickname: true } }, preview: { select: { title: true } } } });
   if (!own) notFound();
   if (await needsBuying(own, user.email)) {
     const [coupon, reversed, approved] = await Promise.all([couponBox(user.id), reversedPayment(bookId), wordsApproved(bookId)]);
@@ -128,10 +128,14 @@ const NEXT_STEPS: Record<string, string[]> = {
   story_review: ["You read the story and change any words you like.", "You approve the words and we paint every page."],
   ready: [],
 };
+/** The same for a book whose first pages are written already (lib/books/preview.ts). */
+const REST_STEPS = ["We write the rest of the story around its first pages. You read it and change any words you like.", "You approve the words and we paint the other pages."];
 const CARRY_ON = ["We carry on with the book from where it stopped."];
 
+type BookToBuy = Book & { preview?: { title: string | null } | null };
+
 /** Buying a book before it is written (lib/books/paid.ts): what it is, what happens next, then address, shipping and payment. */
-function BuyBook({ book, star, email, coupon, disputed, approved, cancelled }: { book: Book; star: string; email: string; coupon: CouponForBox; disputed: boolean; approved: boolean; cancelled: boolean }) {
+function BuyBook({ book, star, email, coupon, disputed, approved, cancelled }: { book: BookToBuy; star: string; email: string; coupon: CouponForBox; disputed: boolean; approved: boolean; cancelled: boolean }) {
   const providers = activeProviderNames();
   const payment = paymentNote(email);
   return (
@@ -162,14 +166,14 @@ function BuyBook({ book, star, email, coupon, disputed, approved, cancelled }: {
   );
 }
 
-function BuyForm({ book, email, coupon, approved }: { book: Book; email: string; coupon: CouponForBox; approved: boolean }) {
+function BuyForm({ book, email, coupon, approved }: { book: BookToBuy; email: string; coupon: CouponForBox; approved: boolean }) {
   const providers = activeProviderNames();
   return (
     <>
       <section className="ss-card">
         <h2 className="title mb-3">What happens next</h2>
         <ol className="list-decimal space-y-2 pl-5">
-          {(NEXT_STEPS[book.status] ?? CARRY_ON).map((s) => (
+          {(book.status === UNPAID && book.preview?.title ? REST_STEPS : (NEXT_STEPS[book.status] ?? CARRY_ON)).map((s) => (
             <li key={s}>{s}</li>
           ))}
           <li>You have {LOOK_OVER_HOURS} hours to look through the finished book and change any picture that isn&apos;t right.</li>

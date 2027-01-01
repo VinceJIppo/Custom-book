@@ -3,7 +3,8 @@ import type { Book } from "@prisma/client";
 import { db } from "../db";
 import { changesFailedAt, picturesMissing } from "./missing";
 import { LOOK_OVER_HOURS, timeLeft } from "./lookOver";
-import { titleBeforeWriting, unpaidProblem, waitingOrderFor } from "./paid";
+import { readOpening } from "./opening";
+import { titleBeforeWriting, UNPAID, unpaidProblem, waitingOrderFor } from "./paid";
 import { isTestOrder, TEST_ORDER_LINE } from "../orders/status";
 import { isHouseAccount, isSamplesEmail } from "../samples/account";
 import { getConfig } from "../config";
@@ -129,6 +130,49 @@ export async function notifyStoryReady(bookId: string) {
     });
   } catch (err) {
     log.warn("Story ready email failed", { bookId, err: errorMessage(err) });
+  }
+}
+
+/** "Your first pages are ready": the cover and first pages of a book that isn't bought yet (lib/books/preview.ts). */
+export async function notifyPreviewReady(bookId: string) {
+  try {
+    const book = await db.book.findUnique({ where: { id: bookId }, include: { user: true, preview: true } });
+    const opening = readOpening(book?.preview?.opening);
+    // Bought meanwhile: the whole book is on its way, with its own emails.
+    if (!book || !opening || book.status !== UNPAID || !canEmail(book.user.email)) return;
+    const link = `${getConfig().APP_URL.replace(/\/$/, "")}/books/${book.id}`;
+    const line = `The cover and first two pages of "${opening.title}" are painted. Have a look, and buy the book when you want the rest of the story.`;
+    await getEmailProvider().send({
+      to: book.user.email,
+      subject: `Your first pages are ready: ${opening.title}`,
+      text: `${line}\n\n${link}`,
+      html: brandedHtml({ preheader: line, eyebrow: "First pages", heading: "Your first pages are ready", lines: [line], button: { label: "See your pages", href: link }, signoff: true }),
+      idempotencyKey: `preview-ready-${book.id}`,
+    });
+  } catch (err) {
+    log.warn("First pages email failed", { bookId, err: errorMessage(err) });
+  }
+}
+
+/** Something of a book's first pages failed on every try. They were told we'd email when they're ready, so they hear about this too. */
+export async function notifyPreviewStopped(bookId: string) {
+  try {
+    const book = await db.book.findUnique({ where: { id: bookId }, include: { user: true, preview: true } });
+    if (!book?.preview || book.status !== UNPAID || !canEmail(book.user.email)) return;
+    const link = `${getConfig().APP_URL.replace(/\/$/, "")}/books/${book.id}`;
+    const title = titleBeforeWriting(book);
+    const lines = [`Something went wrong on our side while we were making the first pages of "${title}". Nothing you chose is lost.`, "Open your book and choose Try again. It's free, and we only make what is missing."];
+    // Two steps that stop together send one email, and one that stops again after "Try again" sends another.
+    const tries = await db.rateEvent.count({ where: { kind: "preview.retry", key: book.id } });
+    await getEmailProvider().send({
+      to: book.user.email,
+      subject: `Your first pages need another try: ${title}`,
+      text: `${lines.join("\n\n")}\n\n${link}`,
+      html: brandedHtml({ preheader: lines[0], eyebrow: "First pages", heading: "Your first pages need another try", lines, button: { label: "Open your book", href: link }, signoff: true }),
+      idempotencyKey: `preview-stopped-${book.id}-${tries}`,
+    });
+  } catch (err) {
+    log.warn("Email about first pages that stopped failed", { bookId, err: errorMessage(err) });
   }
 }
 

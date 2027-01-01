@@ -196,6 +196,8 @@ describe("a journey story's pictures", () => {
     // With no home known at all, every outdoor page keeps the land.
     const unknown = { outline: { set: (book.outline as { set: object }).set } } as unknown as Parameters<typeof sceneSet>[0];
     expect((await sceneSet(unknown, { theme: saga }, scene("river"), 9)).world).not.toBe("");
+    // The cover never does: one painted before the book is bought has no home picture yet (lib/books/preview.ts).
+    expect((await sceneSet(unknown, { theme: saga }, scene(""), null)).world).toBe("");
     // Any other story keeps the land on every outdoor page.
     const other = await sceneSet(book, { theme: { ...saga, journey: undefined } }, scene("river"), 9);
     expect(other.world).not.toBe("");

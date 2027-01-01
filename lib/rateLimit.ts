@@ -22,6 +22,7 @@ export type RateKind =
   | "moderation.check"
   | "moderation.unfunded"
   | "book.retry"
+  | "preview.retry"
   | "book.start"
   | "admin.approval.email"
   | "admin.alert"

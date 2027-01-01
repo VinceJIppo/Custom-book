@@ -12,7 +12,7 @@ import { GeminiImageProvider } from "@/lib/providers/gemini/image";
 import type { Scene } from "@/lib/schemas/story";
 import type { StoryContext } from "@/lib/providers/story/types";
 import { drainQueue } from "@/lib/jobs/runner";
-import { setHandler } from "@/lib/jobs/handlers/illustrate";
+import { setHandler } from "@/lib/jobs/handlers/set";
 import { resetProviders } from "@/lib/providers/registry";
 import { resetConfigCache } from "@/lib/config";
 import { listThemesForUser, syncBuiltInThemes } from "@/lib/themes";
@@ -95,7 +95,7 @@ describe("the set picture: drawn once before the pages, matched by every page", 
     expect(await jobsOf(bookId, "page.illustrate")).toHaveLength(0);
     expect(await jobsOf(bookId, "book.cover")).toHaveLength(0);
     // The progress panel says why the pages wait.
-    expect((await getBookProgress(bookId, 12)).steps[2].detail).toBe("Painting the story's main place first so every page matches it");
+    expect((await getBookProgress(bookId, 12)).steps[2].detail).toBe("Painting the places, clothes and characters every page will match");
 
     await drainQueue();
     const book = await bookOf(bookId);
@@ -173,7 +173,7 @@ describe("the set picture: drawn once before the pages, matched by every page", 
     const book = await bookOf(bookId);
     expect(plateOf(book)).toEqual({ failed: true });
     expect(book.status).toBe("ready");
-    expect((await jobsOf(bookId, "book.set"))[0].status).toBe("failed");
+    expect((await jobsOf(bookId, "book.set"))[0]).toMatchObject({ status: "succeeded", result: { skipped: 1 } });
     expect(pictureReqs()).toHaveLength(13);
     expect(pictureReqs().every((r) => !r.set?.plate && r.set?.world)).toBe(true);
   });
@@ -328,14 +328,15 @@ describe("what each picture is told about the set", () => {
     expect(once.place).toBeUndefined();
   });
 
-  it("indoor pages get no land and no set picture; the cover gets the land and the set picture only", async () => {
+  it("indoor pages get no land and no set picture; the cover gets the land, the set picture and the props its own plan names", async () => {
     const book = bookWith({ key: jpeg, placeId: "bend" });
     const kitchen = await sceneSet(book, ctx, scene({ place: "kitchen" }), 5);
     expect(kitchen).toMatchObject({ world: "", indoor: true, place: { name: "the kitchen" }, props: [] });
     expect(kitchen.plate).toBeUndefined();
     const cover = await sceneSet(book, ctx, scene({ place: "bend", action: "Teddy by the round rock" }), null);
-    expect(cover).toMatchObject({ world: set.world, indoor: false, props: [], plate: { same: false } });
+    expect(cover).toMatchObject({ world: set.world, indoor: false, props: [{ name: "the round rock", here: true }], plate: { same: false } });
     expect(cover.place).toBeUndefined();
+    expect((await sceneSet(book, ctx, scene({ place: "bend", action: "Teddy on the trail" }), null)).props).toEqual([]);
   });
 
   it("never sends a mock's SVG set picture to Gemini, and a missing, failed or switched-off set picture leaves the words", async () => {

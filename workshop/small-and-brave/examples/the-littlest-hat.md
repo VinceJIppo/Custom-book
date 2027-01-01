@@ -55,7 +55,8 @@ Page 18 always names what the family chose. A guess is always a "maybe", never a
 - In every daydream a grown-up holds the baby, head supported and face clear. The baby never sits up or holds anything, and no hat covers the face.
 - In the car, the seat is in the back and faces backward, with snug straps and no coat, blanket or toy around the baby. When the car pulls over, the baby stays buckled.
 - The car is always whole. The first sample showed it cut open from the side, with the baby facing forward and Mama in a row of her own, so each picture with the baby in the car now takes one of two views (`lib/books/car.ts`): from the rear window looking forward, or through the open back door while it is parked. On pages 4, 11 and 15 the bus, the duck, the town and home show through the windows.
-- **Why never from outside:** in 14 test pictures on 2027-01-01 ($0.47), the baby's seat came out the wrong way round in 6 of the 9 seen from outside, and in none of the 5 seen from inside or through the open door.
+- **Why never from outside:** in 17 test pictures on 2027-01-01 ($0.57), the baby's seat came out the wrong way round in 6 of the 9 seen from outside, and in 2 of the 8 seen from inside or through the open door.
+- **What works every time so far:** a picture of the empty back seat for the painter to copy. All 6 pages painted from one came out right ($0.25). It is not in the app yet: `workshop/story-reliability/PLAYBOOK.md`, first fix.
 - In the back there is one seat: the baby's car seat, with Mama right next to it.
 - Everyone stays in the car until they are home, so the baby is never alone in it.
 - The green hat is plain and round on top. (A painter told "no pom-pom" paints one.)
@@ -107,4 +108,4 @@ Built and put on the live site on 2026-12-31.
 - **Tried with the real writer** on 2026-12-31, for two families: `../littlest-hat-real-run.md`. Its card pictures are painted too ($0.10).
 - **Its sample book:** the owner made the first one on 2027-01-01. It has the old 16 pages, and its car pictures were wrong (see The Pictures), so it needs Start over on the Sample books page, for about $4.33 by the app's own estimate.
 - **If the painter still turns the baby's seat round,** the picture check is asked to spot it, and that page is painted once more by itself.
-- **Still to do:** paint test pictures of pages 4, 11 and 15 looking out from inside the car. Then the owner starts the sample over, reads it and publishes it.
+- **Still to do:** give the app the back seat picture to copy. Then the owner starts the sample over, reads it and publishes it.

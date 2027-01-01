@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { ThemeConfigSchema, type StoryPlan, type ThemeConfig } from "@/lib/schemas/theme";
-import { approvedPlan, blindReadPrompt, editorPrompt, fullRewritePrompt, manuscriptPrompt, outlinePrompt, rewritePrompt, setupPrompt } from "@/lib/providers/anthropic/storyPrompts";
+import { approvedPlan, blindReadPrompt, editorPrompt, fullRewritePrompt, manuscriptPrompt, openingPrompt, outlinePrompt, rewritePrompt, setupPrompt } from "@/lib/providers/anthropic/storyPrompts";
 import { MockStoryProvider } from "@/lib/providers/story/mock";
 import type { StoryContext } from "@/lib/providers/story/types";
 import type { CastMemberSnapshot } from "@/lib/schemas/child";
@@ -32,6 +32,7 @@ async function prompts(ctx: StoryContext) {
   const o = (await new MockStoryProvider().generateOutline(ctx)).value;
   return {
     plan: outlinePrompt(ctx),
+    opening: openingPrompt(ctx),
     setup: setupPrompt(ctx, o),
     write: manuscriptPrompt(ctx, o),
     fullRewrite: fullRewritePrompt(ctx, o, draft, issues),
@@ -75,7 +76,7 @@ describe("an approved page plan", () => {
     // What a plan swaps in the last rewrite: with one, the writer isn't told it may change the plan.
     const free = " Change the plan where the editor's fixes need it, but keep the story's cause and effect";
     const held = ", and keep the story's cause and effect";
-    const stepOf = { plan: "plan", setup: "setup", write: "write", fullRewrite: "rewrite", edit: "edit", rewrite: "rewrite", polish: "rewrite", parent: "parent" } as const;
+    const stepOf = { plan: "plan", opening: "opening", setup: "setup", write: "write", fullRewrite: "rewrite", edit: "edit", rewrite: "rewrite", polish: "rewrite", parent: "parent" } as const;
     for (const theme of loadBuiltInThemeFiles()) {
       for (const [i, s] of (theme.starters ?? []).entries()) {
         expect(s.plan, `${theme.id}: ${s.id}`).toBeUndefined();
@@ -91,6 +92,13 @@ describe("an approved page plan", () => {
           expect(added[step].split(block), `${theme.id} ${step}`).toHaveLength(2);
           // The editor also gets a last word after the listener's questions.
           const rest = added[step].replace(block, "").replace(/This story's pages were approved one by one, .*\n/, "");
+          // Before it is bought, only the first pages are made: the plan says what they hold, and not the usual advice.
+          if (step === "opening") {
+            const advice = /  - (?:Pages 1 and 2 hold what is approved|This story opens slowly on purpose|Page 1 opens on|Page 2 follows because).*\n/g;
+            expect(added[step], theme.id).toContain("- Pages 1 and 2 hold what is approved for them above");
+            expect(rest.replace(advice, ""), `${theme.id} ${step}`).toBe(without[step].replace(advice, ""));
+            continue;
+          }
           expect(step === "rewrite" ? rest.replace(`already works${held}`, `already works.${free}`) : rest, `${theme.id} ${step}`).toBe(without[step]);
         }
       }

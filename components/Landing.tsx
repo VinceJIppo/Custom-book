@@ -48,6 +48,7 @@ const STEPS = [
   {
     title: "Write a dedication",
     text: "A few lines for the first page, signed however you like. Then buy the book and we start writing.",
+    firstPages: "A few lines for the first page, signed however you like. Then see your cover and first two pages before you buy.",
     rot: -4,
   },
   {
@@ -69,12 +70,15 @@ const TRAIL: Array<
 export function Landing({
   startHref,
   giftDate = null,
+  firstPages = false,
   samples = {},
 }: {
   signedIn: boolean;
   startHref: string;
   /** The next gift day and the last day to order for it (lib/orders/giftDates.ts). */
   giftDate?: GiftDate | null;
+  /** Everyone may see a book's cover and first pages before buying it (lib/books/preview.ts previewsForAll). */
+  firstPages?: boolean;
   /** The page each story's sample book is read on, for the stories that have one (lib/samples sampleHrefs). */
   samples?: Record<string, string>;
 }) {
@@ -174,7 +178,7 @@ export function Landing({
                   <span>{i + 1}</span>
                 </div>
                 <h3 className="ss-h3">{s.title}</h3>
-                <p>{s.text}</p>
+                <p>{(firstPages && "firstPages" in s && s.firstPages) || s.text}</p>
               </li>
             ))}
           </ol>
@@ -350,9 +354,10 @@ export function Landing({
             <div className="ss-faq__item" data-testid="faq-when-pay">
               <h3>When do I pay?</h3>
               <p>
-                Drawing your child is free, so you see your star first. When you
-                pick a story you buy the book, then we write it and paint it for
-                you. {LOOK_OVER_LINE}
+                {firstPages
+                  ? "Drawing your child is free, so you see your star first. Then pick a story and we paint the cover and first two pages of your first book, free too. If you like them, buy the book and we write and paint the rest for you."
+                  : "Drawing your child is free, so you see your star first. When you pick a story you buy the book, then we write it and paint it for you."}{" "}
+                {LOOK_OVER_LINE}
               </p>
             </div>
             <div className="ss-faq__item">

@@ -27,6 +27,8 @@ export type JobType =
   | "book.finalize"
   | "character.sheet"
   | "character.bible"
+  | "preview.words"
+  | "preview.picture"
   | "sample.make"
   | "sample.voice"
   | "book.export"
@@ -42,9 +44,10 @@ export type JobType =
  * Jobs on a book that don't make it: print files, a shop's booklet, orders and clean-up. When one fails
  * the book is still finished: the Print files page or the order says so instead. The book page never
  * counts them as part of the book that didn't finish, and its Try again never touches them (it would
- * set the finished book back to being made, with nothing left to finish it).
+ * set the finished book back to being made, with nothing left to finish it). The first pages shown before
+ * a book is bought (lib/books/preview.ts) are made beside it too, with their own Try again.
  */
-export const NOT_BOOK_JOBS: JobType[] = ["book.export", "export.validate", "export.booklet", "order.submit", "order.status", "account.sweep", "book.sweep"];
+export const NOT_BOOK_JOBS: JobType[] = ["preview.words", "preview.picture", "book.export", "export.validate", "export.booklet", "order.submit", "order.status", "account.sweep", "book.sweep"];
 
 export interface EnqueueOptions {
   userId: string;

@@ -12,6 +12,7 @@ import { PAPER_COLORS } from "../schemas/theme";
 import { voiceFor } from "../schemas/voices";
 import { printedSiteAddress } from "../brand/siteAddress";
 import { coStarNames, coStarsOf, heroCallName, starsOf } from "./familyNames";
+import { readingSpeed } from "./readingSpeed";
 
 /**
  * The design of the printed brand pages: the back cover, the "Our story" page that closes
@@ -120,6 +121,7 @@ export async function buildBookView(book: Book & { pages: Page[] }, opts: BookVi
     pages: views,
     warnings,
     contentKey: hash(contentKey),
+    ...(opts.screen ? { voiceSpeed: await readingSpeed() } : {}),
   };
 }
 
