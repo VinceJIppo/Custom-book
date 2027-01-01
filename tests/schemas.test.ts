@@ -3,7 +3,7 @@ import { loadBuiltInThemeFiles } from "@/lib/themes";
 import { ThemeConfigSchema } from "@/lib/schemas/theme";
 import { BabyLookSchema, CastMemberSnapshotSchema, ChildProfileInputSchema, ChildSnapshotSchema, PetInputSchema, babyLookFacts, babyLookText, profileSubject } from "@/lib/schemas/child";
 import { BookOptionsSchema, readingLevelForAge } from "@/lib/schemas/book";
-import { SceneSchema, SetSheetSchema, StoryPagesResultSchema, validateStoryPages, type StoryPage } from "@/lib/schemas/story";
+import { RawSetSheetSchema, SceneSchema, StoryPagesResultSchema, validateStoryPages, type StoryPage } from "@/lib/schemas/story";
 import { superhero } from "./helpers";
 
 describe("built-in themes", () => {
@@ -181,7 +181,7 @@ describe("the book's set", () => {
 
   it("fills in what the art director left out and drops extra places and props", () => {
     const place = (id: string) => ({ id, name: `the ${id}`, layout: "a red dirt trail seen from the bend" });
-    const set = SetSheetSchema.parse({ world: "smooth rust-red dirt with little bumps", places: ["a", "b", "c", "d", "e"].map(place), props: [{ name: "the round rock", look: "a rust-red boulder" }] });
+    const set = RawSetSheetSchema.parse({ world: "smooth rust-red dirt with little bumps", places: ["a", "b", "c", "d", "e"].map(place), props: [{ name: "the round rock", look: "a rust-red boulder" }] });
     expect(set.places).toHaveLength(4);
     expect(set.places[0].indoor).toBe(false);
     expect(set.props[0]).toMatchObject({ place: "", fromPage: 1, untilPage: 0 });

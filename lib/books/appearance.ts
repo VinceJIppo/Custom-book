@@ -5,6 +5,7 @@ import type { StoryContext } from "../providers/story/types";
 import { hairLengthText, heroIsGrownUp, heroIsPet, heroSpecies, isGrandparent } from "../schemas/child";
 import { babyGrows, babyRides } from "../schemas/theme";
 import { coStarCall, heroCallName } from "./familyNames";
+import { withFixedLooks } from "./fixedPictures";
 
 /** A character sheet's fixed traits in one plain line, saying "no glasses" when there are none. */
 export function appearanceText(b: CharacterBible): string {
@@ -161,7 +162,7 @@ export function completeGuide(characters: CharacterGuide[], ctx: Pick<StoryConte
   if (ctx.options.includePet && pet && !has(pet)) {
     out.push({ name: pet, species: `${ctx.child.petType ? `a ${ctx.child.petType}` : "the family pet"} (always this same kind of animal)`, look: "the same colors, size and markings on every page" });
   }
-  return out.slice(0, 20);
+  return withFixedLooks(out, ctx.theme).slice(0, 20);
 }
 
 /** "a grandmother (a grown-up woman)": a grandparent's kind in the character guide. */

@@ -96,7 +96,8 @@ export const SetPlaceSchema = z.object({
   id: note(40, 1),
   name: note(60, 2),
   indoor: z.boolean().default(false),
-  layout: note(700, 10),
+  /** As long as a shipped picture's own words (FixedPictureSchema look). */
+  layout: note(900, 10),
   /** Left to right in the place's viewpoint. Older places have none. */
   spots: list(SetSpotSchema, 6).default([]),
 });
@@ -146,14 +147,15 @@ export const SetPropSchema = z.object({
  */
 export const SetSheetSchema = z.object({
   world: note(500, 10),
-  places: list(SetPlaceSchema, 4).default([]),
+  /** The planner's own 4 at most, and the ones that ship with the story (lib/books/fixedPictures.ts). */
+  places: list(SetPlaceSchema, 10).default([]),
   props: list(SetPropSchema, 4).default([]),
   platePlace: z.string().max(40).default(""),
   /** The book's continuity plan (lib/books/state.ts). Older sets have none. */
   states: list(StateTrackSchema, MAX_STATE_TRACKS).default([]),
 });
 /** The set as the art director returned it: every state track and step kept, so lib/books/state.ts can log what it cuts. */
-export const RawSetSheetSchema = SetSheetSchema.extend({ states: z.array(RawStateTrackSchema).default([]) });
+export const RawSetSheetSchema = SetSheetSchema.extend({ places: list(SetPlaceSchema, 4).default([]), states: z.array(RawStateTrackSchema).default([]) });
 export type SetPlace = z.infer<typeof SetPlaceSchema>;
 export type SetSpot = z.infer<typeof SetSpotSchema>;
 export type SetProp = z.infer<typeof SetPropSchema>;

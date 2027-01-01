@@ -89,6 +89,7 @@ import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 import { carIsNoPlace, carProblems } from "../../books/car";
+import { bindFixed, fixedPlaces } from "../../books/fixedPictures";
 import { planKept } from "../../books/planKept";
 import { placeId, planNames, stateProblems } from "../../books/state";
 import { approvedWords, nothingToWrite, withOpeningWords, withWritten, writtenProblems, type BookWords } from "../../books/approvedWords";
@@ -1045,12 +1046,16 @@ export class AnthropicStoryProvider implements StoryProvider {
         return problems;
       },
       // The plan's problems share this one extra try; code settles everything else (lib/books/state.ts).
-      softCheck: (a) =>
-        [...new Set([...(babyRides(ctx) ? carProblems(a) : []), ...earlyPropProblems(open(a.pages), manuscriptPages, a.props), ...setProblems(a, manuscriptPages, kept), ...stateProblems(a.set, a.pages, manuscriptPages, planNames(ctx, outline.characters, a.set), kept)])].concat(spreadNotes(a.pages)),
+      // The places that ship with the story are put in first, so nothing is asked about them (lib/books/fixedPictures.ts).
+      softCheck: (raw) => {
+        const a = bindFixed(raw, ctx);
+        return [...new Set([...(babyRides(ctx) ? carProblems(a, fixedPlaces(ctx)) : []), ...earlyPropProblems(open(a.pages), manuscriptPages, a.props), ...setProblems(a, manuscriptPages, kept), ...stateProblems(a.set, a.pages, manuscriptPages, planNames(ctx, outline.characters, a.set), kept)])].concat(spreadNotes(a.pages));
+      },
       maxTokens: MAX_TOKENS.artDirection,
     });
     // Code tidies whatever the one extra try left (unknown places, the set picture's place, when each prop arrives).
-    const art = normalizeSet(babyRides(ctx) ? carIsNoPlace(res.value) : res.value, manuscriptPages);
+    const bound = bindFixed(res.value, ctx);
+    const art = normalizeSet(babyRides(ctx) ? carIsNoPlace(bound, fixedPlaces(ctx)) : bound, manuscriptPages);
     return { usage: res.usage, value: { pages: settleLayouts(art.pages, ctx.options.style), coverScene: art.coverScene, storySummary: art.storySummary, set: art.set } };
   }
 

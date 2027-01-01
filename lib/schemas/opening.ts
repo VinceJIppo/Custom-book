@@ -32,7 +32,8 @@ export const OpeningSchema = z.object({
   characters: list(CharacterGuideSchema, 20),
   /** How the land looks on every page. */
   world: note(500, 10),
-  places: list(SetPlaceSchema, 2).default([]),
+  /** Two of the writer's own, and any that ship with the story (lib/books/fixedPictures.ts). */
+  places: list(SetPlaceSchema, 5).default([]),
   coverScene: SceneSchema,
   pages: z.array(OpeningPageSchema).length(OPENING_PAGES),
   /** Added once they are painted: what a picture ("cover", "page1", "page2") still gets wrong of its story's own questions. */

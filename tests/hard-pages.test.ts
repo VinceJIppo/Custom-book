@@ -34,7 +34,7 @@ const hardPages = [
   { page: 1, ask: [SEAT, HATS] },
   { page: 5, ask: [HATS] },
 ];
-const withHard = (config: ThemeConfig): ThemeConfig => ({ ...config, starters: [{ ...config.starters![0], length: 12, plan: undefined, words: undefined, hardPages }] });
+const withHard = (config: ThemeConfig): ThemeConfig => ({ ...config, starters: [{ ...config.starters![0], length: 12, plan: { pages: Array.from({ length: 12 }, (_, i) => `Event ${i + 1} happens.`), samples: [], notes: [] }, words: undefined, hardPages }] });
 const theme = withHard(loadBuiltInThemeFiles().find((t) => t.id === "red-rock-loop")!);
 const ctx = (length: 12 | 16 = 12): StoryContext => ({
   child: sampleChild,
@@ -52,7 +52,7 @@ describe("the questions", () => {
     expect(artDirectionPrompt(ctx(16), outline, [{ pageNumber: 1, text: "A line." }])).not.toContain("THE HARD PICTURES");
     const opening = openingPrompt(ctx());
     expect(opening).toContain(`Page 1: ${SEAT}`);
-    expect(opening).not.toContain("Page 5:");
+    expect(opening).not.toContain(`Page 5: ${HATS}`);
   });
 
   it("are told to the painter as what the picture must show", () => {

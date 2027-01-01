@@ -1,4 +1,4 @@
-import { DEFAULT_STORY_LENGTH, READING_LEVEL_RULES } from "../../schemas/book";
+import { READING_LEVEL_RULES } from "../../schemas/book";
 import { voiceFor } from "../../schemas/voices";
 import { verseShape, wordCap } from "../../schemas/storyText";
 import type { BlindRead, Outline, Scene } from "../../schemas/story";
@@ -13,7 +13,8 @@ import { getConfig } from "../../config";
 import { retryNote } from "./client";
 import { openingPageCount } from "../../books/setup";
 import { approvedWords, talksToTheStar, whoIsInTheCar, type BookWords } from "../../books/approvedWords";
-import { carPlanRule } from "../../books/car";
+import { carPlanRule, mentionsCar } from "../../books/car";
+import { fixedPlaces, pageByPage } from "../../books/fixedPictures";
 import { callThemFor, coStarCall, coStarNames, coStarsOf, grownUpCall, heroCallName, namesReminder, namingRule, realPeopleForEditor, realPeopleInGuide, starsOf } from "../../books/familyNames";
 
 /**
@@ -408,7 +409,7 @@ function carSceneRule(ctx: StoryContext): string {
   const cast = ctx.cast ?? [];
   // Behind the driver: the hero, every other child, and the grown-up beside them when someone else drives.
   const riders = 1 + cast.filter((m) => m.kind === "child").length + (whoIsInTheCar(cast).driver ? 1 : 0);
-  return carPlanRule(newbornNames(ctx), riders);
+  return carPlanRule(newbornNames(ctx), riders, fixedPlaces(ctx).filter((f) => mentionsCar(f.name)));
 }
 
 /** The picture-plan rule for every newborn baby in the book (the hero and any baby in the cast), or "". */
@@ -568,12 +569,22 @@ export function fillPlanNames(text: string, ctx: StoryContext): string {
 
 /**
  * The chosen story's hard pages with their yes or no questions, names filled in (page 0 is the cover). None for
- * a book of another length than the story's own: its pages hold other moments.
+ * a book whose pages hold other moments than the story's own (pageByPage).
  */
 export function hardPagesOf(ctx: StoryContext): Array<{ page: number; ask: string[] }> {
-  const starter = chosenStarter(ctx);
-  if (!starter?.hardPages?.length || (starter.length ?? DEFAULT_STORY_LENGTH) !== ctx.options.length) return [];
-  return starter.hardPages.map((h) => ({ page: h.page, ask: h.ask.map((q) => fillPlanNames(q, ctx)) }));
+  return (pageByPage(ctx)?.hardPages ?? []).map((h) => ({ page: h.page, ask: h.ask.map((q) => fillPlanNames(q, ctx)) }));
+}
+
+/** The places that ship with the story, for whoever plans the pictures of these pages (all when left out), or "". */
+function fixedPlacesRule(ctx: StoryContext, pages?: number[]): string {
+  const fixed = fixedPlaces(ctx, pages);
+  if (!fixed.length) return "";
+  const on = (f: (typeof fixed)[number]) => f.pages!.filter((n) => !pages || pages.includes(n)).map((n) => (n === 0 ? "the cover" : `page ${n}`)).join(", ");
+  return [
+    "PLACES THAT ARE PAINTED ALREADY. These pictures come with the story, and the illustrator gets them to copy. The app adds them to the places itself, so never list them in places, never describe them in other words and never invent another place for the same spot. Every picture named with one happens in it: its scene's place is that id, its framing keeps the viewpoint the description gives, and its action puts everyone where that view has room for them. No other picture happens in it.",
+    ...fixed.map((f) => `- id ${JSON.stringify(f.id)}, ${f.name} (${f.indoor ? "indoors" : "outdoors"}), on ${on(f)}: ${f.look}`),
+    ...(pages ? [] : ["In the set's states, whoever is in one of them has a where step on its first page with that id as spot and their seat or side in value, and a new where step on the page they are somewhere else."]),
+  ].join("\n");
 }
 
 /** What the picture planner is told of them, for these pages (all when left out). */
@@ -895,6 +906,7 @@ export function openingPrompt(ctx: StoryContext, problems?: string[]): string {
       ? '  - Layout: use "fullBleed" and textZone "top" on both pages. The words sit above one small picture that floats on the page, so frame each scene as a small, airy moment with space around it, and never plan open sky or empty ground for words.'
       : '  - Layout: page 1 is "fullBleed" (the picture fills the page and the words sit over it at the textZone, so leave calm, uncluttered space there: "top" or "bottom"). Page 2 is "fullBleed", or "imageTop" with textZone "bottom" (the picture above, the words under it) when it has more words. Never a spread.',
     `- coverScene: ${coverSceneRule(ctx)}`,
+    fixedPlacesRule(ctx, [0, 1, 2]),
     hardPagesRule(ctx, [0, 1, 2]),
     "",
     `Theme mood for the pictures: ${ctx.theme.artDirection.mood}.`,
@@ -1328,7 +1340,7 @@ function paintedText(ctx: StoryContext): string {
   return [
     "Already painted: these pictures are finished and stay as they are, so the set and every other page must agree with them (the same land, places, colors, clothes, objects and time of day). Return their scenes as they are here, and write the set's world and places to match them.",
     `- The land: ${opening.world}`,
-    ...opening.places.map((p) => `- ${p.name} (place id ${JSON.stringify(p.id)}): ${p.layout}`),
+    ...opening.places.filter((p) => !fixedPlaces(ctx).some((f) => f.id === p.id)).map((p) => `- ${p.name} (place id ${JSON.stringify(p.id)}): ${p.layout}`),
     ...(painted.cover ? [`- The cover: ${plan(opening.coverScene)}`] : []),
     ...opening.pages.filter((p) => painted.pages.includes(p.pageNumber)).map((p) => `- Page ${p.pageNumber}: ${plan(p.scene)}`),
   ].join("\n");
@@ -1379,6 +1391,7 @@ export function artDirectionPrompt(ctx: StoryContext, outline: Outline, pages: A
     "First write the set (world, places with their spots, props, platePlace and states) as your rules describe, starting from the theme's setting above and the manuscript; then the pages. Someone looking only at the pictures must see why the story's problem is a problem (for example, why the hero cannot simply go around something that blocks the way). The app copies each page's states into its picture word for word and checks every picture against them, so a state that is wrong, vague or offers a choice is wrong on every page.",
     "Also write storySummary: the whole story in four to six plain sentences (beginning, problem, attempts, solution, ending) for the illustrator to read before every page.",
     `And a coverScene: ${coverSceneRule(ctx)}`,
+    fixedPlacesRule(ctx),
     hardPagesRule(ctx),
     retryNote(problems),
   ]
