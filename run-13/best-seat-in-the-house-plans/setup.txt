@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "best-seat-in-the-house-plans.db" at "file:./.data/best-seat-in-the-house-plans.db"
+
+SQLite database best-seat-in-the-house-plans.db created at file:./.data/best-seat-in-the-house-plans.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 258ms
+
+Seeded user parent@storystar.local and 29 built-in themes.

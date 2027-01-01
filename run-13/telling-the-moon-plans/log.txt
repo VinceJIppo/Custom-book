@@ -1,0 +1,15 @@
+[info] Job sample.make smp_2630f6de83a6c388_0 done in 65ms
+[info] Job character.bible cmycorp7u000e5ahbbctmfrm0 done in 11ms
+[info] Job sample.make smp_2630f6de83a6c388_1 done in 37ms
+[info] Job character.bible cmycorpal000g5ahb7qto5eix done in 12ms
+[info] Job sample.make smp_2630f6de83a6c388_2 done in 46ms
+[info] Job character.bible cmycorpdq000i5ahbza108lrf done in 7ms
+[info] Job sample.make smp_2630f6de83a6c388_3 done in 1003ms
+[info] Job book.outline cmycorq70000p5ahb3rerzbbg done in 13ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmycorq6y000n5ahb7qs21e7z","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: Telling the Moon {"storyId":"telling-the-moon"}
+[info] Job book.pages cmycorq88000s5ahbtl1oggu7 done in 36ms
+[warn] art direction: quality problems, trying again {"attempt":1,"problems":["Page 5's picture shows \"moon drawings\", but the words only bring it in on page 15. Remove it from page 5's action, mustShow, continuity and characters.","Page 6's picture shows \"moon drawings\", but the words only bring it in on page 15. Remove it from page 6's action, mustShow, continuity and characters.","Page 12's picture shows \"moon drawings\", but the words only bring it in on page 15. Remove it from page 12's action, mustShow, continuity and characters."]}
+[info] The picture plan was read against the words {"problems":5,"mended":0}
+[info] Job book.artdirect cmycorqaa001i5ahbs2ojtmnn done in 272857ms
+telling-the-moon: plans done, 20 pages, $0.527, 275s

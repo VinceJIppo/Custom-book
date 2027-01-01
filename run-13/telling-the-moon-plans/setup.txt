@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "telling-the-moon-plans.db" at "file:./.data/telling-the-moon-plans.db"
+
+SQLite database telling-the-moon-plans.db created at file:./.data/telling-the-moon-plans.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 253ms
+
+Seeded user parent@storystar.local and 29 built-in themes.

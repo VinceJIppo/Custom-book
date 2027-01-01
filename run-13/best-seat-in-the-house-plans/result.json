@@ -1,0 +1,2213 @@
+{
+  "story": "best-seat-in-the-house",
+  "until": "plans",
+  "ok": true,
+  "why": "plans done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Poppy and the Best Seat",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Poppy",
+      "age": 0,
+      "baby": {
+        "hairAmount": "fuzz",
+        "hairColor": "red",
+        "eyeColor": "blue",
+        "skinTone": "very-fair",
+        "details": "chubby pink cheeks"
+      },
+      "pronouns": "she",
+      "look": "a newborn baby with a soft fuzz of fine coppery red hair, blue eyes and very fair rosy skin; chubby pink cheeks"
+    },
+    "family": [
+      {
+        "kind": "pet",
+        "name": "Biscuit",
+        "species": "dog",
+        "pronouns": "he",
+        "look": "a medium-sized dog with a shaggy golden tan coat, a white chest, one ear that stands up and one that flops over, dark brown eyes, a fluffy tail and a blue collar",
+        "about": "He keeps a red ball by the front door and sleeps on the couch."
+      },
+      {
+        "kind": "grownup",
+        "name": "Patrick",
+        "nickname": "Dad",
+        "relationship": "Dad",
+        "pronouns": "he",
+        "look": "a grown-up man with very fair skin, blue eyes, short copper red hair and a short red beard, wearing a slate blue shirt, dark jeans and gray socks",
+        "about": "Poppy's dad. He is very good at whispering."
+      }
+    ],
+    "dedication": "For Poppy and Biscuit who share the best seat"
+  },
+  "costUsd": 0.5305,
+  "seconds": 260,
+  "opening": null,
+  "editorNotes": [],
+  "outline": {
+    "title": "Poppy and the Best Seat",
+    "premise": "Biscuit the dog is the baby of the family until Poppy comes home, and a few falling peas show him where his new best seat is.",
+    "worldRule": "Poppy is a tiny baby, so she needs laps, blankets and quiet, and Dad's arms are full. Biscuit cannot ask for what he wants, so he can only show it, and a grown-up is always close by when the dog and the baby are together.",
+    "problem": "Poppy comes home as a tiny baby who gets all the laps, whispers and blankets, so Biscuit feels left out because nobody has time to throw his ball or rub his belly.",
+    "goal": "Biscuit wants to be noticed and to have a place with his family again.",
+    "attempts": [
+      {
+        "attempt": "Biscuit brings his red ball to Dad and waits, then curls up on Poppy's soft blanket on the rug.",
+        "whyItFails": "Dad's arms are full of sleepy Poppy so nobody can throw the ball, and the blanket is the place Dad needs to lay Poppy down, so Dad gently lifts Biscuit off."
+      }
+    ],
+    "turningPoint": "Peas, a carrot and little O's fall from Poppy's high chair and she laughs down at Biscuit, so he drags his own round bed, the one he never used, under the high chair.",
+    "resolution": "Biscuit makes room for Poppy in his heart and finds his new best seat under her high chair. Poppy then crawls after him, throws the ball for him, barks along with him and sleeps with him beside her crib.",
+    "kidSummary": [
+      "Biscuit loves being the baby of the family.",
+      "But one day Poppy comes home and everybody whispers Shh, so Biscuit wants to be noticed.",
+      "He tries bringing his ball and lying on her blanket, but Dad's arms are full and the blanket is for Poppy.",
+      "So when peas fall from the high chair, Biscuit drags his bed under it, and the best seat in the house is next to Poppy."
+    ],
+    "lessonShown": "Biscuit chooses to move his own bed right next to Poppy instead of staying sad on the floor, and making room for the baby makes room for him too.",
+    "setups": [
+      {
+        "item": "Biscuit's best spot on the couch",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "The red ball by the front door",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 17
+      },
+      {
+        "item": "Biscuit barks at the mail carrier from the front window every day",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "The soft round bed in the far corner of the kitchen that Biscuit never sleeps in",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "The crib, sniffed twice",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "Poppy's soft cream blanket",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 11
+      },
+      {
+        "item": "Dad whispering Shh",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "The high chair",
+        "setUpOnPage": 12,
+        "paysOffOnPage": 15
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "Biscuit is a medium shaggy golden tan dog with a white chest, one ear up and one ear flopped, dark brown eyes, a fluffy tail and a blue collar.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "The red ball is a plain bright red ball.",
+        "fromPage": 1,
+        "toPage": 17
+      },
+      {
+        "fact": "Poppy is a tiny newborn held or lying down, wrapped in a soft cream blanket.",
+        "fromPage": 6,
+        "toPage": 11
+      },
+      {
+        "fact": "Poppy sits in the high chair with Dad beside her, and Biscuit is never in the high chair or the crib.",
+        "fromPage": 12,
+        "toPage": 15
+      },
+      {
+        "fact": "Poppy crawls on the hall floor and sits on the rug to throw, with Dad close by.",
+        "fromPage": 16,
+        "toPage": 17
+      },
+      {
+        "fact": "Biscuit's round bed sits in the far kitchen corner until he drags it under the high chair.",
+        "fromPage": 3,
+        "toPage": 15
+      },
+      {
+        "fact": "Pages 19 and 20 are at night in Poppy's room with a dim lamp, Poppy asleep in the crib and Biscuit on the rug beside it.",
+        "fromPage": 19,
+        "toPage": 20
+      }
+    ],
+    "characters": [
+      {
+        "name": "Biscuit",
+        "species": "a dog (always this same kind of animal)",
+        "look": "White chest, one ear that stands up and one that flops over, dark brown eyes, a fluffy tail and a blue collar. He never talks and is never in the crib or the high chair."
+      },
+      {
+        "name": "Poppy",
+        "species": "a baby in the first year (held while tiny; sits up or crawls only as the story says; never walks)",
+        "look": "A soft fuzz of fine coppery red hair, blue eyes, very fair rosy skin and chubby pink cheeks, no glasses. Tiny and wrapped in a soft cream blanket at first, then sitting, then crawling, in plain soft baby clothes."
+      },
+      {
+        "name": "Dad",
+        "species": "a grown-up man, much taller than Poppy and bigger than Biscuit",
+        "look": "Very fair skin, blue eyes, short copper red hair and a short red beard, no glasses, a slate blue shirt, dark jeans and gray socks."
+      }
+    ],
+    "endingEcho": "The last page repeats the first: Biscuit was the baby of the family, and now he is the big one with the best seat right next to Poppy.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Biscuit's happy world",
+        "summary": "Biscuit was the baby of the family. He had the best spot on the couch, all the belly rubs, and a red ball, all to himself.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Biscuit"
+        ],
+        "visualState": "Warm daylight living room, Biscuit stretched out on the couch by the front window, red ball beside him."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "The ball and the window",
+        "summary": "The red ball lived by the front door. Dad threw it down the hall, and Biscuit fetched it. Every day he barked at the mail carrier, too.",
+        "causeFromPrevious": "Biscuit's favorite things include his ball, so we see how he plays with it.",
+        "characters": [
+          "Biscuit",
+          "Dad"
+        ],
+        "visualState": "Front hall with the red ball by the door, Dad throwing it, Biscuit running, the front window behind."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "The unused bed",
+        "summary": "Biscuit had a soft round bed in the far corner of the kitchen. He had never slept in it. There was the couch.",
+        "causeFromPrevious": "After the play, Biscuit goes to rest and we see where he does not sleep.",
+        "characters": [
+          "Biscuit"
+        ],
+        "visualState": "Kitchen in daylight, the round bed empty in the far corner, Biscuit looking at it from the doorway."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "New things arrive",
+        "summary": "One day new things began to arrive. A crib. A car seat with nobody in it. Biscuit sniffed each thing twice, just to be sure.",
+        "causeFromPrevious": "The quiet home is disrupted when strange new things appear.",
+        "characters": [
+          "Biscuit"
+        ],
+        "visualState": "Poppy's room with a new crib and an empty car seat in the hall, Biscuit sniffing, his ears up."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "The tiny sock",
+        "summary": "Then came a tiny sock. It smelled like nobody Biscuit knew. He sniffed it twice, and then once more.",
+        "causeFromPrevious": "After the big things, a small strange thing shows someone new is coming.",
+        "characters": [
+          "Biscuit"
+        ],
+        "visualState": "A tiny sock on the living room rug, Biscuit's nose close to it, head tilted."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "Poppy comes home",
+        "summary": "The front door opened. Dad came in, holding Poppy in both arms, a brand new baby in a soft cream blanket. \"Shh,\" whispered Dad. Biscuit had never been shushed so much.",
+        "causeFromPrevious": "The new things were for someone, and now she arrives.",
+        "characters": [
+          "Biscuit",
+          "Dad",
+          "Poppy"
+        ],
+        "visualState": "Front hall, Dad holding tiny Poppy wrapped in a cream blanket, finger to his lips, Biscuit by the door with his ears down."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "Laps for the baby",
+        "summary": "Poppy got all the laps. Dad sat in Biscuit's best spot on the couch with tiny Poppy asleep on his lap, and Biscuit sat on the floor and looked up.",
+        "causeFromPrevious": "Because Poppy needs holding and quiet, Dad takes the couch.",
+        "characters": [
+          "Biscuit",
+          "Dad",
+          "Poppy"
+        ],
+        "visualState": "Dad on the couch with sleeping Poppy, Biscuit sitting on the rug looking up with soft sad eyes."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "Shorter walks, waiting ball",
+        "summary": "The walks got shorter. The red ball sat by the front door, waiting. Nobody had thrown it since Poppy came home.",
+        "causeFromPrevious": "With a baby to care for, there is less time for Biscuit's favorite things.",
+        "characters": [
+          "Biscuit"
+        ],
+        "visualState": "Front hall, the lone red ball by the door, Biscuit looking at it, tail low."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "A sigh nobody hears",
+        "summary": "Biscuit put his chin on his paws and sighed a big, big sigh. Nobody heard it.",
+        "causeFromPrevious": "Feeling left out because nobody throws the ball, Biscuit feels sad.",
+        "characters": [
+          "Biscuit"
+        ],
+        "visualState": "Living room rug, Biscuit lying with his chin on his paws, ears flat, Dad and Poppy out of focus in the background."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "The ball nobody throws",
+        "summary": "Biscuit carried the red ball to Dad and put it down at his feet. Dad's arms were full of sleepy Poppy, so nobody threw it.",
+        "causeFromPrevious": "Too sad to wait, Biscuit tries to get noticed with his favorite thing.",
+        "characters": [
+          "Biscuit",
+          "Dad",
+          "Poppy"
+        ],
+        "visualState": "Dad in an armchair holding sleepy Poppy, the red ball at his feet, Biscuit waiting hopefully."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "Lifted off the blanket",
+        "summary": "Poppy's soft blanket lay empty on the rug, so Biscuit curled up on it. Dad lifted him off, very gently, to lay Poppy down.",
+        "causeFromPrevious": "The ball failed, so Biscuit tries to be close to Poppy's things.",
+        "characters": [
+          "Biscuit",
+          "Dad",
+          "Poppy"
+        ],
+        "visualState": "Cream blanket on the rug, Biscuit curled on it, Dad gently lifting him with one hand while holding Poppy, a kind smile on his face."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "The high chair",
+        "summary": "Poppy grew. Soon Poppy sat in a high chair at dinner. Biscuit lay down underneath it, as close as a dog can get without being in the high chair himself.",
+        "causeFromPrevious": "Time passes and Poppy is bigger, and Biscuit stays near her.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Kitchen at dinnertime, Poppy sitting in the high chair with Dad at the table, Biscuit on the floor beneath it."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "Food falls",
+        "summary": "A pea fell from the high chair. Then a carrot. Then a whole handful of little O's. Biscuit sat up.",
+        "causeFromPrevious": "Because Biscuit lay right under the high chair, he was there when the food fell.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Peas, a soft carrot and little O's dropping to the kitchen floor, Biscuit sitting up with his ears perked, Dad beside Poppy."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Poppy laughs",
+        "summary": "Poppy looked down at Biscuit and laughed. Then she dropped one more.",
+        "causeFromPrevious": "Biscuit sat up and Poppy saw him.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Poppy giggling, a little hand over the edge of the tray, a pea in mid-air, Biscuit looking up with his tail wagging, Dad smiling."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "The best seat",
+        "summary": "Biscuit thought very carefully. Then he dragged his round bed across the kitchen and lay down in it, right under Poppy. It was the best seat in the house.",
+        "causeFromPrevious": "Because Poppy laughed and dropped food for him, Biscuit wants to stay near her.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "The round bed now right under the high chair, Biscuit curled in it and happy, Poppy leaning to look, Dad beside her."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "The crawling chase",
+        "summary": "Poppy grew some more, and one morning she began to crawl. Biscuit trotted off down the hall, and Poppy crawled after him. Chase! It was his new favorite game.",
+        "causeFromPrevious": "Now that Biscuit and Poppy are friends, they want to be together, and Poppy is bigger.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Hallway in morning light, Poppy crawling, Biscuit trotting ahead and glancing back, Dad a few steps behind."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "The throw",
+        "summary": "Poppy sat on the rug and learned to throw. The red ball went almost nowhere. Biscuit fetched it every single time and dropped it in her lap.",
+        "causeFromPrevious": "Poppy is now bigger and happy to play with Biscuit's ball.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Living room rug, Poppy sitting, the red ball rolling a short way, Biscuit carrying it back, Dad on the couch watching."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "Barking together",
+        "summary": "Biscuit barked at the mail carrier from the window, and Poppy, in Dad's arms, babbled right along. \"Such a racket!\" said Dad, smiling. Biscuit's tail thumped.",
+        "causeFromPrevious": "Poppy has become part of Biscuit's everyday routine.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Front window in daylight, Dad holding Poppy, Biscuit with front paws on the sill, the mail carrier outside, everyone looking happy."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "Goodnight",
+        "summary": "At night, Dad turned down the lamp. Poppy was asleep in her crib. Biscuit walked right past the couch and lay down on the rug beside the crib.",
+        "causeFromPrevious": "After a busy day of play, it's bedtime, and Biscuit chooses where to sleep.",
+        "characters": [
+          "Biscuit",
+          "Poppy",
+          "Dad"
+        ],
+        "visualState": "Poppy's room at night with a dim lamp, Poppy asleep in the crib, Dad at the lamp, Biscuit lying on the rug by the crib."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "The big one",
+        "summary": "Biscuit was not the baby of the family anymore. He was the big one. And the best seat in the house was right next to Poppy.",
+        "causeFromPrevious": "Biscuit chose to sleep beside Poppy, which shows how he feels about her now.",
+        "characters": [
+          "Biscuit",
+          "Poppy"
+        ],
+        "visualState": "Night, Biscuit asleep on the rug next to the crib, Poppy asleep inside it, a soft glow from the lamp."
+      }
+    ],
+    "draft": null,
+    "editorNotes": [],
+    "wordsNote": null,
+    "drafting": null,
+    "coverScene": {
+      "action": "Dad sits on the oatmeal rug holding tiny Poppy close in a soft cream blanket, content and asleep. Biscuit lies on the rug right beside them, head up, looking at Poppy.",
+      "characters": [
+        "Poppy (a newborn baby girl)",
+        "Dad (a grown-up man)",
+        "Biscuit (a shaggy golden tan dog)"
+      ],
+      "setting": "Cozy living room in warm daylight with the sage green couch behind.",
+      "mood": "warm, tender, cozy",
+      "framing": "Small airy vignette, gentle side view, everyone's whole head and body in view.",
+      "mustShow": [
+        "Poppy tiny and snug in a soft cream blanket, held close",
+        "Biscuit lying close beside them"
+      ],
+      "continuity": "Only Poppy, Dad and Biscuit.",
+      "place": "living-room",
+      "plan": {
+        "lines": [
+          "Poppy: carried in Dad's arms, a tiny newborn, no crawling; wears their usual outfit from the character sheet.",
+          "Dad: wears their usual outfit from the character sheet.",
+          "Biscuit: on his own four paws, never in the crib or the high chair."
+        ],
+        "away": [],
+        "changed": []
+      }
+    },
+    "storySummary": "Biscuit the dog is the baby of the family, with the best couch spot, belly rubs and a red ball that Dad throws down the hall. New things arrive, a crib, a car seat and a tiny sock, and then Dad carries in Poppy, a sleeping newborn. Dad's lap and arms are full of Poppy, the ball sits by the door, and Biscuit feels left out, so he brings Dad the ball, but nobody can throw it. As Poppy grows she sits in a high chair and laughs at the dog-safe bits that fall, then crawls after Biscuit and learns to throw the red ball, and Biscuit drags his round bed under her chair to be near her. At night Poppy sleeps in her crib and Biscuit lies on the rug beside it, no longer the baby but the big one, with the best seat in the house next to Poppy.",
+    "artText": {
+      "1": "Biscuit the dog was the baby of the family. He had the best spot on the couch, all the belly rubs, and a red ball, all to himself.",
+      "2": "The red ball lived by the front door. Dad threw it down the hall, and Biscuit brought it back.",
+      "3": "Biscuit had a soft round bed in the far corner of the kitchen. He had never slept in it. There was the couch.",
+      "4": "One day new things began to arrive. A crib. A car seat with nobody in it. Biscuit sniffed everything twice, just to be sure.",
+      "5": "Then came a tiny sock. It smelled like nobody Biscuit knew. He sniffed it twice, and then once more.",
+      "6": "Dad carried in Poppy, a brand new baby in a soft blanket. She was sleeping. \"Shh,\" whispered Dad. Biscuit had never been shushed so much.",
+      "7": "Poppy got all the laps. Dad sat in Biscuit's best spot on the couch with tiny Poppy asleep, and Biscuit sat on the floor and looked up.",
+      "8": "Dad was busy with Poppy, so the walks got shorter. The red ball sat by the front door, waiting. Nobody had thrown it since Poppy came home.",
+      "9": "Biscuit put his chin on his paws and sighed a big sigh. Nobody heard it.",
+      "10": "Biscuit carried the red ball to Dad and put it down at his feet. Dad's arms were full of sleepy Poppy, so nobody threw it.",
+      "11": "Poppy's soft blanket lay empty on the rug, so Biscuit curled up on it. Dad gave him a pat and lifted him off, very gently, to lay Poppy down.",
+      "12": "Poppy grew. Soon Poppy sat in a high chair at dinner. Biscuit lay down underneath it, as close as a dog can get without being in the high chair himself.",
+      "13": "A pea fell from the high chair. Then a soft carrot. Then a whole handful of little round O's of cereal. Biscuit sat up.",
+      "14": "Poppy looked down at Biscuit and laughed, while Dad smiled beside her. Then she dropped one more.",
+      "15": "Biscuit thought very carefully. Then he dragged his round bed across the kitchen and curled up right under Poppy. It was the best seat in the house.",
+      "16": "One morning Poppy began to crawl. Biscuit trotted off down the hall, and Poppy crawled after him, with Dad close behind. Chase! It was his new favorite game.",
+      "17": "Then Poppy sat on the rug and learned to throw. The red ball went almost nowhere. Biscuit fetched it anyway, every single time, and dropped it in her lap.",
+      "18": "Biscuit barked at the mail carrier from the window, and Poppy, in Dad's arms, babbled along. Woof! Goo! \"What a noise!\" said Dad, smiling. Biscuit's tail thumped.",
+      "19": "At night Dad turned down the lamp. Poppy was asleep in her crib. Biscuit walked right past the couch and lay down on the rug beside the crib.",
+      "20": "Biscuit was not the baby of the family anymore. He was the big one. And the best seat in the house was right next to Poppy."
+    },
+    "set": {
+      "world": "A cozy family home in warm daylight: honey-colored wooden floors, soft cream walls, a sage green couch, round oatmeal rugs, cream curtains, white trim and gentle golden light through the windows. Calm, tidy and friendly, with nothing scary or dark except the soft dim lamp at night. Never outdoors scenery, never harsh light, never clutter.",
+      "places": [
+        {
+          "id": "living-room",
+          "name": "living room",
+          "indoor": true,
+          "layout": "Seen from the side and a little above: a sage green couch stands on the left, its left end the dog's worn spot. A round oatmeal rug lies in the middle of the honey wood floor. A tall front window with cream curtains and a low sill is on the right. Everything is small next to Dad.",
+          "spots": [
+            {
+              "id": "dog-spot",
+              "at": "on the left end of the sage green couch"
+            },
+            {
+              "id": "rug-left",
+              "at": "on the left half of the oatmeal rug, in front of the couch"
+            },
+            {
+              "id": "rug-right",
+              "at": "on the right half of the oatmeal rug, left of the window"
+            },
+            {
+              "id": "window",
+              "at": "on the floor at the front window on the far right"
+            }
+          ]
+        },
+        {
+          "id": "hall",
+          "name": "front hall",
+          "indoor": true,
+          "layout": "Seen from the side: a narrow honey-wood hall runs left to right under a long striped runner. The blue front door with a doormat is at the far left, with coat hooks beside it. Plain cream walls. The hall opens toward the living room at the far right.",
+          "spots": [
+            {
+              "id": "door-end",
+              "at": "on the doormat by the blue front door at the far left"
+            },
+            {
+              "id": "hall-middle",
+              "at": "on the runner in the middle of the hall"
+            },
+            {
+              "id": "hall-far",
+              "at": "on the runner at the far right end of the hall"
+            }
+          ]
+        },
+        {
+          "id": "kitchen",
+          "name": "kitchen",
+          "indoor": true,
+          "layout": "Seen from the side and a little above: cream cabinets run along the back wall. A cozy corner with a round bed spot is at the far left. A wooden dinner table stands in the middle-right, with a high chair pulled up at its left side and a grown-up chair on its right. Honey wood floor.",
+          "spots": [
+            {
+              "id": "bed-corner",
+              "at": "in the far left corner of the kitchen"
+            },
+            {
+              "id": "under-chair",
+              "at": "on the floor directly under the high chair, right of the corner"
+            },
+            {
+              "id": "high-chair",
+              "at": "in the high chair seat, beside the table"
+            },
+            {
+              "id": "dad-seat",
+              "at": "on the grown-up chair just right of the high chair"
+            }
+          ]
+        },
+        {
+          "id": "poppys-room",
+          "name": "Poppy's room",
+          "indoor": true,
+          "layout": "Seen from the side: a white wooden crib with upright slats stands against the left wall. A soft blue-green rug lies in front of it, running right. A window with cream curtains is on the back wall in the middle. A small wooden table with a lamp stands at the far right.",
+          "spots": [
+            {
+              "id": "crib",
+              "at": "inside the white crib on the left"
+            },
+            {
+              "id": "dad-spot",
+              "at": "at the edge of the rug just right of the crib"
+            },
+            {
+              "id": "rug-by-crib",
+              "at": "on the blue-green rug right of Dad's spot, beside the crib"
+            },
+            {
+              "id": "lamp-side",
+              "at": "by the small table with the lamp at the far right"
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "name": "red ball",
+          "look": "a plain bright red ball about as big as Biscuit's head",
+          "place": "hall",
+          "fromPage": 1,
+          "untilPage": 0
+        },
+        {
+          "name": "round bed",
+          "look": "a soft round oatmeal-colored dog bed with a plump low rim, wide enough for Biscuit to curl up in",
+          "place": "kitchen",
+          "fromPage": 3,
+          "untilPage": 0
+        },
+        {
+          "name": "crib",
+          "look": "a white wooden crib with upright slats, waist-high to Dad, against the left wall",
+          "place": "poppys-room",
+          "fromPage": 4,
+          "untilPage": 0
+        },
+        {
+          "name": "high chair",
+          "look": "a sturdy wooden high chair with a cream tray, tall enough that the round bed fits on the floor right under it",
+          "place": "kitchen",
+          "fromPage": 12,
+          "untilPage": 0
+        }
+      ],
+      "platePlace": "",
+      "states": [
+        {
+          "subject": "the sky",
+          "aspect": "sky",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "warm bright daylight through the windows",
+              "because": "He had the best spot on the couch"
+            },
+            {
+              "page": 12,
+              "spot": "",
+              "facing": "",
+              "value": "warm golden early-evening light at dinner",
+              "because": "Soon Poppy sat in a high chair at dinner"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "soft bright morning light",
+              "because": "One morning Poppy began to crawl"
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "bright midday daylight",
+              "because": "Biscuit barked at the mail carrier from the window"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "night, dark window, only a dim lamp lit",
+              "because": "At night Dad turned down the lamp"
+            }
+          ]
+        },
+        {
+          "subject": "Biscuit",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "dog-spot",
+              "facing": "",
+              "value": "lying on the couch in his own spot",
+              "because": "He had the best spot on the couch"
+            },
+            {
+              "page": 2,
+              "spot": "hall-middle",
+              "facing": "right",
+              "value": "running down the hall after the ball",
+              "because": "Dad threw it down the hall"
+            },
+            {
+              "page": 3,
+              "spot": "kitchen",
+              "facing": "right",
+              "value": "standing beside his round bed in the far kitchen corner, looking at it",
+              "because": "in the far corner of the kitchen"
+            },
+            {
+              "page": 4,
+              "spot": "rug-by-crib",
+              "facing": "left",
+              "value": "on the rug beside the new crib, sniffing",
+              "because": "Biscuit sniffed everything twice"
+            },
+            {
+              "page": 5,
+              "spot": "rug-left",
+              "facing": "right",
+              "value": "on the oatmeal rug with his nose down to the tiny sock",
+              "because": "It smelled like nobody Biscuit knew"
+            },
+            {
+              "page": 6,
+              "spot": "rug-left",
+              "facing": "right",
+              "value": "just left of Dad, looking up at Dad holding Poppy",
+              "because": "Biscuit had never been shushed so much"
+            },
+            {
+              "page": 7,
+              "spot": "rug-left",
+              "facing": "left",
+              "value": "sitting on the floor right of the couch, looking up at Dad",
+              "because": "Biscuit sat on the floor and looked up"
+            },
+            {
+              "page": 8,
+              "spot": "door-end",
+              "facing": "",
+              "value": "sitting by the front door beside the red ball, looking at it",
+              "because": "The red ball sat by the front door"
+            },
+            {
+              "page": 9,
+              "spot": "rug-left",
+              "facing": "left",
+              "value": "lying on the rug with his chin on his paws",
+              "because": "Biscuit put his chin on his paws"
+            },
+            {
+              "page": 10,
+              "spot": "rug-left",
+              "facing": "left",
+              "value": "on the rug right of Dad's feet, looking up hopefully",
+              "because": "put it down at his feet"
+            },
+            {
+              "page": 11,
+              "spot": "rug-by-crib",
+              "facing": "",
+              "value": "curled up on the soft cream blanket on the rug, Dad gently lifting him off",
+              "because": "Biscuit curled up on it"
+            },
+            {
+              "page": 12,
+              "spot": "under-chair",
+              "facing": "",
+              "value": "lying on the floor under the high chair, not in it",
+              "because": "Biscuit lay down underneath it"
+            },
+            {
+              "page": 13,
+              "spot": "under-chair",
+              "facing": "",
+              "value": "sitting up under the high chair, looking up",
+              "because": "Biscuit sat up"
+            },
+            {
+              "page": 15,
+              "spot": "under-chair",
+              "facing": "",
+              "value": "lying curled in his round bed right under the high chair",
+              "because": "curled up right under Poppy"
+            },
+            {
+              "page": 16,
+              "spot": "hall-far",
+              "facing": "right",
+              "value": "trotting ahead of Poppy down the hall",
+              "because": "Biscuit trotted off down the hall"
+            },
+            {
+              "page": 17,
+              "spot": "rug-left",
+              "facing": "right",
+              "value": "on the rug just left of Poppy, dropping the ball in her lap",
+              "because": "dropped it in her lap"
+            },
+            {
+              "page": 18,
+              "spot": "window",
+              "facing": "right",
+              "value": "at the front window, barking",
+              "because": "Biscuit barked at the mail carrier from the window"
+            },
+            {
+              "page": 19,
+              "spot": "rug-by-crib",
+              "facing": "left",
+              "value": "lying on the rug beside the crib",
+              "because": "lay down on the rug beside the crib"
+            }
+          ]
+        },
+        {
+          "subject": "Biscuit",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "happy and content, tail wagging",
+              "because": "He had the best spot on the couch"
+            },
+            {
+              "page": 3,
+              "spot": "",
+              "facing": "",
+              "value": "curious and unsure, ears listening",
+              "because": "He had never slept in it"
+            },
+            {
+              "page": 7,
+              "spot": "",
+              "facing": "",
+              "value": "wistful, ears low and tail low",
+              "because": "looked up"
+            },
+            {
+              "page": 9,
+              "spot": "",
+              "facing": "",
+              "value": "sad and lonely, ears drooping, tail still, soft eyes",
+              "because": "Biscuit put his chin on his paws and sighed a big sigh"
+            },
+            {
+              "page": 13,
+              "spot": "",
+              "facing": "",
+              "value": "alert and eager, ears up, tail wagging",
+              "because": "Biscuit sat up"
+            },
+            {
+              "page": 15,
+              "spot": "",
+              "facing": "",
+              "value": "content and cozy, tail curled round him",
+              "because": "It was the best seat in the house"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "playful and excited, tail up",
+              "because": "Chase! It was his new favorite game."
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "excited, tail thumping",
+              "because": "Biscuit's tail thumped"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "calm and sleepy, eyes soft",
+              "because": "lay down on the rug beside the crib"
+            }
+          ]
+        },
+        {
+          "subject": "Biscuit",
+          "aspect": "moves",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "on his own four paws, never in the crib or the high chair",
+              "because": "He had the best spot on the couch"
+            }
+          ]
+        },
+        {
+          "subject": "Dad",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 2,
+              "spot": "door-end",
+              "facing": "right",
+              "value": "standing at the front door, throwing the red ball down the hall",
+              "because": "Dad threw it down the hall"
+            },
+            {
+              "page": 3,
+              "spot": "away",
+              "facing": "",
+              "value": "not in the picture",
+              "because": "He had never slept in it"
+            },
+            {
+              "page": 6,
+              "spot": "rug-right",
+              "facing": "left",
+              "value": "standing holding Poppy, whispering",
+              "because": "Dad carried in Poppy"
+            },
+            {
+              "page": 7,
+              "spot": "dog-spot",
+              "facing": "",
+              "value": "sitting on the couch in Biscuit's spot, holding Poppy",
+              "because": "Dad sat in Biscuit's best spot on the couch"
+            },
+            {
+              "page": 8,
+              "spot": "hall-middle",
+              "facing": "",
+              "value": "standing in the hall holding Poppy",
+              "because": "Dad was busy with Poppy"
+            },
+            {
+              "page": 9,
+              "spot": "dog-spot",
+              "facing": "",
+              "value": "sitting on the couch holding Poppy, looking down at her",
+              "because": "Nobody heard it"
+            },
+            {
+              "page": 11,
+              "spot": "dad-spot",
+              "facing": "right",
+              "value": "standing at the edge of the rug by the crib, holding Poppy and lifting Biscuit off with one hand",
+              "because": "Dad gave him a pat"
+            },
+            {
+              "page": 12,
+              "spot": "dad-seat",
+              "facing": "left",
+              "value": "sitting on the grown-up chair just right of the high chair, beside Poppy",
+              "because": "Poppy sat in a high chair at dinner"
+            },
+            {
+              "page": 16,
+              "spot": "hall-middle",
+              "facing": "right",
+              "value": "just left of Poppy, following close behind her",
+              "because": "with Dad close behind"
+            },
+            {
+              "page": 17,
+              "spot": "dog-spot",
+              "facing": "right",
+              "value": "sitting on the couch, watching close by",
+              "because": "Poppy sat on the rug"
+            },
+            {
+              "page": 18,
+              "spot": "rug-right",
+              "facing": "right",
+              "value": "standing holding Poppy, smiling",
+              "because": "in Dad's arms"
+            },
+            {
+              "page": 19,
+              "spot": "lamp-side",
+              "facing": "right",
+              "value": "standing by the lamp, turning it down low",
+              "because": "Dad turned down the lamp"
+            }
+          ]
+        },
+        {
+          "subject": "Dad",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet",
+              "because": "Dad threw it down the hall"
+            }
+          ]
+        },
+        {
+          "subject": "Poppy",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 6,
+              "spot": "rug-right",
+              "facing": "",
+              "value": "held close in Dad's arms, asleep",
+              "because": "Dad carried in Poppy"
+            },
+            {
+              "page": 7,
+              "spot": "dog-spot",
+              "facing": "",
+              "value": "asleep in Dad's arms on the couch",
+              "because": "tiny Poppy asleep"
+            },
+            {
+              "page": 8,
+              "spot": "hall-middle",
+              "facing": "",
+              "value": "held asleep in Dad's arms",
+              "because": "Dad was busy with Poppy"
+            },
+            {
+              "page": 9,
+              "spot": "dog-spot",
+              "facing": "",
+              "value": "held asleep in Dad's arms on the couch",
+              "because": "Nobody heard it"
+            },
+            {
+              "page": 11,
+              "spot": "dad-spot",
+              "facing": "",
+              "value": "held in Dad's arms over the crib, about to be laid down",
+              "because": "to lay Poppy down"
+            },
+            {
+              "page": 12,
+              "spot": "high-chair",
+              "facing": "",
+              "value": "sitting upright in the high chair",
+              "because": "Poppy sat in a high chair at dinner"
+            },
+            {
+              "page": 16,
+              "spot": "hall-middle",
+              "facing": "right",
+              "value": "crawling down the hall after Biscuit",
+              "because": "Poppy crawled after him"
+            },
+            {
+              "page": 17,
+              "spot": "rug-right",
+              "facing": "",
+              "value": "sitting on the rug",
+              "because": "Poppy sat on the rug"
+            },
+            {
+              "page": 18,
+              "spot": "rug-right",
+              "facing": "right",
+              "value": "in Dad's arms, babbling",
+              "because": "Poppy, in Dad's arms, babbled along"
+            },
+            {
+              "page": 19,
+              "spot": "crib",
+              "facing": "",
+              "value": "asleep lying in her crib",
+              "because": "Poppy was asleep in her crib"
+            }
+          ]
+        },
+        {
+          "subject": "Poppy",
+          "aspect": "moves",
+          "steps": [
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "carried in Dad's arms, a tiny newborn, no crawling",
+              "because": "Dad carried in Poppy"
+            },
+            {
+              "page": 12,
+              "spot": "",
+              "facing": "",
+              "value": "sits upright in the high chair",
+              "because": "Poppy sat in a high chair at dinner"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "crawls on hands and knees, never standing or walking",
+              "because": "Poppy began to crawl"
+            },
+            {
+              "page": 17,
+              "spot": "",
+              "facing": "",
+              "value": "sits on the rug, no walking",
+              "because": "Poppy sat on the rug"
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "carried in Dad's arms",
+              "because": "Poppy, in Dad's arms"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "lies in the crib, no walking",
+              "because": "Poppy was asleep in her crib"
+            }
+          ]
+        },
+        {
+          "subject": "Poppy",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet plus a soft cream blanket wrapped snugly around her",
+              "because": "a brand new baby in a soft blanket"
+            },
+            {
+              "page": 11,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet",
+              "because": "Poppy's soft blanket lay empty on the rug"
+            }
+          ]
+        },
+        {
+          "subject": "the soft cream blanket",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 11,
+              "spot": "rug-by-crib",
+              "facing": "",
+              "value": "lying flat on the rug beside the crib",
+              "because": "Poppy's soft blanket lay empty on the rug"
+            },
+            {
+              "page": 12,
+              "spot": "away",
+              "facing": "",
+              "value": "not in the picture",
+              "because": "Poppy grew"
+            }
+          ]
+        },
+        {
+          "subject": "the red ball",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "living-room",
+              "facing": "",
+              "value": "on the rug in front of the couch",
+              "because": "a red ball, all to himself"
+            },
+            {
+              "page": 2,
+              "spot": "hall-far",
+              "facing": "",
+              "value": "flying down the hall, ahead of Biscuit",
+              "because": "Dad threw it down the hall"
+            },
+            {
+              "page": 8,
+              "spot": "door-end",
+              "facing": "",
+              "value": "sitting on the floor by the front door",
+              "because": "The red ball sat by the front door"
+            },
+            {
+              "page": 10,
+              "spot": "rug-left",
+              "facing": "",
+              "value": "on the rug in front of Dad's feet, just left of Biscuit",
+              "because": "put it down at his feet"
+            },
+            {
+              "page": 17,
+              "spot": "rug-right",
+              "facing": "",
+              "value": "in Poppy's lap",
+              "because": "dropped it in her lap"
+            }
+          ]
+        },
+        {
+          "subject": "the round bed",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 3,
+              "spot": "bed-corner",
+              "facing": "",
+              "value": "in the far left kitchen corner, smooth and unused",
+              "because": "in the far corner of the kitchen"
+            },
+            {
+              "page": 15,
+              "spot": "under-chair",
+              "facing": "",
+              "value": "on the floor right under the high chair",
+              "because": "dragged his round bed across the kitchen"
+            }
+          ]
+        },
+        {
+          "subject": "the crib",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 4,
+              "spot": "poppys-room",
+              "facing": "",
+              "value": "standing against the left wall, empty",
+              "because": "A crib."
+            }
+          ]
+        },
+        {
+          "subject": "the car seat",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 4,
+              "spot": "poppys-room",
+              "facing": "",
+              "value": "on the floor right of the crib, empty",
+              "because": "A car seat with nobody in it."
+            }
+          ]
+        },
+        {
+          "subject": "the tiny sock",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 5,
+              "spot": "rug-left",
+              "facing": "",
+              "value": "lying on the rug, very small",
+              "because": "Then came a tiny sock."
+            }
+          ]
+        },
+        {
+          "subject": "the food on the floor",
+          "aspect": "count",
+          "steps": [
+            {
+              "page": 13,
+              "spot": "",
+              "facing": "",
+              "value": "one pea, one soft carrot piece and a handful of plain O-shaped cereal falling to the floor under the high chair",
+              "because": "A pea fell from the high chair."
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "one more O of cereal dropping from the tray",
+              "because": "Then she dropped one more."
+            }
+          ]
+        },
+        {
+          "subject": "the lamp",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "turned down low, glowing dimly",
+              "because": "Dad turned down the lamp"
+            }
+          ]
+        }
+      ]
+    },
+    "setPlate": null,
+    "references": null,
+    "bookCheckKey": "53c127ec9908492393220264242a1883",
+    "bookCheck": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "Biscuit the dog was the baby of the family. He had the best spot on the couch, all the belly rubs, and a red ball, all to himself.",
+      "scene": {
+        "action": "Biscuit lies happily on the left end of the sage green couch in his own spot. The red ball sits on the rug in front of the couch.",
+        "characters": [
+          "Biscuit (a shaggy golden tan dog)"
+        ],
+        "setting": "Cozy living room in warm daylight, honey floor, sage green couch, oatmeal rug.",
+        "mood": "warm, content, cozy",
+        "framing": "Small airy vignette with space around it, side view, a little above, wide...",
+        "mustShow": [
+          "Biscuit lying happily on the couch in his own spot",
+          "a plain bright red ball on the rug in front of the couch"
+        ],
+        "continuity": "No baby or crib anywhere in the room yet.",
+        "place": "living-room",
+        "plan": {
+          "lines": [
+            "Biscuit: on the left end of the sage green couch, lying on the couch in his own spot; on his own four paws, never in the crib or the high chair; happy and content, tail wagging.",
+            "The red ball: in living room, on the rug in front of the couch.",
+            "The sky and light: warm bright daylight through the windows."
+          ],
+          "away": [],
+          "changed": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "The red ball lived by the front door. Dad threw it down the hall, and Biscuit brought it back.",
+      "scene": {
+        "action": "In the front hall Dad stands on the doormat at the far left by the front door, arm just thrown forward. The red ball flies down the hall toward the right and Biscuit runs after it, facing right.",
+        "characters": [
+          "Dad (a grown-up man)",
+          "Biscuit (a shaggy golden tan dog)"
+        ],
+        "setting": "Narrow honey-wood front hall with a runner rug and a blue front door on the left.",
+        "mood": "playful, warm",
+        "framing": "Small airy vignette, side view along the hall, the way runs left to right.",
+        "mustShow": [
+          "Dad throwing the red ball down the hall",
+          "Biscuit running after the red ball"
+        ],
+        "continuity": "The red ball is plain bright red. No baby yet.",
+        "place": "hall",
+        "plan": {
+          "lines": [
+            "Dad: on the doormat by the blue front door at the far left, standing at the front door, throwing the red ball down the hall, facing right; wears their usual outfit from the character sheet.",
+            "Biscuit: on the runner in the middle of the hall, running down the hall after the ball, facing right; on his own four paws, never in the crib or the high chair; happy and content, tail wagging.",
+            "The red ball: on the runner at the far right end of the hall, flying down the hall, ahead of Biscuit.",
+            "The sky and light: warm bright daylight through the windows."
+          ],
+          "away": [],
+          "changed": [
+            "New on this page: Dad, on the doormat by the blue front door at the far left, standing at the front door, throwing the red ball down the hall, facing right.",
+            "New on this page: Dad, wears their usual outfit from the character sheet.",
+            "Biscuit is now on the runner in the middle of the hall, running down the hall after the ball, facing right (on the page before: on the left end of the sage green couch, lying on the couch in his own spot).",
+            "The red ball is now on the runner at the far right end of the hall, flying down the hall, ahead of Biscuit (on the page before: in living room, on the rug in front of the couch)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "Biscuit had a soft round bed in the far corner of the kitchen. He had never slept in it. There was the couch.",
+      "scene": {
+        "action": "Biscuit stands in the kitchen beside the soft round bed in the far left corner, looking at it curiously, as if he has never used it.",
+        "characters": [
+          "Biscuit (a shaggy golden tan dog)"
+        ],
+        "setting": "Kitchen with cream cabinets, honey floor and a wooden table on the right.",
+        "mood": "quiet, gently curious",
+        "framing": "Small airy vignette, side view, a little above, the corner at left and the...",
+        "mustShow": [
+          "Biscuit looking at the soft round bed in the far kitchen corner",
+          "the bed smooth and plump, never slept in"
+        ],
+        "continuity": "The round bed is oatmeal-colored with a plump low rim.",
+        "place": "kitchen",
+        "plan": {
+          "lines": [
+            "Biscuit: in kitchen, standing beside his round bed in the far kitchen corner, looking at it, facing right; on his own four paws, never in the crib or the high chair; curious and unsure, ears listening.",
+            "The round bed: in the far left corner of the kitchen, in the far left kitchen corner, smooth and unused.",
+            "The sky and light: warm bright daylight through the windows."
+          ],
+          "away": [
+            "Dad (not in the picture)"
+          ],
+          "changed": [
+            "Biscuit is now in kitchen, standing beside his round bed in the far kitchen corner, looking at it, facing right (on the page before: on the runner in the middle of the hall, running down the hall after the ball, facing right).",
+            "Biscuit now curious and unsure, ears listening (before: happy and content, tail wagging).",
+            "Dad has left the picture (not in the picture).",
+            "New on this page: The round bed, in the far left corner of the kitchen, in the far left kitchen corner, smooth and unused."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "One day new things began to arrive. A crib. A car seat with nobody in it. Biscuit sniffed everything twice, just to be sure.",
+      "scene": {
+        "action": "In the bedroom a new white crib stands against the left wall and an empty car seat sits on the floor to its right. Biscuit stands on the blue-green rug, sniffing the car seat.",
+        "characters": [
+          "Biscuit (a shaggy golden tan dog)"
+        ],
+        "setting": "Bedroom with a blue-green rug, cream curtains and a small table with a lamp on the right.",
+        "mood": "curious, gentle",
+        "framing": "Small airy vignette, side view, wide enough to show the crib and the car seat.",
+        "mustShow": [
+          "the new white crib",
+          "an empty car seat",
+          "Biscuit sniffing the new things"
+        ],
+        "continuity": "The crib and car seat are both empty.",
+        "place": "poppys-room",
+        "plan": {
+          "lines": [
+            "Biscuit: on the blue-green rug right of Dad's spot, beside the crib, on the rug beside the new crib, sniffing, facing left; on his own four paws, never in the crib or the high chair; curious and unsure, ears listening.",
+            "The crib: in Poppy's room, standing against the left wall, empty.",
+            "The car seat: in Poppy's room, on the floor right of the crib, empty.",
+            "The sky and light: warm bright daylight through the windows."
+          ],
+          "away": [],
+          "changed": [
+            "Biscuit is now on the blue-green rug right of Dad's spot, beside the crib, on the rug beside the new crib, sniffing, facing left (on the page before: in kitchen, standing beside his round bed in the far kitchen corner, looking at it, facing right).",
+            "New on this page: The crib, in Poppy's room, standing against the left wall, empty.",
+            "New on this page: The car seat, in Poppy's room, on the floor right of the crib, empty."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "Then came a tiny sock. It smelled like nobody Biscuit knew. He sniffed it twice, and then once more.",
+      "scene": {
+        "action": "On the oatmeal rug Biscuit sniffs a single tiny baby sock lying on the rug, head tilted, ears listening.",
+        "characters": [
+          "Biscuit (a shaggy golden tan dog)"
+        ],
+        "setting": "Living room in warm daylight, the sage green couch behind.",
+        "mood": "curious, warm",
+        "framing": "Small airy vignette, close side view of Biscuit and the sock.",
+        "mustShow": [
+          "a tiny sock on the rug",
+          "Biscuit sniffing the sock with his head tilted"
+        ],
+        "continuity": "The sock is very small next to Biscuit's nose.",
+        "place": "living-room",
+        "plan": {
+          "lines": [
+            "Biscuit: on the left half of the oatmeal rug, in front of the couch, on the oatmeal rug with his nose down to the tiny sock, facing right; on his own four paws, never in the crib or the high chair; curious and unsure, ears listening.",
+            "The tiny sock: on the left half of the oatmeal rug, in front of the couch, lying on the rug, very small.",
+            "The sky and light: warm bright daylight through the windows."
+          ],
+          "away": [],
+          "changed": [
+            "Biscuit is now on the left half of the oatmeal rug, in front of the couch, on the oatmeal rug with his nose down to the tiny sock, facing right (on the page before: on the blue-green rug right of Dad's spot, beside the crib, on the rug beside the new crib, sniffing, facing left).",
+            "New on this page: The tiny sock, on the left half of the oatmeal rug, in front of the couch, lying on the rug, very small."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "Dad carried in Poppy, a brand new baby in a soft blanket. She was sleeping. \"Shh,\" whispered Dad. Biscuit had never been shushed so much.",
+      "scene": {
+        "action": "Dad stands on the right half of the rug, holding tiny sleeping Poppy close in his arms, wrapped in a soft cream blanket, his head bent as he whispers. Biscuit stands on the rug just left of Dad, looking up.",
+        "characters": [
+          "Dad (a grown-up man)",
+          "Poppy (a newborn baby girl)",
+          "Biscuit (a shaggy golden tan dog)"
+        ],
+        "setting": "Living room in warm hushed daylight with the couch on the left.",
+        "mood": "sleepy hush, tender",
+        "framing": "Small airy vignette, medium side view, Dad and Poppy on the right, Biscuit...",
+        "mustShow": [
+          "Poppy tiny and asleep, held close in Dad's arms",
+          "Poppy wrapped in a soft cream blanket",
+          "exactly one baby and exactly one dog in the picture",
+          "Biscuit looking up at Dad"
+        ],
+        "continuity": "Only Poppy, Dad and Biscuit are in the house.",
+        "place": "living-room",
+        "plan": {
+          "lines": [
+            "Poppy: on the right half of the oatmeal rug, left of the window, held close in Dad's arms, asleep; carried in Dad's arms, a tiny newborn, no crawling; wears their usual outfit from the character sheet plus a soft cream blanket wrapped snugly around her.",
+            "Dad: on the right half of the oatmeal rug, left of the window, standing holding Poppy, whispering, facing left; wears their usual outfit from the character sheet.",
+            "Biscuit: on the left half of the oatmeal rug, in front of the couch, just left of Dad, looking up at Dad holding Poppy, facing right; on his own four paws, never in the crib or the high chair; curious and unsure, ears listening.",
+            "The tiny sock: on the left half of the oatmeal rug, in front of the couch, lying on the rug, very small.",
+            "The sky and light: warm bright daylight through the windows."
+          ],
+          "away": [],
+          "changed": [
+            "New on this page: Poppy, on the right half of the oatmeal rug, left of the window, held close in Dad's arms, asleep.",
+            "New on this page: Poppy, carried in Dad's arms, a tiny newborn, no crawling.",
+            "New on this page: Poppy, wears their usual outfit from the character sheet plus a soft cream blanket wrapped snugly around her.",
+            "Dad is now on the right half of the oatmeal rug, left of the window, standing holding Poppy, whispering, facing left (on the page before: out of the picture).",
+            "Biscuit is now on the left half of the oatmeal rug, in front of the couch, just left of Dad, looking up at Dad holding Poppy, facing right (on the page before: on the left half of the oatmeal rug, in front of the couch, on the oatmeal rug with his nose down to the tiny sock, facing right)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "Poppy got all the laps. Dad sat in Biscuit's best spot on the couch with tiny Poppy asleep, and Biscuit sat on the floor and looked up.",
+      "scene": {
+        "action": "Dad sits on the left end of the couch, Biscuit's spot, holding tiny sleeping Poppy. Biscuit sits on the rug just right of the couch, looking up at Dad.",
+        "characters": [
+          "Dad (a grown-up man)",
+          "Poppy (a newborn baby girl)",
+          "Biscuit (a shaggy golden tan dog)"
+        ],
+        "setting": "Living room in soft daylight.",
+        "mood": "wistful, tender",
+        "framing": "Small airy vignette, side view, Dad on the couch at left and Biscuit low on...",
+        "mustShow": [
+          "Dad sitting in Biscuit's spot on the couch holding sleeping Poppy",
+          "Biscuit sitting on the floor looking up, ears low"
+        ],
+        "continuity": "Poppy is wrapped in the soft cream blanket.",
+        "place": "living-room",
+        "plan": {
+          "lines": [
+            "Poppy: on the left end of the sage green couch, asleep in Dad's arms on the couch; carried in Dad's arms, a tiny newborn, no crawling; wears their usual outfit from the character sheet plus a soft cream blanket wrapped snugly around her.",
+            "Dad: on the left end of the sage green couch, sitting on the couch in Biscuit's spot, holding Poppy; wears their usual outfit from the character sheet.",
+            "Biscuit: on the left half of the oatmeal rug, in front of the couch, sitting on the floor right of the couch, looking up at Dad, facing left; on his own four paws, never in the crib or the high chair; wistful, ears low and tail low.",
+            "The tiny sock: on the left half of the oatmeal rug, in front of the couch, lying on the rug, very small.",
+            "The sky and light: warm bright daylight through the windows."
+          ],
+          "away": [],
+          "changed": [
+            "Poppy moved left, from \"on the right half of the oatmeal rug, left of the window\" to \"on the left end of the sage green couch\".",
+            "Dad moved left, from \"on the right half of the oatmeal rug, left of the window\" to \"on the left end of the sage green couch\".",
+            "Biscuit is now on the left half of the oatmeal rug, in front of the couch, sitting on the floor right of the couch, looking up at Dad, facing left (on the page before: on the left half of the oatmeal rug, in front of the couch, just left of Dad, looking up at Dad holding Poppy, facing right).",
+            "Biscuit now wistful, ears low and tail low (before: curious and unsure, ears listening)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "Dad was busy with Poppy, so the walks got shorter. The red ball sat by the front door, waiting. Nobody had thrown it since Poppy came home.",
+      "scene": {
+        "action": "In the front hall the red ball sits on the floor by the front door at the far left, with Biscuit sitting beside it, looking at it. Dad stands farther right in the hall holding sleeping Poppy.",
+        "characters": [
+          "Biscuit (a shaggy golden tan dog)",
+          "Dad (a grown-up man)",
+          "Poppy (a newborn baby girl)"
+        ],
+        "setting": "Front hall with the blue door on the left and the runner rug.",
+        "mood": "quiet, a little lonely",
+        "framing": "Small airy vignette, side view along the hall, ball and Biscuit at the left.",
+        "mustShow": [
+          "the red ball sitting by the front door",
+          "Biscuit looking at the ball"
+        ],
+        "continuity": "Poppy is wrapped in the soft cream blanket in Dad's arms.",
+        "place": "hall",
+        "plan": {
+          "lines": [
+            "Poppy: on the runner in the middle of the hall, held asleep in Dad's arms; carried in Dad's arms, a tiny newborn, no crawling; wears their usual outfit from the character sheet plus a soft cream blanket wrapped snugly around her.",
+            "Biscuit: on the doormat by the blue front door at the far left, sitting by the front door beside the red ball, looking at it; on his own four paws, never in the crib or the high chair; wistful, ears low and tail low.",
+            "Dad: on the runner in the middle of the hall, standing in the hall holding Poppy; wears their usual outfit from the character sheet.",
+            "The red ball: on the doormat by the blue front door at the far left, sitting on the floor by the front door.",
+            "The sky and light: warm bright daylight through the windows."
+          ],
+          "away": [],
+          "changed": [
+            "Poppy is now on the runner in the middle of the hall, held asleep in Dad's arms (on the page before: on the left end of the sage green couch, asleep in Dad's arms on the couch).",
+            "Biscuit is now on the doormat by the blue front door at the far left, sitting by the front door beside the red ball, looking at it (on the page before: on the left half of the oatmeal rug, in front of the couch, sitting on the floor right of the couch, looking up at Dad, facing left).",
+            "Dad is now on the runner in the middle of the hall, standing in the hall holding Poppy (on the page before: on the left end of the sage green couch, sitting on the couch in Biscuit's spot, holding Poppy).",
+            "The red ball moved left, from \"on the runner at the far right end of the hall\" to \"on the doormat by the blue front door at the far left\"."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "Biscuit put his chin on his paws and sighed a big sigh. Nobody heard it.",
+      "scene": {
+        "action": "Biscuit lies on the rug with his chin on his paws, sighing, eyes soft and sad. Dad sits on the couch at left, looking down at sleeping Poppy in his arms.",
+        "characters": [
+          "Biscuit (a shaggy golden tan dog)",
+          "Dad (a grown-up man)",
+          "Poppy (a newborn baby girl)"
+        ],
+        "setting": "Living room in soft daylight.",
+        "mood": "tender, lonely",
+        "framing": "Small airy vignette, low side view with Biscuit in front.",
+        "mustShow": [
+          "Biscuit with his chin on his paws, sighing",
+          "Dad looking down at Poppy, not at Biscuit"
+        ],
+        "continuity": "Poppy is wrapped in the soft cream blanket.",
+        "place": "living-room",
+        "plan": {
+          "lines": [
+            "Poppy: on the left end of the sage green couch, held asleep in Dad's arms on the couch; carried in Dad's arms, a tiny newborn, no crawling; wears their usual outfit from the character sheet plus a soft cream blanket wrapped snugly around her.",
+            "Biscuit: on the left half of the oatmeal rug, in front of the couch, lying on the rug with his chin on his paws, facing left; on his own four paws, never in the crib or the high chair; sad and lonely, ears drooping, tail still, soft eyes.",
+            "Dad: on the left end of the sage green couch, sitting on the couch holding Poppy, looking down at her; wears their usual outfit from the character sheet.",
+            "The tiny sock: on the left half of the oatmeal rug, in front of the couch, lying on the rug, very small.",
+            "The sky and light: warm bright daylight through the windows."
+          ],
+          "away": [],
+          "changed": [
+            "Poppy is now on the left end of the sage green couch, held asleep in Dad's arms on the couch (on the page before: on the runner in the middle of the hall, held asleep in Dad's arms).",
+            "Biscuit is now on the left half of the oatmeal rug, in front of the couch, lying on the rug with his chin on his paws, facing left (on the page before: on the doormat by the blue front door at the far left, sitting by the front door beside the red ball, looking at it).",
+            "Biscuit now sad and lonely, ears drooping, tail still, soft eyes (before: wistful, ears low and tail low).",
+            "Dad is now on the left end of the sage green couch, sitting on the couch holding Poppy, looking down at her (on the page before: on the runner in the middle of the hall, standing in the hall holding Poppy)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "Biscuit carried the red ball to Dad and put it down at his feet. Dad's arms were full of sleepy Poppy, so nobody threw it.",
+      "scene": {
+        "action": "The red ball lies on the rug at Dad's feet. Biscuit stands just right of it, looking up hopefully. Dad sits on the couch at left with his arms full of sleeping Poppy.",
+        "characters": [
+          "Biscuit (a shaggy golden tan dog)",
+          "Dad (a grown-up man)",
+          "Poppy (a newborn baby girl)"
+        ],
+        "setting": "Living room in soft daylight.",
+        "mood": "hopeful, tender",
+        "framing": "Small airy vignette, side view, ball and Biscuit in front.",
+        "mustShow": [
+          "the red ball on the rug at Dad's feet",
+          "Dad's arms full of sleepy Poppy",
+          "Biscuit looking up hopefully"
+        ],
+        "continuity": "Poppy is wrapped in the soft cream blanket.",
+        "place": "living-room",
+        "plan": {
+          "lines": [
+            "Poppy: on the left end of the sage green couch, held asleep in Dad's arms on the couch; carried in Dad's arms, a tiny newborn, no crawling; wears their usual outfit from the character sheet plus a soft cream blanket wrapped snugly around her.",
+            "Biscuit: on the left half of the oatmeal rug, in front of the couch, on the rug right of Dad's feet, looking up hopefully, facing left; on his own four paws, never in the crib or the high chair; sad and lonely, ears drooping, tail still, soft eyes.",
+            "Dad: on the left end of the sage green couch, sitting on the couch holding Poppy, looking down at her; wears their usual outfit from the character sheet.",
+            "The red ball: on the left half of the oatmeal rug, in front of the couch, on the rug in front of Dad's feet, just left of Biscuit.",
+            "The tiny sock: on the left half of the oatmeal rug, in front of the couch, lying on the rug, very small.",
+            "The sky and light: warm bright daylight through the windows."
+          ],
+          "away": [],
+          "changed": [
+            "Biscuit is now on the left half of the oatmeal rug, in front of the couch, on the rug right of Dad's feet, looking up hopefully, facing left (on the page before: on the left half of the oatmeal rug, in front of the couch, lying on the rug with his chin on his paws, facing left).",
+            "The red ball is now on the left half of the oatmeal rug, in front of the couch, on the rug in front of Dad's feet, just left of Biscuit (on the page before: on the doormat by the blue front door at the far left, sitting on the floor by the front door)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "Poppy's soft blanket lay empty on the rug, so Biscuit curled up on it. Dad gave him a pat and lifted him off, very gently, to lay Poppy down.",
+      "scene": {
+        "action": "In Poppy's room the soft cream blanket lies on the blue-green rug and Biscuit is curled on it. Dad stands at the edge of the rug just right of the crib, holding Poppy in one arm, gently lifting Biscuit off with his other hand.",
+        "characters": [
+          "Dad (a grown-up man)",
+          "Biscuit (a shaggy golden tan dog)",
+          "Poppy (a newborn baby girl)"
+        ],
+        "setting": "Bedroom with the white crib on the left and a blue-green rug.",
+        "mood": "gentle, tender",
+        "framing": "Small airy vignette, side view, crib at left, Dad in the middle, Biscuit on...",
+        "mustShow": [
+          "Biscuit curled up on the soft cream blanket",
+          "Dad gently lifting Biscuit off with a pat",
+          "Dad holding Poppy, about to lay her in the crib"
+        ],
+        "continuity": "The crib is white and Poppy is a tiny newborn.",
+        "place": "poppys-room",
+        "plan": {
+          "lines": [
+            "Poppy: at the edge of the rug just right of the crib, held in Dad's arms over the crib, about to be laid down; carried in Dad's arms, a tiny newborn, no crawling; wears their usual outfit from the character sheet.",
+            "Dad: at the edge of the rug just right of the crib, standing at the edge of the rug by the crib, holding Poppy and lifting Biscuit off with one hand, facing right; wears their usual outfit from the character sheet.",
+            "Biscuit: on the blue-green rug right of Dad's spot, beside the crib, curled up on the soft cream blanket on the rug, Dad gently lifting him off; on his own four paws, never in the crib or the high chair; sad and lonely, ears drooping, tail still, soft eyes.",
+            "The soft cream blanket: on the blue-green rug right of Dad's spot, beside the crib, lying flat on the rug beside the crib.",
+            "The crib: in Poppy's room, standing against the left wall, empty.",
+            "The car seat: in Poppy's room, on the floor right of the crib, empty.",
+            "The sky and light: warm bright daylight through the windows."
+          ],
+          "away": [],
+          "changed": [
+            "Poppy is now at the edge of the rug just right of the crib, held in Dad's arms over the crib, about to be laid down (on the page before: on the left end of the sage green couch, held asleep in Dad's arms on the couch).",
+            "Poppy now wears their usual outfit from the character sheet (before: wears their usual outfit from the character sheet plus a soft cream blanket wrapped snugly around her).",
+            "Dad is now at the edge of the rug just right of the crib, standing at the edge of the rug by the crib, holding Poppy and lifting Biscuit off with one hand, facing right (on the page before: on the left end of the sage green couch, sitting on the couch holding Poppy, looking down at her).",
+            "Biscuit is now on the blue-green rug right of Dad's spot, beside the crib, curled up on the soft cream blanket on the rug, Dad gently lifting him off (on the page before: on the left half of the oatmeal rug, in front of the couch, on the rug right of Dad's feet, looking up hopefully, facing left).",
+            "New on this page: The soft cream blanket, on the blue-green rug right of Dad's spot, beside the crib, lying flat on the rug beside the crib."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "Poppy grew. Soon Poppy sat in a high chair at dinner. Biscuit lay down underneath it, as close as a dog can get without being in the high chair himself.",
+      "scene": {
+        "action": "In the kitchen at dinner Poppy, a little older, sits upright in the high chair at the table. Dad sits on the grown-up chair just right of her. Biscuit lies on the floor underneath the high chair, not in it.",
+        "characters": [
+          "Poppy (a baby girl, sitting up)",
+          "Dad (a grown-up man)",
+          "Biscuit (a shaggy golden tan dog)"
+        ],
+        "setting": "Kitchen with cream cabinets and a wooden table, warm golden evening light. The round bed stays in the far left corner.",
+        "mood": "warm, busy, cozy",
+        "framing": "Small airy vignette, side view, a little above, showing the high chair from...",
+        "mustShow": [
+          "Poppy sitting in the high chair",
+          "Biscuit lying on the floor under the high chair, not in it",
+          "Dad sitting beside Poppy"
+        ],
+        "continuity": "The round bed is still in the far left corner.",
+        "place": "kitchen",
+        "plan": {
+          "lines": [
+            "Poppy: in the high chair seat, beside the table, sitting upright in the high chair; sits upright in the high chair; wears their usual outfit from the character sheet.",
+            "Dad: on the grown-up chair just right of the high chair, sitting on the grown-up chair just right of the high chair, beside Poppy, facing left; wears their usual outfit from the character sheet.",
+            "Biscuit: on the floor directly under the high chair, right of the corner, lying on the floor under the high chair, not in it; on his own four paws, never in the crib or the high chair; sad and lonely, ears drooping, tail still, soft eyes.",
+            "The round bed: in the far left corner of the kitchen, in the far left kitchen corner, smooth and unused.",
+            "The sky and light: warm golden early-evening light at dinner."
+          ],
+          "away": [
+            "the soft cream blanket (not in the picture)"
+          ],
+          "changed": [
+            "Poppy is now in the high chair seat, beside the table, sitting upright in the high chair (on the page before: at the edge of the rug just right of the crib, held in Dad's arms over the crib, about to be laid down).",
+            "Poppy now sits upright in the high chair (before: carried in Dad's arms, a tiny newborn, no crawling).",
+            "Dad is now on the grown-up chair just right of the high chair, sitting on the grown-up chair just right of the high chair, beside Poppy, facing left (on the page before: at the edge of the rug just right of the crib, standing at the edge of the rug by the crib, holding Poppy and lifting Biscuit off with one hand, facing right).",
+            "Biscuit is now on the floor directly under the high chair, right of the corner, lying on the floor under the high chair, not in it (on the page before: on the blue-green rug right of Dad's spot, beside the crib, curled up on the soft cream blanket on the rug, Dad gently lifting him off).",
+            "The soft cream blanket has left the picture (not in the picture).",
+            "The sky and light now: warm golden early-evening light at dinner (before: warm bright daylight through the windows)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "A pea fell from the high chair. Then a soft carrot. Then a whole handful of little round O's of cereal. Biscuit sat up.",
+      "scene": {
+        "action": "From Poppy's tray in the high chair a pea, a soft piece of carrot and a handful of plain O-shaped cereal fall toward the floor. Biscuit sits up under the chair, eyes bright, tail wagging. Dad sits beside her.",
+        "characters": [
+          "Poppy (a baby girl, sitting up)",
+          "Dad (a grown-up man)",
+          "Biscuit (a shaggy golden tan dog)"
+        ],
+        "setting": "Kitchen in warm golden evening light.",
+        "mood": "funny, eager",
+        "framing": "Small airy vignette, side view, high chair above and Biscuit below.",
+        "mustShow": [
+          "a pea, a soft carrot and little round O's of cereal falling from the high chair",
+          "Biscuit sitting up eagerly under the chair"
+        ],
+        "continuity": "Only peas, soft carrot and plain O cereal fall. Biscuit stays on the floor.",
+        "place": "kitchen",
+        "plan": {
+          "lines": [
+            "Poppy: in the high chair seat, beside the table, sitting upright in the high chair; sits upright in the high chair; wears their usual outfit from the character sheet.",
+            "Dad: on the grown-up chair just right of the high chair, sitting on the grown-up chair just right of the high chair, beside Poppy, facing left; wears their usual outfit from the character sheet.",
+            "Biscuit: on the floor directly under the high chair, right of the corner, sitting up under the high chair, looking up; on his own four paws, never in the crib or the high chair; alert and eager, ears up, tail wagging.",
+            "The round bed: in the far left corner of the kitchen, in the far left kitchen corner, smooth and unused.",
+            "The food on the floor: one pea, one soft carrot piece and a handful of plain O-shaped cereal falling to the floor under the high chair.",
+            "The sky and light: warm golden early-evening light at dinner."
+          ],
+          "away": [],
+          "changed": [
+            "Biscuit is now on the floor directly under the high chair, right of the corner, sitting up under the high chair, looking up (on the page before: on the floor directly under the high chair, right of the corner, lying on the floor under the high chair, not in it).",
+            "Biscuit now alert and eager, ears up, tail wagging (before: sad and lonely, ears drooping, tail still, soft eyes).",
+            "New on this page: The food on the floor, one pea, one soft carrot piece and a handful of plain O-shaped cereal falling to the floor under the high chair."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Poppy looked down at Biscuit and laughed, while Dad smiled beside her. Then she dropped one more.",
+      "scene": {
+        "action": "Poppy looks down over the tray at Biscuit and laughs, a cereal O dropping from her hand. Dad sits on the chair just right of her, smiling. Biscuit sits up on the floor under the chair.",
+        "characters": [
+          "Poppy (a baby girl, sitting up)",
+          "Dad (a grown-up man)",
+          "Biscuit (a shaggy golden tan dog)"
+        ],
+        "setting": "Kitchen in warm golden evening light.",
+        "mood": "joyful, funny",
+        "framing": "Small airy vignette, side view, faces of Poppy and Dad clearly visible.",
+        "mustShow": [
+          "Poppy laughing, looking down at Biscuit",
+          "Dad smiling beside her",
+          "one more O falling"
+        ],
+        "continuity": "Biscuit stays on the floor.",
+        "place": "kitchen",
+        "plan": {
+          "lines": [
+            "Poppy: in the high chair seat, beside the table, sitting upright in the high chair; sits upright in the high chair; wears their usual outfit from the character sheet.",
+            "Dad: on the grown-up chair just right of the high chair, sitting on the grown-up chair just right of the high chair, beside Poppy, facing left; wears their usual outfit from the character sheet.",
+            "Biscuit: on the floor directly under the high chair, right of the corner, sitting up under the high chair, looking up; on his own four paws, never in the crib or the high chair; alert and eager, ears up, tail wagging.",
+            "The round bed: in the far left corner of the kitchen, in the far left kitchen corner, smooth and unused.",
+            "The food on the floor: one more O of cereal dropping from the tray.",
+            "The sky and light: warm golden early-evening light at dinner."
+          ],
+          "away": [],
+          "changed": [
+            "The food on the floor now one more O of cereal dropping from the tray (before: one pea, one soft carrot piece and a handful of plain O-shaped cereal falling to the floor under the high chair)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Biscuit thought very carefully. Then he dragged his round bed across the kitchen and curled up right under Poppy. It was the best seat in the house.",
+      "scene": {
+        "action": "Biscuit lies curled in his round bed on the kitchen floor, right under the high chair. Poppy sits in the high chair directly above him. Dad sits on the chair just right of her, smiling.",
+        "characters": [
+          "Biscuit (a shaggy golden tan dog)",
+          "Poppy (a baby girl, sitting up)",
+          "Dad (a grown-up man)"
+        ],
+        "setting": "Kitchen in warm golden evening light. The far left corner is now empty.",
+        "mood": "content, cozy, funny",
+        "framing": "Small airy vignette, straight side view, high chair above, round bed and...",
+        "mustShow": [
+          "Biscuit lying in his own round bed on the floor",
+          "the round bed right under the high chair",
+          "Poppy sitting in the high chair above him"
+        ],
+        "continuity": "The round bed has been dragged out of the far left corner and now sits under the high chair. Biscuit is never in the high chair.",
+        "place": "kitchen",
+        "plan": {
+          "lines": [
+            "Poppy: in the high chair seat, beside the table, sitting upright in the high chair; sits upright in the high chair; wears their usual outfit from the character sheet.",
+            "Biscuit: on the floor directly under the high chair, right of the corner, lying curled in his round bed right under the high chair; on his own four paws, never in the crib or the high chair; content and cozy, tail curled round him.",
+            "Dad: on the grown-up chair just right of the high chair, sitting on the grown-up chair just right of the high chair, beside Poppy, facing left; wears their usual outfit from the character sheet.",
+            "The round bed: on the floor directly under the high chair, right of the corner, on the floor right under the high chair.",
+            "The food on the floor: one more O of cereal dropping from the tray.",
+            "The sky and light: warm golden early-evening light at dinner."
+          ],
+          "away": [],
+          "changed": [
+            "Biscuit is now on the floor directly under the high chair, right of the corner, lying curled in his round bed right under the high chair (on the page before: on the floor directly under the high chair, right of the corner, sitting up under the high chair, looking up).",
+            "Biscuit now content and cozy, tail curled round him (before: alert and eager, ears up, tail wagging).",
+            "The round bed moved right, from \"in the far left corner of the kitchen\" to \"on the floor directly under the high chair, right of the corner\"."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "One morning Poppy began to crawl. Biscuit trotted off down the hall, and Poppy crawled after him, with Dad close behind. Chase! It was his new favorite game.",
+      "scene": {
+        "action": "Poppy crawls on her hands and knees down the hall, facing right. Biscuit trots ahead of her on the right, also going right. Dad follows just left of Poppy, close behind.",
+        "characters": [
+          "Biscuit (a shaggy golden tan dog)",
+          "Poppy (a baby girl, crawling)",
+          "Dad (a grown-up man)"
+        ],
+        "setting": "Front hall with a runner rug in soft bright morning light.",
+        "mood": "playful, joyful, busy",
+        "framing": "Small airy vignette, side view along the hall, all three in view.",
+        "mustShow": [
+          "Poppy crawling on hands and knees, not standing or walking",
+          "Biscuit ahead of Poppy, both going the same way to the right",
+          "Dad close behind Poppy"
+        ],
+        "continuity": "Poppy crawls only.",
+        "place": "hall",
+        "plan": {
+          "lines": [
+            "Poppy: on the runner in the middle of the hall, crawling down the hall after Biscuit, facing right; crawls on hands and knees, never standing or walking; wears their usual outfit from the character sheet.",
+            "Biscuit: on the runner at the far right end of the hall, trotting ahead of Poppy down the hall, facing right; on his own four paws, never in the crib or the high chair; playful and excited, tail up.",
+            "Dad: on the runner in the middle of the hall, just left of Poppy, following close behind her, facing right; wears their usual outfit from the character sheet.",
+            "The sky and light: soft bright morning light."
+          ],
+          "away": [],
+          "changed": [
+            "Poppy is now on the runner in the middle of the hall, crawling down the hall after Biscuit, facing right (on the page before: in the high chair seat, beside the table, sitting upright in the high chair).",
+            "Poppy now crawls on hands and knees, never standing or walking (before: sits upright in the high chair).",
+            "Biscuit is now on the runner at the far right end of the hall, trotting ahead of Poppy down the hall, facing right (on the page before: on the floor directly under the high chair, right of the corner, lying curled in his round bed right under the high chair).",
+            "Biscuit now playful and excited, tail up (before: content and cozy, tail curled round him).",
+            "Dad is now on the runner in the middle of the hall, just left of Poppy, following close behind her, facing right (on the page before: on the grown-up chair just right of the high chair, sitting on the grown-up chair just right of the high chair, beside Poppy, facing left).",
+            "The sky and light now: soft bright morning light (before: warm golden early-evening light at dinner)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "Then Poppy sat on the rug and learned to throw. The red ball went almost nowhere. Biscuit fetched it anyway, every single time, and dropped it in her lap.",
+      "scene": {
+        "action": "Poppy sits on the right half of the rug with the red ball in her lap. Biscuit stands just left of her, having dropped the ball there, tail wagging. Dad sits on the couch at left, close by, watching.",
+        "characters": [
+          "Poppy (a baby girl, sitting up)",
+          "Biscuit (a shaggy golden tan dog)",
+          "Dad (a grown-up man)"
+        ],
+        "setting": "Living room in bright daylight.",
+        "mood": "playful, proud",
+        "framing": "Small airy vignette, side view, Poppy and Biscuit in front.",
+        "mustShow": [
+          "Poppy sitting on the rug",
+          "the red ball in Poppy's lap",
+          "Biscuit dropping it there"
+        ],
+        "continuity": "Poppy sits on the rug.",
+        "place": "living-room",
+        "plan": {
+          "lines": [
+            "Poppy: on the right half of the oatmeal rug, left of the window, sitting on the rug; sits on the rug, no walking; wears their usual outfit from the character sheet.",
+            "Biscuit: on the left half of the oatmeal rug, in front of the couch, on the rug just left of Poppy, dropping the ball in her lap, facing right; on his own four paws, never in the crib or the high chair; playful and excited, tail up.",
+            "Dad: on the left end of the sage green couch, sitting on the couch, watching close by, facing right; wears their usual outfit from the character sheet.",
+            "The red ball: on the right half of the oatmeal rug, left of the window, in Poppy's lap.",
+            "The tiny sock: on the left half of the oatmeal rug, in front of the couch, lying on the rug, very small.",
+            "The sky and light: soft bright morning light."
+          ],
+          "away": [],
+          "changed": [
+            "Poppy is now on the right half of the oatmeal rug, left of the window, sitting on the rug (on the page before: on the runner in the middle of the hall, crawling down the hall after Biscuit, facing right).",
+            "Poppy now sits on the rug, no walking (before: crawls on hands and knees, never standing or walking).",
+            "Biscuit is now on the left half of the oatmeal rug, in front of the couch, on the rug just left of Poppy, dropping the ball in her lap, facing right (on the page before: on the runner at the far right end of the hall, trotting ahead of Poppy down the hall, facing right).",
+            "Dad is now on the left end of the sage green couch, sitting on the couch, watching close by, facing right (on the page before: on the runner in the middle of the hall, just left of Poppy, following close behind her, facing right).",
+            "The red ball moved right, from \"on the left half of the oatmeal rug, in front of the couch\" to \"on the right half of the oatmeal rug, left of the window\"."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "Biscuit barked at the mail carrier from the window, and Poppy, in Dad's arms, babbled along. Woof! Goo! \"What a noise!\" said Dad, smiling. Biscuit's tail thumped.",
+      "scene": {
+        "action": "Biscuit stands at the front window on the right, barking, tail thumping. Outside the window the mail carrier shows only as a back or hands in a uniform, no clear face. Dad stands just left of the window holding Poppy, who babbles, smiling.",
+        "characters": [
+          "Biscuit (a shaggy golden tan dog)",
+          "Dad (a grown-up man)",
+          "Poppy (a baby girl)"
+        ],
+        "setting": "Living room in bright midday light with a big front window on the right.",
+        "mood": "busy, funny, loud",
+        "framing": "Small airy vignette, side view, window at right, Dad and Poppy in the middle.",
+        "mustShow": [
+          "Biscuit barking at the window",
+          "the mail carrier seen only partly, from behind, through the window",
+          "Poppy babbling in Dad's arms",
+          "Dad smiling"
+        ],
+        "continuity": "The mail carrier is never shown with a clear face.",
+        "place": "living-room",
+        "plan": {
+          "lines": [
+            "Poppy: on the right half of the oatmeal rug, left of the window, in Dad's arms, babbling, facing right; carried in Dad's arms; wears their usual outfit from the character sheet.",
+            "Biscuit: on the floor at the front window on the far right, at the front window, barking, facing right; on his own four paws, never in the crib or the high chair; excited, tail thumping.",
+            "Dad: on the right half of the oatmeal rug, left of the window, standing holding Poppy, smiling, facing right; wears their usual outfit from the character sheet.",
+            "The red ball: on the right half of the oatmeal rug, left of the window, in Poppy's lap.",
+            "The tiny sock: on the left half of the oatmeal rug, in front of the couch, lying on the rug, very small.",
+            "The sky and light: bright midday daylight."
+          ],
+          "away": [],
+          "changed": [
+            "Poppy is now on the right half of the oatmeal rug, left of the window, in Dad's arms, babbling, facing right (on the page before: on the right half of the oatmeal rug, left of the window, sitting on the rug).",
+            "Poppy now carried in Dad's arms (before: sits on the rug, no walking).",
+            "Biscuit moved right, from \"on the left half of the oatmeal rug, in front of the couch\" to \"on the floor at the front window on the far right\".",
+            "Biscuit now excited, tail thumping (before: playful and excited, tail up).",
+            "Dad moved right, from \"on the left end of the sage green couch\" to \"on the right half of the oatmeal rug, left of the window\".",
+            "The sky and light now: bright midday daylight (before: soft bright morning light)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "At night Dad turned down the lamp. Poppy was asleep in her crib. Biscuit walked right past the couch and lay down on the rug beside the crib.",
+      "scene": {
+        "action": "At night Poppy sleeps in the white crib at the left. Dad stands at the small table on the right, turning the lamp down low. Biscuit lies on the rug beside the crib, calm and sleepy.",
+        "characters": [
+          "Poppy (a baby girl)",
+          "Dad (a grown-up man)",
+          "Biscuit (a shaggy golden tan dog)"
+        ],
+        "setting": "Poppy's room at night, dark window, only a dim glowing lamp.",
+        "mood": "sleepy, peaceful",
+        "framing": "Small airy vignette, side view, crib at left, lamp at right.",
+        "mustShow": [
+          "Poppy asleep in her crib",
+          "Dad turning down the lamp",
+          "Biscuit lying on the rug beside the crib"
+        ],
+        "continuity": "The room is dim with a low lamp glow. Biscuit is not in the crib.",
+        "place": "poppys-room",
+        "plan": {
+          "lines": [
+            "Poppy: inside the white crib on the left, asleep lying in her crib; lies in the crib, no walking; wears their usual outfit from the character sheet.",
+            "Dad: by the small table with the lamp at the far right, standing by the lamp, turning it down low, facing right; wears their usual outfit from the character sheet.",
+            "Biscuit: on the blue-green rug right of Dad's spot, beside the crib, lying on the rug beside the crib, facing left; on his own four paws, never in the crib or the high chair; calm and sleepy, eyes soft.",
+            "The crib: in Poppy's room, standing against the left wall, empty.",
+            "The car seat: in Poppy's room, on the floor right of the crib, empty.",
+            "The lamp: turned down low, glowing dimly.",
+            "The sky and light: night, dark window, only a dim lamp lit."
+          ],
+          "away": [],
+          "changed": [
+            "Poppy is now inside the white crib on the left, asleep lying in her crib (on the page before: on the right half of the oatmeal rug, left of the window, in Dad's arms, babbling, facing right).",
+            "Poppy now lies in the crib, no walking (before: carried in Dad's arms).",
+            "Dad is now by the small table with the lamp at the far right, standing by the lamp, turning it down low, facing right (on the page before: on the right half of the oatmeal rug, left of the window, standing holding Poppy, smiling, facing right).",
+            "Biscuit is now on the blue-green rug right of Dad's spot, beside the crib, lying on the rug beside the crib, facing left (on the page before: on the floor at the front window on the far right, at the front window, barking, facing right).",
+            "Biscuit now calm and sleepy, eyes soft (before: excited, tail thumping).",
+            "New on this page: The lamp, turned down low, glowing dimly.",
+            "The sky and light now: night, dark window, only a dim lamp lit (before: bright midday daylight)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Biscuit was not the baby of the family anymore. He was the big one. And the best seat in the house was right next to Poppy.",
+      "scene": {
+        "action": "Biscuit lies on the rug next to the crib, looking up toward sleeping Poppy, peaceful. Dad stands quietly by the lamp at the right.",
+        "characters": [
+          "Biscuit (a shaggy golden tan dog)",
+          "Poppy (a baby girl)",
+          "Dad (a grown-up man)"
+        ],
+        "setting": "Poppy's room at night with a dim lamp.",
+        "mood": "peaceful, loving",
+        "framing": "Small airy vignette, side view, Biscuit low in front of the crib.",
+        "mustShow": [
+          "Biscuit lying on the rug right beside the crib",
+          "Poppy asleep in the crib"
+        ],
+        "continuity": "The lamp glows dim. Biscuit stays on the rug.",
+        "place": "poppys-room",
+        "plan": {
+          "lines": [
+            "Poppy: inside the white crib on the left, asleep lying in her crib; lies in the crib, no walking; wears their usual outfit from the character sheet.",
+            "Biscuit: on the blue-green rug right of Dad's spot, beside the crib, lying on the rug beside the crib, facing left; on his own four paws, never in the crib or the high chair; calm and sleepy, eyes soft.",
+            "Dad: by the small table with the lamp at the far right, standing by the lamp, turning it down low, facing right; wears their usual outfit from the character sheet.",
+            "The crib: in Poppy's room, standing against the left wall, empty.",
+            "The car seat: in Poppy's room, on the floor right of the crib, empty.",
+            "The lamp: turned down low, glowing dimly.",
+            "The sky and light: night, dark window, only a dim lamp lit."
+          ],
+          "away": [],
+          "changed": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.001822,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "book.artdirect",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.5287,
+      "seconds": 259,
+      "error": null
+    },
+    {
+      "type": "book.set",
+      "status": "queued",
+      "tries": 0,
+      "usd": 0,
+      "seconds": null,
+      "error": null
+    }
+  ]
+}

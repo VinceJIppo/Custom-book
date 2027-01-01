@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "kettle-lane-plans.db" at "file:./.data/kettle-lane-plans.db"
+
+SQLite database kettle-lane-plans.db created at file:./.data/kettle-lane-plans.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 229ms
+
+Seeded user parent@storystar.local and 29 built-in themes.

@@ -1,0 +1,12 @@
+[info] Job sample.make smp_e21c069d02b407da_0 done in 36ms
+[info] Job character.bible cmycoxdii000a5anrleudutdg done in 6ms
+[info] Job sample.make smp_e21c069d02b407da_1 done in 22ms
+[info] Job character.bible cmycoxdjw000c5anrrok5gfky done in 5ms
+[info] Job sample.make smp_e21c069d02b407da_2 done in 885ms
+[info] Job book.outline cmycoxe99000j5anra0bzz68r done in 13ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: Eyes on the Twisty Tree {"storyId":"eyes-on-the-twisty-tree"}
+[info] Job book.pages cmycoxead000m5anrp6phdcr6 done in 35ms
+[warn] art direction: quality problems, trying again {"attempt":1,"problems":["Page 16 happens in the same place as page 15 but leaves out The lizard and The blue bird, and no where step sends them away: list them in characters, or give a where \"away\" step on the page whose words make them leave (a thought or feeling is not leaving)."]}
+[info] The picture plan was read against the words {"problems":4,"mended":4}
+[info] Job book.artdirect cmycoxecj001c5anrhbt8v5hn done in 228102ms
+eyes-on-the-twisty-tree: plans done, 20 pages, $0.480, 229s

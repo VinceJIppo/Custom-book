@@ -1,0 +1,14 @@
+[info] Job sample.make smp_ffe411d34899ce7e_0 done in 34ms
+[info] Job character.bible cmycoxoca000e5at840lc3lmd done in 6ms
+[info] Job sample.make smp_ffe411d34899ce7e_1 done in 24ms
+[info] Job character.bible cmycoxodp000g5at8vkildzdw done in 5ms
+[info] Job sample.make smp_ffe411d34899ce7e_2 done in 23ms
+[info] Job character.bible cmycoxof7000i5at8xufkrl5t done in 5ms
+[info] Job sample.make smp_ffe411d34899ce7e_3 done in 1116ms
+[info] Job book.outline cmycoxpaz000p5at8uidw6kb5 done in 46305ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Littlest Hat {"storyId":"littlest-hat"}
+[info] Job book.pages cmycoyp1q000s5at89bldjtur done in 37ms
+[warn] art direction: quality problems, trying again {"attempt":1,"problems":["Page 3: \"Rosie buckled in the rear-facing car seat on the back seat, leaning back, straps snug, ...\" offers a choice: pick one.","Page 11: \"Rosie buckled in the rear-facing car seat on the right half of the back seat, leaning b...\" offers a choice: pick one.","Page 4 happens in the back of the car, seen from its rear window and lists Rosie, but their where puts them in the car through its open back door from page 3: give their where on the page they move."]}
+[info] The picture plan was read against the words {"problems":4,"mended":0}
+[info] Job book.artdirect cmycoyp3u001j5at83q3tsvtq done in 231356ms
+littlest-hat: plans done, 20 pages, $0.590, 279s

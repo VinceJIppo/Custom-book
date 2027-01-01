@@ -1,0 +1,17 @@
+[info] Job sample.make smp_89938ded54d87d01_0 done in 67ms
+[info] Job character.bible cmycorp9p000i5ai53uivlxw3 done in 13ms
+[info] Job sample.make smp_89938ded54d87d01_1 done in 42ms
+[info] Job character.bible cmycorpch000k5ai5a1c538cj done in 13ms
+[info] Job sample.make smp_89938ded54d87d01_2 done in 35ms
+[info] Job character.bible cmycorpf0000m5ai5s12q11uw done in 8ms
+[info] Job sample.make smp_89938ded54d87d01_3 done in 34ms
+[info] Job character.bible cmycorphe000o5ai5fpg6w3hu done in 5ms
+[info] Job sample.make smp_89938ded54d87d01_4 done in 1071ms
+[info] Job book.outline cmycorqca000v5ai57m7u38x2 done in 13ms
+[warn] A story was finished with something an admin should look at {"bookId":"cmycorqc9000t5ai5l6wjbytc","left":2}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: A Superpower Called Helping {"storyId":"superpower-called-helping"}
+[info] Job book.pages cmycorqdh000y5ai52d579w9c done in 41ms
+[warn] art direction: quality problems, trying again {"attempt":1,"problems":["Page 2 happens in Kettle Lane and lists Nana Dot, but their where puts them in Nana Dot's kitchen from page 1: give their where on the page they move."]}
+[info] The picture plan was read against the words {"problems":5,"mended":5}
+[info] Job book.artdirect cmycorqfr001s5ai5p8fezdd8 done in 250400ms
+superpower-called-helping: plans done, 24 pages, $0.521, 252s

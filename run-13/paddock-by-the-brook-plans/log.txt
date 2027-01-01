@@ -1,0 +1,12 @@
+[info] Job sample.make smp_46259e99a5e12a9f_0 done in 38ms
+[info] Job character.bible cmycox77a000a5aikpqj88vok done in 6ms
+[info] Job sample.make smp_46259e99a5e12a9f_1 done in 20ms
+[info] Job character.bible cmycox78r000c5aik3pp7jmdu done in 6ms
+[info] Job sample.make smp_46259e99a5e12a9f_2 done in 901ms
+[info] Job book.outline cmycox7yi000j5aikrl82ewtc done in 12ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: A Puddle Full of Sky {"storyId":"puddle-full-of-sky"}
+[info] Job book.pages cmycox7zk000m5aikazdoxcgs done in 37ms
+[warn] art direction: quality problems, trying again {"attempt":1,"problems":["Page 1 happens in the brook and lists Toffee, but their where puts them in the paddock from page 1: give their where on the page they move.","Page 3 happens in the brook and lists Toffee, but their where puts them in the paddock from page 1: give their where on the page they move.","Page 6 happens in the lane and lists Elsie, but their where puts them in the paddock from page 5: give their where on the page they move."]}
+[info] The picture plan was read against the words {"problems":4,"mended":4}
+[info] Job book.artdirect cmycox81k001c5aikjhhl0nt8 done in 228738ms
+puddle-full-of-sky: plans done, 20 pages, $0.493, 230s

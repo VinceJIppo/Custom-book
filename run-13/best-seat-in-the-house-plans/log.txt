@@ -1,0 +1,14 @@
+[info] Job sample.make smp_26bebf17a7c1dfc0_0 done in 76ms
+[info] Job character.bible cmycorpag000e5ahlhnpc0wcv done in 11ms
+[info] Job sample.make smp_26bebf17a7c1dfc0_1 done in 48ms
+[info] Job character.bible cmycorpd2000g5ahl1emskh3y done in 9ms
+[info] Job sample.make smp_26bebf17a7c1dfc0_2 done in 33ms
+[info] Job character.bible cmycorpfj000i5ahlmevmx0bu done in 8ms
+[info] Job sample.make smp_26bebf17a7c1dfc0_3 done in 807ms
+[info] Job book.outline cmycorq37000p5ahlwnwy8vtj done in 16ms
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Best Seat in the House {"storyId":"best-seat-in-the-house"}
+[info] Job book.pages cmycorq4g000s5ahlq96m3otn done in 37ms
+[warn] art direction: quality problems, trying again {"attempt":1,"problems":["Page 4's picture shows \"Poppy\", but the words only bring it in on page 6. Remove it from page 4's action, mustShow, continuity and characters.","Page 3 happens in kitchen and lists Biscuit, but their where puts them in living room from page 3: give their where on the page they move.","Page 11 happens in Poppy's room and lists Biscuit, but their where puts them in living room from page 11: give their where on the page they move."]}
+[info] The picture plan was read against the words {"problems":5,"mended":0}
+[info] Job book.artdirect cmycorq6y001i5ahltb0xpwbt done in 258649ms
+best-seat-in-the-house: plans done, 20 pages, $0.530, 260s
