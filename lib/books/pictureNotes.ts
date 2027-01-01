@@ -1,0 +1,40 @@
+import { db } from "../db";
+
+/**
+ * What a page's picture was asked to show beyond its scene, newest first: the notes of the changes since its last
+ * full redraw, and that redraw's own. Each history entry is the page as it was before a change, named after that
+ * change, so the newest entry names the change that made the picture shown now.
+ */
+export async function pictureNotes(pageIds: string[]): Promise<Map<string, Array<{ text: string; by: "parent" | "check" }>>> {
+  const out = new Map<string, Array<{ text: string; by: "parent" | "check" }>>();
+  if (!pageIds.length) return out;
+  const versions = await db.pageVersion.findMany({ where: { pageId: { in: pageIds } }, select: { pageId: true, version: true, note: true }, orderBy: { version: "desc" } });
+  const done = new Set<string>();
+  // A restored picture is the one of that earlier version: its own changes are the ones before it.
+  const below = new Map<string, number>();
+  for (const v of versions) {
+    if (done.has(v.pageId)) continue;
+    const limit = below.get(v.pageId);
+    if (limit != null && v.version >= limit) continue;
+    const note = v.note ?? "";
+    const add = (text: string, by: "parent" | "check" = "parent") => out.set(v.pageId, [...(out.get(v.pageId) ?? []), { text, by }]);
+    const restored = /^Restored version (\d+)/.exec(note);
+    if (restored) below.set(v.pageId, Number(restored[1]));
+    else if (note.startsWith("Edit: ")) add(note.slice(6));
+    else if (note.startsWith("Redraw: ")) {
+      add(note.slice(8));
+      done.add(v.pageId);
+    } else if (note.startsWith("Continuity fix: ")) {
+      add(note.slice(16), "check");
+      done.add(v.pageId);
+    } else if (/^(Redraw|Whole book redraw)/.test(note)) done.add(v.pageId);
+    // Anything else (new words, a new layout) leaves the picture as it was.
+  }
+  return out;
+}
+
+/** What the parent asked for in the picture a page has now, in the order they asked, each as a sentence. */
+export async function parentAsked(pageId: string): Promise<string[]> {
+  const notes = (await pictureNotes([pageId])).get(pageId) ?? [];
+  return notes.filter((n) => n.by === "parent").map((n) => (/[.!?]$/.test(n.text.trim()) ? n.text.trim() : `${n.text.trim()}.`)).reverse();
+}
