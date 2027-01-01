@@ -16,7 +16,7 @@ import { getBookProgress } from "@/lib/books/progress";
 import { rewriteWholeStory } from "@/lib/books/review";
 import { createAndStartBook } from "@/lib/books/service";
 import { bookThumbs } from "@/lib/books/thumbs";
-import { createChild } from "@/lib/children/service";
+import { createChild, createGrownUp } from "@/lib/children/service";
 import { handlers } from "@/lib/jobs/handlers";
 import { drainQueue, reclaimAbandonedJobs } from "@/lib/jobs/runner";
 import { fulfillCheckout, refundOrder, startCheckout } from "@/lib/orders/service";
@@ -565,6 +565,39 @@ describe("a book's first pages, before it is bought", () => {
       // Only the other pages were painted.
       expect(paintedSince(from).filter((p) => p !== "set").sort()).toEqual(Array.from({ length: 10 }, (_, i) => `page ${i + 3}`).sort());
       expect((await getBookProgress(bookId, 12)).steps.find((s) => s.id === "cover")?.state).toBe("done");
+    });
+
+    it("a story whose words are approved as they are keeps them, its title and its first pictures, whatever the writer returns", async () => {
+      const rosie = await createChild(userId, { firstName: "Rosie", age: 0, newborn: true, babyLook: { hairAmount: "fuzz", hairColor: "brown", eyeColor: "brown", skinTone: "fair" }, pronouns: "she", favorites: { colors: [], animals: [], foods: [], activities: [] }, friends: [] });
+      const mom = await createGrownUp(userId, { firstName: "Jess", nickname: "Mama", relationship: "Mom", pronouns: "she" });
+      const dad = await createGrownUp(userId, { firstName: "Sam", nickname: "Daddy", relationship: "Dad", pronouns: "he" });
+      if (!rosie.ok || !mom.ok || !dad.ok) throw new Error("setup");
+      const hat = (await listThemesForUser(userId)).find((t) => t.slug === "littlest-hat")!;
+      const res = await createAndStartBook(userId, {
+        childId: rosie.id,
+        themeId: hat.id,
+        options: { length: 16, readingLevel: "2-4", style: HOUSE_STYLE, trimSize: "square-8.5", includePet: false, includeFriend: false, starterId: "littlest-hat", dreams: ["A vet"], cast: [{ profileId: mom.id }, { profileId: dad.id }] },
+      });
+      if (!res.ok) throw new Error(res.message);
+      expect(await startPreview(userId, res.bookId)).toEqual({ ok: true });
+      await drainQueue();
+      const { preview } = await bookOf(res.bookId);
+      const seenWords = readOpening(preview!.opening)!.pages.map((p) => p.text);
+      expect(preview!.title).toBe("Rosie and the Littlest Hat");
+      expect(seenWords[0]).toMatch(/^Before you came home, Daddy put up a long row of hooks/);
+      expect(seenWords[1]).toMatch(/Mama pulled a little green hat down over your ears\./);
+      const from = painter.asked.length;
+      await buy(res.bookId);
+      await drainQueue();
+      expect((await approveStory(userId, res.bookId)).ok).toBe(true);
+      await drainQueue();
+      const made = await bookOf(res.bookId);
+      expect(made).toMatchObject({ status: "ready", title: "Rosie and the Littlest Hat", coverImageKey: preview!.coverKey });
+      expect(made.pages.slice(0, 2).map((p) => [p.text, p.imageKey])).toEqual([
+        [seenWords[0], preview!.page1Key],
+        [seenWords[1], preview!.page2Key],
+      ]);
+      expect(paintedSince(from).filter((p) => ["cover", "page 1", "page 2"].includes(p))).toEqual([]);
     });
 
     it("the same when the words aren't read first", async () => {

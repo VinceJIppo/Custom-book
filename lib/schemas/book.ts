@@ -72,6 +72,8 @@ export const BookOptionsSchema = z.object({
   spotlightId: z.string().optional(),
   /** What the story is about, in the parent's words (a parent's job, a family secret, a life moment...). */
   storyAbout: z.string().trim().max(400).optional(),
+  /** What the family dreams of for the baby, a page each, in a story with pages for them (ApprovedWordsSchema in theme.ts). */
+  dreams: z.array(z.string().trim().min(2, "Say a little more about each dream").max(60, "Keep each dream under 60 letters")).max(6).optional(),
   /** When the pictures are drawn. Optional so older books parse (they read as "now"). */
   pictureSpeed: PictureSpeedSchema.optional(),
   /** False: the pictures start without anyone reading the words first (lib/books/readFirst.ts). No form sets it. */

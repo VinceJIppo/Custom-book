@@ -151,7 +151,7 @@ export async function askBusy(what: WatchKind, id: string, signal: AbortSignal):
 
 /**
  * Re-renders the server page when its background work changes (a drawing, a picture, print files,
- * an order), found by asking app/api/busy for a small stamp of it (see watchWork), never on a timer:
+ * an order, a story being planned), found by asking app/api/busy for a small stamp of it (see watchWork), never on a timer:
  * a slow or failed ask leaves the page as it is, instead of turning it into an error page. `what`
  * and `id` say what the page watches (lib/watch/stamps.ts). After `stopAfterMs` of shown time with
  * nothing new it stops, with a quiet "Check again" held at the bottom of the window: where this sits on

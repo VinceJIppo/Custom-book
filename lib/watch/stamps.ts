@@ -19,15 +19,16 @@ import { HOUSE_STYLE } from "../schemas/theme";
 /** An order still waiting for its payment stops asking after this (components/AutoRefresh.tsx): the parent may have left checkout. */
 export const AWAITING_PAYMENT_MS = 5 * 60_000;
 
-export const WATCH_KINDS = ["book", "page", "print", "drawing", "family", "cart", "order", "sample", "preview"] as const;
+export const WATCH_KINDS = ["book", "page", "print", "drawing", "family", "cart", "order", "sample", "story", "preview"] as const;
 export type WatchKind = (typeof WATCH_KINDS)[number];
 
 /**
  * What a page watches: a book's pictures (book: its edit page), one page's picture (page), a book's
  * print files (print), a person's drawings (drawing: their character page), several people's drawings
- * (family: `id` lists them, or is empty for everyone waiting), the cart's print files (cart, no id) or
- * an order (order), a story's sample book being made (sample: `id` is the story's; admins only), or the
- * first pages of a book that isn't bought yet (preview: `id` is the book's).
+ * (family: `id` lists them, or is empty for everyone waiting), the cart's print files (cart, no id),
+ * an order (order), a story's sample book being made (sample: `id` is the story's; admins only), an
+ * admin's story in the story maker (story), or the first pages of a book that isn't bought yet
+ * (preview: `id` is the book's).
  */
 export type Watch = { kind: WatchKind; id?: string };
 export type WatchAnswer = { busy: boolean; stamp: string };
@@ -166,6 +167,13 @@ export async function watchStamp(userId: string, watch: Watch, opts: { admin?: b
         busy: at === "making" || redrawing(state) || reading?.at === "making",
         stamp: stampOf([at, reading?.at ?? "", String(!!reading?.waiting), draft.round, ms(draft.updatedAt), book ? `${book.status}:${ms(book.updatedAt)}` : "", ...(book?.pages ?? []).map((p) => `${p.id}:${p.imageStatus}:${ms(p.updatedAt)}`), ...live.map((j) => j.id)]),
       };
+    }
+    case "story": {
+      // The story maker: the step on its way (ideas, an outline or a round of changes), read from its job.
+      const story = await db.storyProject.findFirst({ where: { id, userId }, select: { jobId: true, updatedAt: true } });
+      if (!story) return null;
+      const job = story.jobId ? await db.generationJob.findUnique({ where: { id: story.jobId }, select: { id: true, status: true } }) : null;
+      return { busy: !!job && LIVE.includes(job.status), stamp: stampOf([ms(story.updatedAt), job ? `${job.id}:${job.status}` : ""]) };
     }
   }
 }

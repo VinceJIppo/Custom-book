@@ -525,7 +525,8 @@ describe("guessing codes for many addresses, or for one over days", () => {
     const { code } = await ask(email);
     const results = await Promise.all(Array.from({ length: 5 }, () => redeemSignInCode(email, other(code), { ip: freshNet() })));
     expect((await db.user.findUniqueOrThrow({ where: { id: user.id } })).signinCodeTries).toBe(MAX_CODE_TRIES_PER_ACCOUNT);
-    expect(results.filter((r) => !r.ok && r.problem === "wrong")).toHaveLength(2);
+    // The two that were compared hear "wrong", or "tries" when all five had used up the code's own tries by then.
+    expect(results.filter((r) => !r.ok && (r.problem === "wrong" || r.problem === "tries"))).toHaveLength(2);
     expect(results.filter((r) => !r.ok && r.problem === "locked")).toHaveLength(3);
   });
 

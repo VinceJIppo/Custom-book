@@ -39,7 +39,7 @@ import { pagesFromPreview } from "../../books/preview";
 import { OPENING_PAGES } from "../../schemas/opening";
 import { snapshotPage } from "../../books/pages";
 import type { JobOutcome } from "../types";
-import { VIGNETTE_STYLES, babyGrows, type ArtStyle } from "../../schemas/theme";
+import { VIGNETTE_STYLES, babyGrows, babyRides, type ArtStyle } from "../../schemas/theme";
 import type { CastLineup, CastRef, EditCastRef, IllustrationRequest, SceneSet, StoryContextForArt } from "../../providers/image/types";
 import type { PersonProblem } from "../../providers/vision/types";
 import { buildLineup, MAX_LINEUP } from "../../images/lineup";
@@ -348,6 +348,8 @@ export async function mendCrowd<C extends { people?: PersonProblem[] }>(o: {
   cast: CastRef[];
   roster: Array<{ name: string; group: string }>;
   passes: number;
+  /** The story has a drive in it (babyRides): a newborn may be buckled in a car seat. */
+  rides?: boolean;
   canDraw: () => boolean;
   edit: (src: ImageData, instruction: string, others: EditCastRef[]) => Promise<ImageData>;
   check: (img: ImageData) => Promise<C | null>;
@@ -376,7 +378,7 @@ export async function mendCrowd<C extends { people?: PersonProblem[] }>(o: {
     }
     let fixed: ImageData;
     try {
-      fixed = await o.edit(working, peopleFixText(todo, o.cast, o.roster), others);
+      fixed = await o.edit(working, peopleFixText(todo, o.cast, o.roster, o.rides), others);
     } catch (err) {
       log.warn("Crowded page fix pass failed: keeping the picture so far", { ...o.where, pass, err: errorMessage(err) });
       o.onError?.(err);
@@ -392,7 +394,7 @@ export async function mendCrowd<C extends { people?: PersonProblem[] }>(o: {
   return { working, result, passes: pass };
 }
 
-export function peopleFixText(problems: PersonProblem[], cast: CastRef[], roster: Array<{ name: string; group: string }>): string {
+export function peopleFixText(problems: PersonProblem[], cast: CastRef[], roster: Array<{ name: string; group: string }>, rides = false): string {
   const label = (name: string) => cast.find((c) => c.name === name)?.label;
   const lines = problems.map((p) => {
     const c = cast.find((x) => x.name === p.name);
@@ -405,7 +407,7 @@ export function peopleFixText(problems: PersonProblem[], cast: CastRef[], roster
         : `- ${who} looks like a different animal${seen}: give ${p.name} the coat colors, markings, size and eyes of the drawing of ${p.name}, keeping the pose and place.`;
     if (c?.newborn)
       return p.status === "missing"
-        ? `- ${who} is missing${seen}: add ${p.name} as a tiny newborn held in a grown-up's arms or lying in a carrier, drawn exactly like the drawing of ${p.name}.`
+        ? `- ${who} is missing${seen}: add ${p.name} as a tiny newborn held in a grown-up's arms or lying in a carrier${rides ? " (in a car, buckled in a rear-facing baby car seat on the back seat)" : ""}, drawn exactly like the drawing of ${p.name}.`
         : `- ${who} is drawn like someone else${seen}: give that baby ${p.name}'s face, hair and skin tone from the drawing of ${p.name}, keeping them a newborn held or lying down.`;
     return p.status === "missing"
       ? `- ${who} is missing${seen}: add ${p.name} to the scene in a natural open spot near the others, doing what everyone else is doing, drawn exactly like the drawing of ${p.name}.`
@@ -539,6 +541,7 @@ export async function prepareIllustration(args: ArtArgs) {
     ...(lineup ? { lineup } : {}),
     heroNewborn: ctx.child.newborn || undefined,
     heroGrows: babyGrows(ctx) || undefined,
+    heroRides: babyRides(ctx) || undefined,
     heroSpecies: heroSpecies(ctx.child),
     heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
     ...(lineup && !heroCounted(ctx, args.scene, childName) ? { heroInPicture: false } : {}),
@@ -589,6 +592,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       targetPx: target,
       heroNewborn: ctx.child.newborn || undefined,
       heroGrows: babyGrows(ctx) || undefined,
+      heroRides: babyRides(ctx) || undefined,
       heroSpecies: heroSpecies(ctx.child),
       heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
       // Edits send no set picture: the picture being edited already shows the place.
@@ -661,6 +665,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           // A newborn hero drawn older (standing, walking, sitting up alone) is drift.
           heroNewborn: ctx.child.newborn || undefined,
           heroGrows: babyGrows(ctx) || undefined,
+          heroRides: babyRides(ctx) || undefined,
           heroSpecies: heroSpecies(ctx.child),
           heroGrownUp: heroIsGrownUp(ctx.child) || undefined,
           // What the parent asked for on this picture is never counted as a mistake.
@@ -742,6 +747,7 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
       // fewer people are wrong and the rest of the check holds up.
       if (result && people && !unchecked) {
         const mended = await mendCrowd({
+          rides: babyRides(ctx),
           working,
           result,
           drawings,

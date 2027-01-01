@@ -1,0 +1,146 @@
+[
+  {
+    "theme": "Telling the Moon",
+    "starter": "Telling the Moon",
+    "title": "Nora Tells the Moon",
+    "voice": "Big-hearted adventures",
+    "readingLevel": "2-4",
+    "length": 20,
+    "hero": {
+      "name": "Nora",
+      "age": 3,
+      "pronouns": "she"
+    },
+    "cast": [
+      {
+        "name": "Mom",
+        "kind": "grownup",
+        "relationship": "parent",
+        "age": null,
+        "species": null
+      }
+    ],
+    "seconds": {
+      "plan": 156,
+      "write": 240
+    },
+    "costUsd": 0.9746,
+    "stages": [
+      "writing",
+      "editing",
+      "polishing"
+    ],
+    "editor": {
+      "reviews": 2,
+      "major": 2,
+      "minor": 8
+    },
+    "opening": 8,
+    "pages": [
+      {
+        "n": 1,
+        "text": "Every night after pajamas, before stories, Nora and Mama sat at the window seat and told the moon their favorites.",
+        "words": 20
+      },
+      {
+        "n": 2,
+        "text": "Nora went first. Her favorites were loud ones. \"The biggest puddle, and I jumped in it twice!\"",
+        "words": 17
+      },
+      {
+        "n": 3,
+        "text": "Then it was Mama's turn. Her favorites were small ones, like the first sip of warm tea. The moon listened.",
+        "words": 20
+      },
+      {
+        "n": 4,
+        "text": "Nora asked, \"What is your favorite part?\" The moon said nothing, as usual.",
+        "words": 13
+      },
+      {
+        "n": 5,
+        "text": "Every night Nora drew the moon in crayon, just as it looked, and taped it to her bedroom wall.",
+        "words": 19
+      },
+      {
+        "n": 6,
+        "text": "Each night, one more moon went up. The row ran past the lamp and the flashlight shelf to the door.",
+        "words": 20
+      },
+      {
+        "n": 7,
+        "text": "One clear night, they sat ready to tell. The stars were there. The rooftops were there. The moon was not.",
+        "words": 20
+      },
+      {
+        "n": 8,
+        "text": "Nora's favorite part, a dog in a raincoat, had nobody to hear it. \"I will find the moon,\" she said.",
+        "words": 20
+      },
+      {
+        "n": 9,
+        "text": "Nora hopped down to look. Mama came too. The kitchen window showed the back fence and a lot of dark.",
+        "words": 20
+      },
+      {
+        "n": 10,
+        "text": "Nora peeked in the fridge, because it had a light inside. There was no moon. There was a snack.",
+        "words": 19
+      },
+      {
+        "n": 11,
+        "text": "Nora looked out the bathroom window. Something round and white was shining. It was the streetlight. Nora checked twice.",
+        "words": 19
+      },
+      {
+        "n": 12,
+        "text": "Under the bed, just in case, Nora found one sock and one toy truck.",
+        "words": 14
+      },
+      {
+        "n": 13,
+        "text": "Mama took the flashlight to the back step. It found the other sock. It did not find the moon.",
+        "words": 19
+      },
+      {
+        "n": 14,
+        "text": "In her room, Nora sat on the bed. Her favorite part was still untold. Nobody said anything for a while.",
+        "words": 20
+      },
+      {
+        "n": 15,
+        "text": "Mama set the flashlight on the shelf. Its light landed on the long row of moon drawings. Nora looked.",
+        "words": 19
+      },
+      {
+        "n": 16,
+        "text": "Nora touched every moon along the row. Round, then thinner, then thinner still, then a tiny sliver by the door.",
+        "words": 20
+      },
+      {
+        "n": 17,
+        "text": "The moon had not gone anywhere. It got thinner every night. Tonight it was too thin to see.",
+        "words": 18
+      },
+      {
+        "n": 18,
+        "text": "Back at the window seat, Nora told the dark sky, \"A dog in a raincoat.\" Mama told hers: warm tea.",
+        "words": 20
+      },
+      {
+        "n": 19,
+        "text": "Then Nora drew tonight: a whole page of dark blue. She taped it at the end of the row.",
+        "words": 19
+      },
+      {
+        "n": 20,
+        "text": "Next evening, a silver smile hung low. \"There you are,\" said Nora. Her favorite was easy. It was the moon.",
+        "words": 20
+      }
+    ],
+    "totalWords": 376,
+    "dedication": "For Nora, who tells the moon all the best parts of her day.",
+    "blurb": "Every night, Nora and Mama tell the moon their favorite parts of the day. Then one clear night, the moon is not there. Nora looks in windows, in the fridge and under the bed, until her own drawings show her the way. A cozy bedtime story about looking, noticing, and being thankful.",
+    "writer": "anthropic"
+  }
+]

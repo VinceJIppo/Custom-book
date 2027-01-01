@@ -10,6 +10,8 @@ export interface ReviewPage {
   id: string;
   storyNumber: number;
   text: string;
+  /** What the story's outline planned for this page. Only an admin's page has it (app/books/[id]/page.tsx). */
+  planned?: string;
 }
 
 const input = "ss-input";
@@ -110,6 +112,11 @@ function PageCard({ bookId, page, canRewrite }: { bookId: string; page: ReviewPa
           {saved && !saved.ok && <Status state={saved} />}
         </div>
       </form>
+      )}
+      {page.planned && (
+        <p className="mt-2 max-w-[60ch] text-sm text-ink-muted" data-testid={`planned-${page.storyNumber}`}>
+          Planned: {page.planned}
+        </p>
       )}
       {editing && asking && (
         <form onSubmit={submitWith(revise)} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -233,6 +240,7 @@ export function StoryReview({
   speed,
   emailsWhenDone = false,
   error,
+  storyHref,
   rewritesLeft = null,
   unbought = false,
   seen = null,
@@ -246,6 +254,8 @@ export function StoryReview({
   /** We email this account when the pictures are finished (so it can say there's no need to wait). */
   emailsWhenDone?: boolean;
   error?: string;
+  /** Where the story itself is changed. Only an admin's page of a book made from their own story has it (app/books/[id]/page.tsx). */
+  storyHref?: string;
   /** Rewrites left of those that come with the book, or null when there is no limit (admins). */
   rewritesLeft?: number | null;
   /** Not bought, or its payment is disputed: the words can still be read and edited, and nothing paid for is offered. */
@@ -286,6 +296,21 @@ export function StoryReview({
         )}
         {dedication && <p className="mt-2 italic text-ink-muted">Dedication: {dedication}</p>}
       </div>
+
+      {pages.some((p) => p.planned) && (
+        <p className="max-w-2xl text-sm text-ink-muted" data-testid="planned-note">
+          Planned lines are from this story&apos;s outline. Only admins see them. The words are written fresh for each child, so they follow the outline&apos;s events and not its exact words.
+        </p>
+      )}
+      {storyHref && (
+        <p className="max-w-2xl" data-testid="story-note">
+          Changes here are only for this book. To change the story itself,{" "}
+          <Link href={storyHref} className="ss-link -my-2.5 inline-flex min-h-11 items-center">
+            open the story
+          </Link>
+          .
+        </p>
+      )}
 
       <ol ref={cards} className="space-y-3">
         {pages.map((p) => (

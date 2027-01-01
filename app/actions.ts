@@ -1,6 +1,6 @@
 "use server";
 
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -16,16 +16,18 @@ import { switchToCurrentDrawing } from "@/lib/books/currentDrawing";
 import { updateTitleAndCover } from "@/lib/books/cover";
 import { rewritePageRange, rewriteWholeStory, undoRewrite } from "@/lib/books/review";
 import { acceptFlagged, changeLayout, movePage, requestNewArt, requestNewCover, restoreVersion, reviseTextWithAI, updatePageText } from "@/lib/books/pages";
-import { deleteCustomTheme, draftCustomTheme, duplicateTheme, saveCustomTheme } from "@/lib/customThemes";
+import { deleteCustomTheme, draftCustomTheme, duplicateTheme, saveCustomTheme, type SaveThemeResult } from "@/lib/customThemes";
+import { errorsByRow, FILLED_FROM_FIELD, storyEditFrom } from "@/lib/storyEdit";
 import { startExport, startBooklet, startValidation } from "@/lib/books/export";
-import { HOUSE_STYLE } from "@/lib/schemas/theme";
+import { HOUSE_STYLE, THEME_CAST_MAX, THEME_PALETTE_MAX } from "@/lib/schemas/theme";
 import type { BibleKey, CharacterBible } from "@/lib/schemas/story";
 import { addPhoto, approveSheetOption, hasHouseCharacter, deleteCharacterSheet, deletePhoto, saveBible, setDeleteOriginals, startCharacterSheet, type PhotoResult } from "@/lib/characters/service";
+import { themeAdmin } from "@/lib/themeAdmin";
 import { bookEditor, drawNext } from "@/lib/samples/editor";
 import { sentPhotoBytes } from "@/lib/images/sentPhoto";
 import { ACTION_LIMIT_MS, answerWithin, TAKING_LONGER } from "@/lib/visitorWait";
 
-// Paid actions that wait on AI (a page rewrite, a photo check, a theme draft) answer within
+// Paid actions that wait on AI (a page rewrite, a photo check, a theme draft or save) answer within
 // ACTION_LIMIT_MS (lib/visitorWait.ts): after that the parent is told it is taking longer and the
 // work finishes on its own, saved and charged once.
 const LATE = { ok: false as const, message: TAKING_LONGER };
@@ -134,6 +136,8 @@ export async function createBookAction(_prev: CreateBookResult | null, fd: FormD
     cast: fd.getAll("cast").map((v) => String(v)).filter(Boolean).map((id) => ({ profileId: id, part: opt(fd.get(`part_${id}`)) })),
     spotlightId: opt(fd.get("spotlightId")),
     storyAbout: opt(fd.get("storyAbout")),
+    // The boxes left empty are simply not asked for.
+    dreams: fd.has("dream") ? fd.getAll("dream").map((v) => String(v).trim()).filter(Boolean) : undefined,
     pictureSpeed: opt(fd.get("pictureSpeed")),
     starterId: opt(fd.get("starterId")),
   };
@@ -487,16 +491,10 @@ export interface ThemeFormState {
   message?: string;
   errors?: Record<string, string>;
   ok?: boolean;
-}
-
-/**
- * The theme builder is for admins only (lib/adminPages.ts): anyone else gets "not found", as on its
- * pages and the admin pages, before the form is read or anything is checked, drafted or charged.
- */
-async function themeAdmin() {
-  const user = await getCurrentUser();
-  if (!isAdminEmail(user.email)) notFound();
-  return user;
+  /** The save worked: the theme as it is stored now, which the page's next save starts from. */
+  filledFrom?: string;
+  /** Refused because the theme isn't the one the form was filled from any more. */
+  changed?: boolean;
 }
 
 export async function draftThemeAction(_prev: ThemeFormState | null, fd: FormData): Promise<ThemeFormState> {
@@ -516,10 +514,10 @@ const lines = (v: FormDataEntryValue | null) =>
 export async function saveThemeAction(_prev: ThemeFormState | null, fd: FormData): Promise<ThemeFormState> {
   const user = await themeAdmin();
   const themeId = String(fd.get("themeId") ?? "");
-  const cast = [0, 1, 2, 3]
+  const cast = Array.from({ length: THEME_CAST_MAX }, (_, i) => i)
     .map((i) => ({ name: String(fd.get(`cast${i}name`) ?? "").trim(), role: String(fd.get(`cast${i}role`) ?? "").trim(), look: String(fd.get(`cast${i}look`) ?? "").trim() }))
     .filter((c) => c.name || c.role || c.look);
-  const res = await saveCustomTheme(user.id, themeId, {
+  const fields = {
     name: String(fd.get("name") ?? "").trim(),
     genre: opt(fd.get("genre")),
     ageRange: [Number(fd.get("ageMin")), Number(fd.get("ageMax"))],
@@ -530,14 +528,21 @@ export async function saveThemeAction(_prev: ThemeFormState | null, fd: FormData
     powerIdeas: opt(fd.get("powerIdeas")),
     artDirection: {
       defaultStyle: String(fd.get("defaultStyle") ?? ""),
-      palette: [0, 1, 2, 3].map((i) => String(fd.get(`palette${i}`) ?? "").toUpperCase()).filter(Boolean),
+      // A color added but left as the copy it starts as (PaletteFields) is not a new color.
+      palette: [...new Set(Array.from({ length: THEME_PALETTE_MAX }, (_, i) => String(fd.get(`palette${i}`) ?? "").toUpperCase()).filter(Boolean))],
       mood: String(fd.get("mood") ?? "").trim(),
     },
     contentRules: lines(fd.get("contentRules")),
-  });
-  if (!res.ok) return { message: res.message, errors: res.errors };
+  };
+  // A form that doesn't say which theme it was filled from may be an old one, and is refused like one.
+  const filledFrom = String(fd.get(FILLED_FROM_FIELD) ?? "");
+  // A story's words take a few word checks, one after another.
+  const res = await answerWithin<SaveThemeResult>("A theme save", () => saveCustomTheme(user.id, themeId, fields, storyEditFrom(fd), filledFrom), LATE);
+  if (!res.ok) return { message: res.message, errors: res.errors && errorsByRow(res.errors, fd), changed: res.changed };
   revalidatePath("/themes");
-  return { ok: true, message: res.message };
+  // The editor's own page too: its name and its "Things to know" follow what was saved.
+  revalidatePath(`/themes/${res.themeId}`);
+  return { ok: true, message: res.message, filledFrom: res.hash };
 }
 
 export async function duplicateThemeAction(fd: FormData) {

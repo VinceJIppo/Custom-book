@@ -171,6 +171,7 @@ export function making(r: BookRecord, when: (iso: string) => string): Making {
       ["Story pages", o.length],
       ["Pictures", labelIn(ART_STYLE_LABELS, r.style)],
       ["What it's about", o.storyAbout],
+      ["Their dreams for the baby", list(o.dreams).map(say).filter(Boolean).join(", ")],
       ["Lesson", o.lesson],
       ["Their own wishes", o.instructions],
       ["The pet is in it", o.includePet],

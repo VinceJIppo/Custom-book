@@ -220,6 +220,14 @@ export function coStarCall(m: CastMemberSnapshot, cast: CastMemberSnapshot[]): s
   return callThemFor(m, cast) ?? grandCall(m) ?? m.name;
 }
 
+/**
+ * What the words call any grown-up in a child's book: a grandparent by what the grandkids call them ("Pop"), and
+ * anyone we have no family word for ("Godmother") by first name. They are still a real person in the book.
+ */
+export function grownUpCall(m: CastMemberSnapshot, cast: CastMemberSnapshot[]): string {
+  return isGrandparent(m) ? coStarCall(m, cast) : (callThemFor(m, cast) ?? m.name.trim().split(/\s+/)[0]);
+}
+
 /** What the words call the other grandparents who star with a grandparent hero (none for any other book). */
 export function coStarNames(ctx: { child: { kind?: string | null }; cast?: CastMemberSnapshot[] }): string[] {
   const cast = ctx.cast ?? [];
@@ -264,7 +272,7 @@ function nameIsShared(m: CastMemberSnapshot, ctx: Others): boolean {
 /** Everything the parent wrote that may ask for other words for someone (blanks left out). */
 export function parentNotes(ctx: Pick<StoryContext, "options"> & Partial<Pick<StoryContext, "cast">>, extra?: string): string[] {
   const o = ctx.options;
-  return [o.instructions, o.storyAbout, o.dedication, o.storyFeedback?.note, ...(ctx.cast ?? []).flatMap((m) => [m.part, m.about]), extra].filter(filled);
+  return [o.instructions, o.storyAbout, ...(o.dreams ?? []), o.dedication, o.storyFeedback?.note, ...(ctx.cast ?? []).flatMap((m) => [m.part, m.about]), extra].filter(filled);
 }
 
 /**

@@ -22,7 +22,7 @@ async function main() {
   const { imageProviderChoice, getImageProvider } = await import("../lib/providers/registry");
   const { GeminiImageProvider } = await import("../lib/providers/gemini/image");
   const { loadBuiltInThemeFiles } = await import("../lib/themes");
-  const { sampleHero } = await import("../lib/themeSamples");
+  const { sampleHero, SAMPLE_SCENES } = await import("../lib/themeSamples");
 
   const which = imageProviderChoice();
   if (which === "mock") throw new Error("Sample pages need a real image provider. Set GEMINI_API_KEY (and IMAGE_PROVIDER=gemini) in .env.local.");
@@ -55,7 +55,7 @@ async function main() {
         bible: null,
         childName: hero.name,
         scene: {
-          action: `${hero.who}${friend ? ` and ${friend.name}` : ""} in a moment of "${beat}"`,
+          action: SAMPLE_SCENES[t.id]?.world[i] ?? `${hero.who}${friend ? ` and ${friend.name}` : ""} in a moment of "${beat}"`,
           characters: [hero.name, ...(friend ? [friend.name] : [])],
           setting: t.setting,
           mood: t.artDirection.mood,
@@ -104,7 +104,7 @@ async function main() {
         bible: null,
         childName: hero.name,
         scene: {
-          action: `${hero.who}${who.length ? ` with ${who.map((c) => c.name).join(" and ")}` : ""} at the start of this story: ${st.summary ?? st.title}`,
+          action: SAMPLE_SCENES[t.id]?.card ?? `${hero.who}${who.length ? ` with ${who.map((c) => c.name).join(" and ")}` : ""} at the start of this story: ${st.summary ?? st.title}`,
           characters: [hero.name, ...who.map((c) => c.name)],
           setting: t.setting,
           mood: t.artDirection.mood,

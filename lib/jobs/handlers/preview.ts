@@ -5,6 +5,7 @@ import { deleteWithScreenCopy, storeScreenCopy } from "../../images/screen";
 import { completeGuide, storyContextWithLooks } from "../../books/appearance";
 import { realPeopleInGuide } from "../../books/familyNames";
 import { storyContextFor } from "../../books/context";
+import { approvedWords, withOpeningWords } from "../../books/approvedWords";
 import { notifyPreviewReady } from "../../books/notify";
 import { settleLayouts } from "../../books/paginate";
 import { openingBook, openingPage, readOpening } from "../../books/opening";
@@ -32,7 +33,10 @@ export async function previewWordsHandler(job: GenerationJob): Promise<JobOutcom
   return afterPaid(res.usage, async () => {
     // Every theme character and pet gets a stated kind of animal, and real people the names the words use.
     // Its pages are painted in the layout they will be printed in, whichever writer planned them.
-    const opening = { ...res.value, characters: realPeopleInGuide(completeGuide(res.value.characters, ctx), ctx), pages: settleLayouts(res.value.pages, book.style) };
+    // A story whose words are approved as they are keeps them here too, and its title.
+    const words = approvedWords(ctx);
+    const pages = words ? withOpeningWords(words, res.value.pages) : res.value.pages;
+    const opening = { ...res.value, title: words?.title ?? res.value.title, characters: realPeopleInGuide(completeGuide(res.value.characters, ctx), ctx), pages: settleLayouts(pages, book.style) };
     await db.$transaction(async (tx) => {
       const saved = await tx.bookPreview.updateMany({ where: { bookId: book.id, opening: { equals: Prisma.AnyNull } }, data: { title: opening.title, opening: opening as unknown as Prisma.InputJsonValue } });
       if (saved.count) await queuePreviewPictures(tx, { userId: book.userId, bookId: book.id });

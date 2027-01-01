@@ -1,7 +1,27 @@
 import { z } from "zod";
 import { continuityProblems, petSpeechProblems } from "../../books/continuity";
 import { heroIsPet, heroSpecies } from "../../schemas/child";
-import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, StoryContext, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
+import type { ArtDirection, ArtInputPage, DraftCheckpoint, ManuscriptOptions, ManuscriptResult, PageSurroundings, PlannedStory, StoryContext, StoryIdeasRequest, StoryPlanRequest, StoryProvider, StoryScore, ThemeDraftRequest } from "../story/types";
+import type { StoryCard } from "../../schemas/storyMaker";
+import {
+  cannotChange,
+  cardsOf,
+  changeNotes,
+  changeOf,
+  changeProblems,
+  ChangeAnswerSchema,
+  ideaNotes,
+  ideaProblems,
+  IdeasAnswerSchema,
+  IdeasWireSchema,
+  OUT_OF_REACH,
+  OutlineAnswerSchema,
+  outlineNotes,
+  outlineOf,
+  outlineProblems,
+  outOfReach,
+} from "../../books/storyMerge";
+import { OUTLINE_SYSTEM_PROMPT, STORY_IDEAS_SYSTEM_PROMPT, storyChangePrompt, storyIdeasPrompt, storyPlanPrompt } from "./storyMakerPrompts";
 import type { Effort } from "./client";
 import type { StepEffort, StoryStep } from "./effort";
 import {
@@ -32,7 +52,7 @@ import { isOpeningPage, keepPlan, keepSetup, keepWords } from "../../books/openi
 import { cleanDashes, cleanStoryText, cleanTitle, proseProblems, tooLongAfterEdit, verseProblems, verseShape } from "../../schemas/storyText";
 import { ART_STYLES, STORY_BEAT_MAX, ThemeConfigSchema, VIGNETTE_STYLES, babyGrows, type ThemeConfig } from "../../schemas/theme";
 import type { ProfileSubject } from "../../schemas/child";
-import { addCost, afterPaid, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
+import { addCost, afterPaid, costOf, PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
 import { MAX_TOKENS } from "./limits";
 import {
@@ -54,17 +74,20 @@ import {
   manuscriptPrompt,
   openingPrompt,
   outlinePrompt,
+  approvedWordsPrompt,
   revisePrompt,
   rewritePrompt,
   themePrompt,
   openingPagesFor,
 } from "./storyPrompts";
+import { errorMessage, log } from "../../log";
 import { findProtectedNames } from "../../safety/protectedNames";
 import { setupProblems } from "../../books/setup";
 import { budgetProblems, storyBudget } from "../../books/budget";
 import { audienceFor } from "../../books/audience";
 import { misplacedSpreads, settleLayouts } from "../../books/paginate";
 import { placeId, planNames, stateProblems } from "../../books/state";
+import { approvedWords, nothingToWrite, withOpeningWords, withWritten, writtenProblems, type BookWords } from "../../books/approvedWords";
 import { callThemFor, familyNameIssues, familyNameNotes, fixFamilyNames, heroCallName, parentNotes } from "../../books/familyNames";
 import { ageAllowance, ageIssues, ageNote, newStatedAge, removesAge } from "../../books/ages";
 
@@ -479,6 +502,12 @@ export class AnthropicStoryProvider implements StoryProvider {
     const fix = (t: string) => fixFamilyNames(t, ctx, notes);
     const ageAllow = ageAllowance(ctx, { growingBaby: babyGrows(ctx) });
     const heroName = heroCallName(ctx.child);
+    // Approved words are kept as they are (lib/books/approvedWords.ts), whatever comes back.
+    const approved = approvedWords(ctx);
+    const wordsOf = <P extends { pageNumber: number; text: string }>(pages: P[]): P[] => {
+      const clean = pages.map((p) => ({ ...p, text: fix(cleanStoryText(p.text)) }));
+      return approved ? withOpeningWords(approved, clean) : clean;
+    };
     const res = await this.claude.generate({
       label: "opening",
       system: STORY_SYSTEM_PROMPT,
@@ -487,11 +516,11 @@ export class AnthropicStoryProvider implements StoryProvider {
       schema: OpeningSchema,
       extraCheck: (o) => numberingProblems(o.pages, OPENING_PAGES),
       softCheck: (o) => {
-        const pages = o.pages.map((p) => ({ pageNumber: p.pageNumber, text: fix(cleanStoryText(p.text)) }));
+        const pages = wordsOf(o.pages);
         const empty = o.pages.filter((p) => !p.scene.mustShow.length).map((p) => p.pageNumber);
         return [
           ...verseProblems(pages, ctx.options.voice, ctx.options.readingLevel),
-          ...proseProblems(pages, ctx.options.voice, ctx.options.readingLevel),
+          ...(approved ? [] : proseProblems(pages, ctx.options.voice, ctx.options.readingLevel)),
           ...familyNameNotes(pages, ctx, notes),
           ...ageIssues(pages, ageAllow).map((i) => `${i.problem} ${i.fix}`),
           ...(heroIsPet(ctx.child) ? petSpeechProblems(pages, heroName, heroSpecies(ctx.child)).map((i) => `${i.problem} ${i.fix}`) : []),
@@ -502,7 +531,7 @@ export class AnthropicStoryProvider implements StoryProvider {
       effort: this.effortFor("opening", this.lightEffort),
     });
     const o = res.value;
-    const pages = [...o.pages].sort((a, b) => a.pageNumber - b.pageNumber).map((p) => ({ ...p, text: fix(cleanStoryText(p.text)) }));
+    const pages = wordsOf([...o.pages].sort((a, b) => a.pageNumber - b.pageNumber));
     // The same tidying as a whole book's plans: place ids as one kind of word, and layouts the look can print.
     const set = normalizeSet({ pages, coverScene: o.coverScene, set: { world: o.world, places: o.places, props: [], platePlace: "", states: [] } }, pages);
     return {
@@ -622,6 +651,9 @@ export class AnthropicStoryProvider implements StoryProvider {
       ...(c.forVerse ? [] : proseProblems(open(pages), c.options.voice, c.options.readingLevel)),
     ];
     const resume = opts.resume && opts.resume.pages.length === n ? opts.resume : null;
+    // A story whose words are approved as they are is never written, read blind or edited: only a family's own dreams and requests are.
+    const approved = approvedWords(ctx);
+    if (approved) return this.keepApprovedWords(approved, ctx, resume, opts, usages, fix, (m) => agesIn(m).map((i) => `${i.problem} ${i.fix}`));
     let manuscript: Manuscript = resume ? { pages: keepWords(resume.pages, ctx.opening), dedication: resume.dedication, backCoverBlurb: resume.backCoverBlurb } : (null as unknown as Manuscript);
     const editorNotes: EditorReport[] = resume ? [...resume.editorNotes] : [];
     const save = async (stage: DraftCheckpoint["stage"]) => opts.save?.({ stage, ...manuscript, editorNotes });
@@ -786,6 +818,40 @@ export class AnthropicStoryProvider implements StoryProvider {
       await save("done");
     }
     return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix);
+  }
+
+  /**
+   * A book of approved words (lib/books/approvedWords.ts): the words with the family's names in. The writer is
+   * asked only for the pages that must be new, and only those pages change, whatever it sends back.
+   */
+  private async keepApprovedWords(all: BookWords, ctx: StoryContext, resume: DraftCheckpoint | null, opts: ManuscriptOptions, usages: Usage[], fix: (text: string) => string, ageNotes: (m: Manuscript) => string[]): Promise<WithUsage<ManuscriptResult>> {
+    // The first pages the family saw before buying the book are finished, as everywhere else.
+    const words: BookWords = { ...all, pages: keepWords(all.pages, ctx.opening) };
+    const base: Manuscript = { pages: words.pages, dedication: words.dedication, backCoverBlurb: words.backCoverBlurb };
+    let manuscript: Manuscript = resume?.stage === "done" ? { pages: resume.pages, dedication: resume.dedication, backCoverBlurb: resume.backCoverBlurb } : base;
+    if (resume?.stage !== "done" && !nothingToWrite(words)) {
+      await opts.onStage?.("writing");
+      const tidy = (p: Patch) => p.pages.map((x) => ({ ...x, text: cleanStoryText(x.text) }));
+      const withPatch = (p: Patch): Manuscript => cleanManuscript({ ...applyPatch(base, { ...p, pages: [] }), pages: keepWords(withWritten(words, tidy(p)), ctx.opening) }, fix);
+      const out = await this.claude.generate({
+        label: "approved words",
+        system: STORY_SYSTEM_PROMPT,
+        build: (problems) => approvedWordsPrompt(ctx, words, problems),
+        wire: WirePatch,
+        schema: PatchSchema,
+        extraCheck: (p) => writtenProblems(words, tidy(p)).must,
+        softCheck: (p) => {
+          const m = withPatch(p);
+          return [...writtenProblems(words, tidy(p)).should, ...familyNameNotes(m.pages, ctx, parentNotes(ctx)), ...ageNotes(m)];
+        },
+        maxTokens: MAX_TOKENS.patch,
+        effort: this.effortFor("manuscript"),
+      });
+      usages.push(out.usage);
+      manuscript = withPatch(out.value);
+    }
+    await opts.save?.({ stage: "done", ...manuscript, editorNotes: [] });
+    return this.finishManuscript(ctx, manuscript, [], usages, fix);
   }
 
   /**
@@ -973,6 +1039,107 @@ export class AnthropicStoryProvider implements StoryProvider {
       schema: CharacterBibleSchema,
       maxTokens: MAX_TOKENS.describeCharacter,
     });
+  }
+
+  /** Story maker: three ideas that differ in kind, checked against the other stories and every card shown before. */
+  async suggestStories(req: StoryIdeasRequest): Promise<WithUsage<{ cards: StoryCard[] }>> {
+    const res = await this.storyMakerStep({
+      label: "suggestStories",
+      system: STORY_IDEAS_SYSTEM_PROMPT,
+      prompt: (p, last) => storyIdeasPrompt(req, p, last),
+      wire: IdeasWireSchema,
+      schema: IdeasAnswerSchema,
+      hard: (a) => ideaProblems(a.cards, req),
+      soft: (a) => ideaNotes(a.cards, req),
+      maxTokens: MAX_TOKENS.suggestStories,
+    });
+    return { usage: res.usage, value: { cards: cardsOf(res.value) } };
+  }
+
+  /**
+   * Story maker: a card's first outline with its complete story file, or (with `change`) only what the
+   * admin's note changes, merged onto the story as it stands. Code, not the model, sets the id, title,
+   * summary, trait, voice and art style (lib/books/storyMerge.ts).
+   */
+  async planStory(req: StoryPlanRequest): Promise<WithUsage<PlannedStory>> {
+    if (req.change) return this.changeStory({ ...req, change: req.change });
+    const res = await this.storyMakerStep({
+      label: "planStory",
+      system: OUTLINE_SYSTEM_PROMPT,
+      prompt: (p, last) => storyPlanPrompt(req, p, last),
+      wire: OutlineAnswerSchema,
+      schema: OutlineAnswerSchema,
+      hard: (a) => outlineProblems(req, a),
+      soft: (a) => outlineNotes(req, a),
+      maxTokens: MAX_TOKENS.planStory,
+    });
+    return { usage: res.usage, value: outlineOf(req, res.value) };
+  }
+
+  /** A round of changes. A story that can't take one, or a note about what never changes here, is refused in plain words. */
+  private async changeStory(req: StoryPlanRequest & { change: NonNullable<StoryPlanRequest["change"]> }): Promise<WithUsage<PlannedStory>> {
+    const { current } = req.change;
+    const refused = cannotChange(current);
+    if (refused) throw new PermanentProviderError(refused);
+    const res = await this.storyMakerStep({
+      label: "planStory change",
+      system: OUTLINE_SYSTEM_PROMPT,
+      prompt: (p, last) => storyChangePrompt(req, p, last),
+      wire: ChangeAnswerSchema,
+      schema: ChangeAnswerSchema,
+      hard: (a) => changeProblems(req, current, a),
+      soft: (a) => changeNotes(current, a),
+      maxTokens: MAX_TOKENS.planStory,
+    });
+    // The answer was paid for, so the refusal carries what it cost.
+    if (outOfReach(current, res.value)) throw addCost(new PermanentProviderError(OUT_OF_REACH), res.usage);
+    return { usage: res.usage, value: changeOf(current, res.value) };
+  }
+
+  /**
+   * One step of the story maker, so that a small slip never costs a whole answer. A new try is shown the
+   * last answer and mends only what was wrong with it. And the first answer that kept every hard rule is
+   * held on to: when the tries after it (for a `soft` fault) fail, or the step's cost ceiling stops them,
+   * it is used, with what every try cost.
+   */
+  private async storyMakerStep<T>(step: {
+    label: string;
+    system: string;
+    prompt: (problems?: string[], last?: T) => string;
+    wire: z.ZodType;
+    schema: z.ZodType<T>;
+    hard: (answer: T) => string[];
+    soft: (answer: T) => string[];
+    maxTokens: number;
+  }): Promise<WithUsage<T>> {
+    let last: { answer: T; problems: string[] } | undefined;
+    let kept: { answer: T } | undefined;
+    try {
+      return await this.claude.generate({
+        label: step.label,
+        system: step.system,
+        // A try that couldn't be read (cut off, say) leaves the answer before it to mend, with its own problems.
+        build: (problems) => step.prompt(problems && [...new Set([...problems, ...(last?.problems ?? [])])], last?.answer),
+        wire: step.wire,
+        schema: step.schema,
+        extraCheck: (answer) => {
+          last = { answer, problems: step.hard(answer) };
+          if (!last.problems.length) kept ??= { answer };
+          return last.problems;
+        },
+        softCheck: (answer) => {
+          last = { answer, problems: step.soft(answer) };
+          return last.problems;
+        },
+        maxTokens: step.maxTokens,
+        effort: this.effortFor("theme"),
+      });
+    } catch (err) {
+      const usage = costOf(err);
+      if (!kept || !usage) throw err;
+      log.warn(`${step.label}: the tries after a good answer failed, so it is used`, { err: errorMessage(err) });
+      return { value: kept.answer, usage };
+    }
   }
 
   draftTheme(req: ThemeDraftRequest): Promise<WithUsage<ThemeConfig>> {

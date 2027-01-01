@@ -58,6 +58,21 @@ export function storyPictures(slug: string, storyIds: string[], fallback: string
 }
 
 /**
+ * Scenes for a story whose own words would make the wrong picture: its two world pictures and its card. The rest are
+ * painted from their beats and summary. The Littlest Hat is a drive, and a sample's baby is always in someone's arms,
+ * so its pictures are the ones out of the car.
+ */
+export const SAMPLE_SCENES: Record<string, { world: [string, string]; card: string }> = {
+  "littlest-hat": {
+    world: [
+      "Just inside an open red front door, a dad in a mustard yellow jacket holds his tiny newborn in the crook of his arm. The baby wears a small plain green knitted hat and a cream sleepsuit. Beside them on the wall is one long row of plain wooden hooks: a woman's plum hat on the first hook, a man's brown cap on the second, and every other hook empty",
+      "A daydream at sea: on the wooden deck of a small blue ship, a mom with shoulder-length black curls holds her sleeping newborn against her shoulder, one hand behind the baby's head. The baby's little hat is a tiny white and navy captain's hat, and a big friendly whale looks up at them from calm water",
+    ],
+    card: "In a warm front hall, a mom with shoulder-length black curls and a plum coat holds her tiny newborn in her arms, the head resting in the crook of her elbow. The baby wears a small plain green knitted hat, no bigger than a teacup, and a cream sleepsuit. A dad with a neat beard and a mustard yellow jacket leans in close, smiling. Behind them on the wall is one long row of plain wooden hooks with only two grown-up hats on it. Through the open red front door, one small brown duck sits on the front step, looking in",
+  },
+};
+
+/**
  * Who the sample pictures (`npm run theme-samples`) show: a generic storybook child of about five or,
  * for a story made for newborns, a tiny baby held close or lying in a crib (a grown-up drawn whole,
  * head and face included), since that story's hero can never walk, talk or sit up.
