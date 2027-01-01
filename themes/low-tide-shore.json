@@ -7,7 +7,7 @@
     8
   ],
   "pitch": "On a summer day by the sea, the tide slips out further than ever and leaves the rocks full of little pools. The child is sure something lives in them, but every pool looks empty, and the sea will be back by suppertime. The child has to discover how to look.",
-  "setting": "A rocky seaside shore on a sunny summer afternoon at low tide: flat grey rocks with clear pools in their hollows, green and brown seaweed, barnacles and mussel shells, a strip of pale sand, the calm sea far out, a striped towel and bucket on a dry rock, and a grassy dune path at the top of the shore.",
+  "setting": "A rocky seaside shore on a sunny summer day. High up, a dry rock with a striped towel, and a grassy dune path behind it. Below it, low rocks that the sea covers in the morning; at low tide they have clear pools in their hollows, seaweed, barnacles and mussel shells. The biggest pool lies beside a flat rock. Beyond are a strip of pale sand and the calm sea, far out.",
   "supportingCast": [
     {
       "name": "The little crab",
@@ -22,13 +22,15 @@
   ],
   "storyBeats": [
     "a day at the seaside and a game of statues",
+    "a gull that walks right up to a statue",
     "the tide slips out further than ever",
     "rock pools that look empty",
     "a splash and a shadow send everything hiding",
     "seaweed lifted and the water goes cloudy",
+    "a shadow swings over the water and something darts away",
+    "round to the other side, with the sun in front and the shadow behind",
     "lying still as a statue on the warm rock",
     "the pool wakes up",
-    "putting everything back just as it was",
     "the sea comes home to the pools"
   ],
   "powerIdeas": "The child's stillness and patience (they are the best at statues) and their love of looking closely are the power. A favorite color can be the bucket or sun hat, and a favorite sea animal can be the one they most hope to find.",
@@ -50,10 +52,10 @@
     "slippery rocks are crossed slowly on hands and feet, and nobody gets hurt"
   ],
   "familyParts": {
-    "grownUp": "Stays close on the rocks to keep the child safe and asks one small question instead of giving the answer.",
-    "youngerChild": "Splashes at first, then learns to lie still beside the child so they both see the crab.",
+    "grownUp": "Stays close on the rocks the whole time to keep the child safe. Looks into the pools too and sees nobody, and leaves the answer to the child.",
+    "youngerChild": "Crosses the rocks holding a grown-up's hand, looks into the empty pools too, and at the end lies still beside the child, so they both see the crab.",
     "olderChild": "Shows how to cross the slippery rocks slowly on hands and feet, then lets the child find the creatures.",
-    "withoutGrownUp": "A grown-up sits close by on the dry rocks the whole time: say only 'a grown-up' and show them from behind or at the edge of the picture."
+    "withoutGrownUp": "A grown-up stays close by on the rocks the whole time: say only 'a grown-up' and show them from behind or at the edge of the picture."
   },
   "starters": [
     {
@@ -63,7 +65,106 @@
       "trait": "Curiosity",
       "whimsy": 2,
       "voice": "quiet-wisdom",
-      "idea": "The tide has gone far out, and the child wants to see who lives in the rock pools before the sea comes back. But every pool looks empty, to the grown-up too. Leaning in with a splash fails: the child's shadow falls on the water, the shy creatures hide, leaving only ripples. Lifting the seaweed fails too: sand swirls up and the water clouds. Then the child remembers they are the best at statues (shown at the start). They lie on the warm rock facing the sun, so their shadow falls behind them, and stay very still. The water clears, a crab peeks out, tiny fish dart and a starfish appears."
+      "idea": "The tide has gone far out, and the child wants to see who lives in the rock pools before the sea comes back. But every pool looks empty, to the grown-up too. Leaning over fails: the child's shadow falls on the water, a hand splashes, and something small shoots away. Lifting the seaweed fails too: sand swirls up and the water clouds. Then an arm moves, its shadow crosses the pool, and something shoots away. So the child goes round to face the sun, with the shadow behind, and lies still as a statue, a game shown at the start. A crab peeks out, tiny fish dart and a starfish appears.",
+      "plan": {
+        "pages": [
+          "One summer morning by the sea, the child and a grown-up spread a striped towel on a dry rock. Below them the waves splash over the low rocks.",
+          "The child plays statues on the dry rock: arms out, one foot in front, not moving at all. The child is very good at statues.",
+          "A gull lands. It walks right up to the statue and has a good look at the statue's toes. Then the statue sneezes, and the gull flies away.",
+          "After lunch the child looks down. The sea has slipped far away across the sand, further than ever. The low rocks are out in the sunshine.",
+          "All over the low rocks there are little pools of sea water. The child wants to see who lives in them before the sea comes back at suppertime.",
+          "The child and a grown-up cross the slippery rocks slowly, on hands and feet. In the first pool there is a shell. The child looks inside it. Nobody is home.",
+          "In the second pool there is one bubble. The child watches the bubble for a long time. It pops.",
+          "The biggest pool lies beside a flat rock, with seaweed hanging down one side like a curtain. It looks empty too. A grown-up looks, and can't see anybody either.",
+          "The child stands on the flat rock, the sun behind, and leans right over. The child's shadow falls across the whole pool. One hand goes in, splash!",
+          "Down in the water something small shoots away. Who was that? When the ripples stop, there is only water.",
+          "The child lifts the seaweed curtain with two fingers to look behind it. Sand swirls up in a big brown cloud. Now nobody can see the bottom at all.",
+          "The child lays the seaweed back just as it was and sits down on the flat rock. The cloud sinks slowly. Far out, the sea has started to come back.",
+          "The child sits so still that the gull lands on the flat rock and walks right up. The child lifts an arm to wave, and off goes the gull.",
+          "The arm has a shadow, and the shadow has swung right across the pool. Down in the clear water, something small shoots away again. The child saw it this time.",
+          "The child goes slowly round to the other side of the pool. Here the sun shines in the child's face, and the shadow lies behind, on dry rock. None of it is on the water.",
+          "The child lies down, chin on hands, at the edge of the pool, and plays statues. Not a finger moves. The child's nose itches. The nose doesn't move either.",
+          "Under the flat rock, across the water, two tiny black eyes look out. Then come two claws. Then a little green crab walks out into the sunshine, sideways.",
+          "Tiny fish dart by. A snail sets off across a stone. The seaweed curtain sways aside, and there is an orange starfish. It has been there the whole time.",
+          "The first small wave slides in between the rocks. \"Goodbye,\" the child whispers, and climbs slowly back to the striped towel with a grown-up.",
+          "By suppertime the waves splash over the low rocks again. The child stands on the dry rock, still as a statue, looking down. Under there, a little crab is walking sideways."
+        ],
+        "samples": [
+          {
+            "page": 1,
+            "text": "One summer morning, {child} and {grownup} spread a striped towel on a dry rock by the sea. Below them the waves splashed over the low rocks. Splash, they went, and slid away, and splash."
+          },
+          {
+            "page": 7,
+            "text": "In the second pool there was one bubble. {child} watched it for a long time. It was a very good bubble. Then it popped."
+          },
+          {
+            "page": 20,
+            "text": "By suppertime the waves were splashing over the low rocks again. {child} stood on the dry rock, as still as a statue, and looked down at the water. Somewhere under there, a little crab was walking sideways."
+          }
+        ],
+        "notes": [
+          "Secret until page 14: never say that the shadow or the moving is what makes the pool look empty. Page 9 only says where the shadow falls.",
+          "The failed tries are page 9 (leaning over) and page 11 (the seaweed). For little ones, page 11 can be very short.",
+          "The sun stays on one side: behind the child at the flat rock on pages 9 to 14, in front of the child across the pool from page 15.",
+          "A grown-up is close by on every page on the rocks. The child stays by the pools, away from the waves."
+        ],
+        "mustSay": [
+          {
+            "page": 2,
+            "any": [
+              "statue"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 5,
+            "any": [
+              "pool"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 9,
+            "any": [
+              "shadow"
+            ],
+            "when": "by"
+          },
+          {
+            "page": 15,
+            "any": [
+              "behind"
+            ],
+            "when": "on"
+          },
+          {
+            "page": 20,
+            "any": [
+              "crab"
+            ],
+            "when": "on"
+          }
+        ]
+      },
+      "hardPages": [
+        {
+          "page": 9,
+          "ask": [
+            "Is the child leaning over the edge of the pool?",
+            "Does the child's shadow fall on the water of the pool?",
+            "Is the pool free of any crab, fish or starfish that can be seen?"
+          ]
+        },
+        {
+          "page": 16,
+          "ask": [
+            "Is the child lying on their tummy on the rock, with their face at the edge of the pool?",
+            "Is the water of the pool clear of the child's shadow?",
+            "Is the child's whole body out of the water?"
+          ]
+        }
+      ]
     }
   ],
   "houseOrder": 2,
