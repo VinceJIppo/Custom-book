@@ -1,0 +1,76 @@
+{
+ "number": 17,
+ "jobs": [
+  {
+   "id": "sunny-classroom-2",
+   "script": "story-e2e",
+   "max": 0.35,
+   "args": [
+    "--story",
+    "sunny-classroom",
+    "--words",
+    "workshop/story-reliability/kept/sunny-classroom-1.json",
+    "--read-again",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "low-tide-shore-2",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "low-tide-shore",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "first-big-snow-1",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "first-big-snow",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "frosty-winter-evening-1",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "frosty-winter-evening",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "welcome-little-one-1",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "welcome-little-one",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "wishing-garden-plans",
+   "script": "story-e2e",
+   "max": 1.1,
+   "args": [
+    "--story",
+    "wishing-garden",
+    "--words",
+    "workshop/story-reliability/kept/wishing-garden-1.json",
+    "--until",
+    "plans"
+   ]
+  }
+ ]
+}
