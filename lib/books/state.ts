@@ -500,6 +500,15 @@ function inLineOrder(c: PlanContext, characters: string[]): Subject[] {
   return out;
 }
 
+/** What a page's plan says someone wears, exactly as their wears track has it, or "" when it doesn't say. */
+export function wearsIn(set: SetSheet, plan: PagePlan | undefined, subject: string): string {
+  const line = plan?.lines.find((l) => l.startsWith(`${capFirst(subject)}: `));
+  if (!line) return "";
+  const values = set.states.filter((t) => t.aspect === "wears" && t.subject === subject).flatMap((t) => t.steps.map((s) => noEndDot(s.value)));
+  // One may start with the whole of another ("... sheet" and "... sheet plus a coat"): the longest is the one said.
+  return values.filter((v) => v && line.includes(v)).sort((a, b) => b.length - a.length)[0] ?? "";
+}
+
 /** The plan's sky on page p ("" when the plan has none): the set picture is drawn in the light of its place's first page. */
 export function skyOn(set: SetSheet, p: number): string {
   const t = set.states.find((x) => x.aspect === "sky");

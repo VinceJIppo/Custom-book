@@ -22,14 +22,14 @@ export function pictureSpeedOf(book: Pick<Book, "options">): PictureSpeed {
  * Queues the pictures for every story page still waiting for one, plus the cover.
  * "now" draws each picture as its own job; "overnight" sends them all to the
  * image service's batch queue in one go (about half price, ready within a day).
- * A book with a set but no set picture yet draws that first (book.set), and its job
- * calls this again once the set picture is saved (or given up on).
+ * A book with a set first gets the drawings its pages copy (book.set, lib/books/references.ts), and that
+ * job calls this again once they are settled.
  */
 export async function queuePictures(book: Pick<Book, "id" | "userId" | "options" | "coverImageKey">, tx: Prisma.TransactionClient = db) {
   const pages = await tx.page.findMany({ where: { bookId: book.id, kind: "story", imageStatus: "pending" }, select: { id: true }, orderBy: { index: "asc" } });
   // Read the set fresh: callers may hold a copy of the book from before the plans were saved.
   const fresh = pages.length ? await tx.book.findUnique({ where: { id: book.id }, select: { outline: true, coverImageKey: true } }) : null;
-  if (fresh && getConfig().SET_PICTURE && setOf(fresh)?.platePlace && !plateOf(fresh)) {
+  if (fresh && getConfig().SET_PICTURE && setOf(fresh) && !plateOf(fresh)) {
     const waiting = await tx.generationJob.count({ where: { bookId: book.id, type: "book.set", status: { in: ["queued", "running"] } } });
     if (!waiting) await enqueue("book.set", {}, { userId: book.userId, bookId: book.id }, tx);
     return { pages: pages.length, mode: pictureSpeedOf(book) };

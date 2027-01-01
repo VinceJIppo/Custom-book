@@ -1,7 +1,8 @@
 import type { JobType } from "../queue";
 import type { JobHandler } from "../types";
 import { outlineHandler, pagesHandler } from "./story";
-import { coverHandler, editHandler, illustrateHandler, setHandler } from "./illustrate";
+import { coverHandler, editHandler, illustrateHandler } from "./illustrate";
+import { setHandler } from "./set";
 import { maybeFinalizeBook } from "./finalize";
 import { bookCheckHandler } from "./bookCheck";
 import { batchHandler, batchPollHandler } from "./batch";
@@ -29,7 +30,7 @@ export const handlers: Record<JobType, JobHandler> = {
   "book.cover": coverHandler,
   "book.batch": batchHandler,
   "book.artdirect": artDirectHandler,
-  // The book's set picture, drawn before the pages so every page matches it.
+  // The places, clothes and made-up characters every page copies, drawn before the pages.
   "book.set": setHandler,
   // One look at the whole book after its last picture, for breaks between pages (and a few continuity redraws).
   "book.check": bookCheckHandler,

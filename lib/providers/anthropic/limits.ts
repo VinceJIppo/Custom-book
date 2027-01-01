@@ -55,7 +55,7 @@ export const INPUT_TOKENS = {
   planStory: 15_000,
   /** A vision check: two pictures (the sheet and the page) and the prompt. */
   check: 6_000,
-  /** The whole-book check at 32 pages: the pictures (about 17,000), the words (about 7,000), the plans (about 6,000), the set picture and the instructions. */
+  /** The whole-book check at 32 pages: the pictures (about 17,000), the words (about 7,000), the plans (about 6,000), up to 4 place pictures (about 2,500) and the instructions. */
   bookCheck: 40_000,
   /** A word check: up to 8,000 characters and the instructions. */
   moderation: 4_000,

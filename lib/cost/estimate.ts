@@ -1,6 +1,6 @@
 import { getConfig } from "../config";
 import { getVisionProvider } from "../providers/registry";
-import { picturePrices } from "./pictures";
+import { USUAL_REFERENCES, picturePrices } from "./pictures";
 import { BOOK_CHECK_USD, STORY_TOKEN_BUDGET, VISION_CHECK_USD, tokenCostUsd } from "./prices";
 
 export interface CostLine {
@@ -21,13 +21,13 @@ export interface PictureArgs {
   imageProvider: string;
   upscaler: string;
   vision?: string;
-  /** One set picture drawn (and checked) before the pages (SET_PICTURE). */
+  /** The drawings every page copies, made (and checked) before the pages (SET_PICTURE). */
   setPicture?: boolean;
   /** One look at the whole book after its pictures, and a few continuity redraws (BOOK_CHECK with CONSISTENCY_QA). */
   bookCheck?: boolean;
   /** More people in the book than one picture keeps the likeness of (over 3 beside the hero): crowded pages get fix passes. */
   crowd?: boolean;
-  /** The pages and cover go to the overnight batch, at half price. Everything drawn on its own (the set picture, redraws) is still full price. */
+  /** The pages and cover go to the overnight batch, at half price. Everything drawn on its own (the drawings the pages copy, redraws) is still full price. */
   overnight?: boolean;
 }
 
@@ -69,7 +69,7 @@ export function estimateBookCost(args: PictureArgs & { storyProvider: string; st
 /**
  * What redrawing every picture of a finished book may cost (lib/books/redraw.ts): new picture plans
  * for its words (planningUsd), then the same picture lines as a new book (every page and the cover
- * with their checks and usual redraws, the set picture, and the look at the whole book).
+ * with their checks and usual redraws, the drawings they copy, and the look at the whole book).
  */
 export function estimateWholeRedraw(args: PictureArgs & { planningUsd: number }): CostEstimate {
   const lines: CostLine[] = [{ label: "New picture plans for every page (art direction)", usd: round(args.planningUsd) }, ...pictureLines(args)];
@@ -99,7 +99,7 @@ export function crowdPasses(pictures: number, imageProvider: string, vision: str
   return { passes, usd: passes * (picturePrices(imageProvider).perIllustration + 2 * (VISION_CHECK_USD[vision] ?? 0.02)) };
 }
 
-/** A book's picture lines: every page and the cover, their print upscales (made here, so free), the checks and usual redraws, the set picture and the look at the whole book. */
+/** A book's picture lines: every page and the cover, their print upscales (made here, so free), the checks and usual redraws, the drawings they copy and the look at the whole book. */
 function pictureLines(args: PictureArgs): CostLine[] {
   const { storyPages } = args;
   const illustrations = storyPages + 1; // + cover
@@ -118,7 +118,7 @@ function pictureLines(args: PictureArgs): CostLine[] {
   }
   const crowd = args.crowd ? crowdPasses(illustrations, args.imageProvider, vision) : null;
   if (crowd?.passes) lines.push({ label: `Family fix passes on crowded pages (about ${crowd.passes}: someone missing or drawn like someone else)`, usd: round(crowd.usd) });
-  if (args.setPicture) lines.push({ label: "1 set picture (drawn once and matched by every page)", usd: round(img.perSet + (VISION_CHECK_USD[vision] ?? 0.02)) });
+  if (args.setPicture) lines.push({ label: `About ${USUAL_REFERENCES} drawings for the pages to copy (places, changes of clothes, made-up characters)`, usd: round(USUAL_REFERENCES * (img.perSet + (VISION_CHECK_USD[vision] ?? 0.02))) });
   // The whole-book check runs only with a real checker and real pictures; it usually asks for about one redraw per 8 pages.
   if (args.bookCheck && vision !== "mock" && args.imageProvider !== "mock") {
     lines.push({ label: "1 look at the whole book and a few continuity redraws", usd: round((BOOK_CHECK_USD[vision] ?? 0.2) + Math.ceil(storyPages / 8) * (img.perIllustration + (VISION_CHECK_USD[vision] ?? 0.02))) });

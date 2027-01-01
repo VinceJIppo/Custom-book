@@ -11,7 +11,7 @@
  * it is asked for as the default, which was tried: a whole WAV file (24 kHz, mono, 16-bit), six times the
  * size, with Google's "made with AI" note after the sound.
  *
- * Copying a voice (voice-replication page and the API's own description, not tried with a real key yet):
+ * Copying a voice (voice-replication page and the API's own description, an admin copied one with it on 2027-01-01):
  *   POST /v1beta/voices { store: true, voice: { model, type:"replicated", display_name, replicated: { source_audio, consent_audio } } }
  *   with each audio { mime_type, data }; the answer's `id` (voice_...) is used as a voice. DELETE /v1beta/voices/{id}.
  *

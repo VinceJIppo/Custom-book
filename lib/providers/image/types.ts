@@ -57,7 +57,7 @@ export interface IllustrationRequest {
 export interface SceneSet {
   /** How the land looks on every page, in color words ("" indoors). */
   world: string;
-  /** The page happens in an indoor place: no land line and no set picture. */
+  /** The page happens in an indoor place: no land line, and no set picture but the place's own. */
   indoor: boolean;
   /** The set place this page happens in, with its fixed look and its spots' "at" texts, left to right (older places have none). */
   place?: { name: string; layout: string; spots?: string[] };
@@ -85,6 +85,8 @@ export interface CastRef {
   kind?: "child" | "grownup" | "pet";
   /** A newborn baby (kind "child"). */
   newborn?: boolean;
+  /** Someone the story made up, whose one drawing for the book is sent (lib/books/references.ts). */
+  madeUp?: boolean;
   /** Pets: what kind of animal, e.g. "golden retriever". */
   species?: string;
   image: ImageData | null;
@@ -148,8 +150,11 @@ export interface StoryContextForArt {
 export interface CharacterSheetRequest {
   /** Raw photos of the person or pet. Only ever sent for character sheets. Empty for a newborn, a dog drawn from `description`, and the made-up people in a sample book. */
   photos: ImageData[];
-  /** A child (keep their age), a grown-up, a newborn baby (no photos) or the family pet. */
-  subject?: "child" | "grownup" | "newborn" | "pet";
+  /**
+   * A child (keep their age), a grown-up, a newborn baby (no photos) or the family pet. "character": someone
+   * the story made up, of any kind, drawn from `description` for the pages to copy (lib/books/references.ts).
+   */
+  subject?: "child" | "grownup" | "newborn" | "pet" | "character";
   /** How they look, in words: a newborn's (babyLookText), a described dog's (dogLookText) or a made-up person's (lib/samples/people.ts), drawn from alone when there are no photos. */
   description?: string;
   /** A pet: what kind of animal, e.g. "dog" or "golden retriever puppy". */
@@ -161,6 +166,8 @@ export interface CharacterSheetRequest {
   /** A grown-up's pronouns ("she", "he" or "they"), so the default outfit suits them. */
   pronouns?: string;
   count: number;
+  /** "1K" for a drawing only the pages copy. One a parent chooses is drawn larger. */
+  size?: "1K";
   /** Which prompt variant the first drawing uses, so each new try is a different take (default 0). */
   firstVariant?: number;
   /** Drawing again: what the parent asked to change ("curlier hair, add freckles"). */
@@ -172,11 +179,13 @@ export interface CharacterSheetRequest {
    * character drawing, sent in place of the photos, so the new try is the same character with only the changes.
    */
   drawing?: ImageData | null;
+  /** A drawing only the pages copy: a page already painted with this character (or these clothes) in it (a book's first pages, lib/books/preview.ts), for it to match. */
+  painted?: ImageData | null;
 }
 
-/** The images a character drawing sends: up to 4 photos (or the chosen character drawing), then the earlier drawing when drawing again. */
-export function sheetImages(req: Pick<CharacterSheetRequest, "photos" | "previous" | "drawing">): ImageData[] {
-  return [...req.photos.slice(0, 4), ...(req.drawing ? [req.drawing] : []), ...(req.previous ? [req.previous] : [])];
+/** The images a character drawing sends: up to 4 photos (or the chosen character drawing), then the earlier drawing when drawing again, or a painted page to match. */
+export function sheetImages(req: Pick<CharacterSheetRequest, "photos" | "previous" | "drawing" | "painted">): ImageData[] {
+  return [...req.photos.slice(0, 4), ...(req.drawing ? [req.drawing] : []), ...(req.previous ? [req.previous] : []), ...(req.painted ? [req.painted] : [])];
 }
 
 export interface EditRequest {

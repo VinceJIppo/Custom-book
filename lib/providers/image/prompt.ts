@@ -351,6 +351,8 @@ export type CharacterSheetPromptOptions = Pick<CharacterSheetRequest, "style" | 
   hasPrevious?: boolean;
   hasPhotos?: boolean;
   fromDrawing?: boolean;
+  /** A page already painted with them in it is attached last, to match. */
+  hasPainted?: boolean;
 };
 
 /** Drawing the chosen character again without photos: the same character, changed only where asked. */
@@ -364,8 +366,14 @@ const DRAWING_OUTFIT = "the same outfit as in the attached character drawing, un
  */
 function sheetChanges(opts: CharacterSheetPromptOptions): string {
   const note = opts.note?.trim();
-  if (!note && !opts.hasPrevious) return "";
+  if (!note && !opts.hasPrevious && !opts.hasPainted) return "";
   return [
+    // A page painted before the book was bought (lib/books/preview.ts) already shows them: the rest of the book matches it.
+    opts.hasPainted
+      ? opts.subject === "character"
+        ? "The attached image is a finished page of this very book with this character in it. Draw exactly the character that is there: the same kind of being, size, colors, markings, face and clothes. Leave out everyone else on that page and its place."
+        : "The last attached image is a finished page of this very book where they wear this outfit. Copy the outfit from it: the same pieces in the same colors and shapes. Copy nothing else from that page."
+      : "",
     opts.hasPrevious ? "The last attached image is an earlier drawing of this same character: keep what is right in it (the same character, likeness and art style)." : "",
     note ? `The person making the book asked for these changes on this try, so make them clearly while keeping everything else as described above: ${note.replace(/\.+$/, "")}.` : "",
   ]
@@ -447,6 +455,19 @@ export function buildCharacterSheetPrompt(opts: CharacterSheetPromptOptions): st
             : "No clothes. A collar only if the description gives one, drawn exactly as described.",
       sheetChanges(opts),
       pose,
+      NO_TEXT_RULE,
+      SAFETY_RULE,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+  if (opts.subject === "character") {
+    // Someone the story made up: a person, an animal, a creature or a thing with a face. Every page copies this drawing.
+    return [
+      `Create a character turnaround sheet for a children's picture book, in this art style: ${techniqueOf(opts.style)}.`,
+      `Draw an original character who is made up, exactly as described: ${noEndDot(opts.description ?? "")}. Follow every detail of that description in all three views: what kind of being it is, its age, size and build, its colors and markings, its face, and every piece of clothing and accessory with its color. A real kind of animal has natural animal anatomy and wears nothing unless the description says otherwise. Where the description leaves something open, choose one simple, clear look.`,
+      "Show the same character three times side by side on a plain light background: a front view of the whole body, a three-quarter view, and a close-up portrait of the face. Friendly expression. If the description is of a pair or a group, draw all of them together in each view. Nobody and nothing else is in the picture.",
+      sheetChanges(opts),
       NO_TEXT_RULE,
       SAFETY_RULE,
     ]

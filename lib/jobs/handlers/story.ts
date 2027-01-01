@@ -147,9 +147,10 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
       if (art) {
         // The illustrator reads the summary before every page.
         // artText: the words the picture plans were made for, so later edits know to refresh them.
-        // set: the book's land, places, props and continuity plan; setPlate: its set picture, drawn before the pages (lib/books/set.ts).
+        // set: the book's land, places, props and continuity plan; setPlate and references: the drawings every page
+        // copies, made before the pages (lib/books/set.ts, lib/books/references.ts).
         // bookCheckKey: these plans get one look at the whole book once their pictures are drawn (lib/jobs/handlers/bookCheck.ts).
-        Object.assign(next, { coverScene: painted?.cover ? painted.opening.coverScene : art.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])), set: art.set, setPlate: null, bookCheckKey: newBookCheckKey(), bookCheck: null });
+        Object.assign(next, { coverScene: painted?.cover ? painted.opening.coverScene : art.coverScene, storySummary: value.storySummary, artText: Object.fromEntries(value.pages.map((p) => [p.pageNumber, p.text])), set: art.set, setPlate: null, references: null, bookCheckKey: newBookCheckKey(), bookCheck: null });
       }
       if (painted?.cover) Object.assign(next, { coverFit: "below-title", coverVersion: book.version });
       await tx.book.update({ where: { id: book.id }, data: { dedication, backBlurb: value.backCoverBlurb, ...(painted?.cover ? { coverImageKey: painted.cover } : {}), outline: next as Prisma.InputJsonValue } });

@@ -115,7 +115,8 @@ const EnvSchema = z.object({
   /** Parents read and approve the story before any pictures are drawn (and paid for). */
   STORY_REVIEW: bool.default(true),
   /**
-   * Draw one set picture of the story's main place (nobody in it) before the pages, and attach it to
+   * Before the pages, draw each place the story comes back to (nobody in it), each change of clothes that
+   * lasts and each made-up character once (lib/books/references.ts), and attach them to
    * every picture so the land, places and props match. Off: nothing is drawn or attached, but every
    * picture still gets the set's land, place and prop lines.
    */

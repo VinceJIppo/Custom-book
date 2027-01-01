@@ -15,6 +15,7 @@ import { afterPaid, PermanentProviderError, type ImageData } from "../../provide
 import { BREAK_KINDS, type BookBreak, type BookCheckPage } from "../../providers/vision/types";
 import { storyContextFor } from "../../books/context";
 import { guideLines } from "../../books/appearance";
+import { referencesOf } from "../../books/references";
 import { plateOf, setOf, worldOf } from "../../books/set";
 import { freshScene, spotOrderText } from "../../books/state";
 import { errorMessage, log } from "../../log";
@@ -152,8 +153,11 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
     });
   }
   if (pages.length < 2) return skip(book.id, key, "fewer than two pictures to compare");
+  // The pictures of its places the pages were drawn to match (only the main one, in books made before the others).
   const plate = plateOf(book);
-  const plateImage = plate && "key" in plate ? await smallImage(plate.key, 512) : null;
+  const drawn = referencesOf(book).places;
+  const plates = drawn.length ? drawn : plate && "key" in plate ? [{ id: plate.placeId, key: plate.key }] : [];
+  const setPictures = (await Promise.all(plates.map(async (p) => ({ image: await smallImage(p.key, 512), placeName: set?.places.find((pl) => pl.id === p.id)?.name ?? "the story's main place" })))).flatMap((p) => (p.image ? [{ ...p, image: p.image }] : []));
   const childName = heroCallName(ctx.child);
   // The runner holds this under the job's cost ceiling (lib/spending/hold.ts jobCeilingUsd).
   const res = await vision.checkBook({
@@ -163,7 +167,7 @@ export async function bookCheckHandler(job: GenerationJob): Promise<JobOutcome> 
       ? `${worldOf(book, ctx)} (this is the land at home only: the story travels far away, and pages in faraway places look as their own words describe, which is never drift)`
       : worldOf(book, ctx),
     characters: guideLines(bookGuide(book)),
-    setPicture: plateImage && plate && "key" in plate ? { image: plateImage, placeName: set?.places.find((pl) => pl.id === plate.placeId)?.name ?? "the story's main place" } : null,
+    setPictures,
     pages,
   });
 
