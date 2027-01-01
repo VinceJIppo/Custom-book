@@ -65,6 +65,7 @@ import {
   SETUP_SYSTEM_PROMPT,
   setupPrompt,
   blindReaderSystemPrompt,
+  chosenStarter,
   blindReadPrompt,
   retellingText,
   fullRewritePrompt,
@@ -559,7 +560,7 @@ export class AnthropicStoryProvider implements StoryProvider {
         const problems = numberingProblems(o.pages, n);
         if (!o.worldRule.trim() || !o.problem.trim() || !o.goal.trim()) problems.push("Fill in worldRule, problem and goal: the story needs them to make sense.");
         if (o.attempts.length < 1) problems.push("Plan at least one attempt that fails for a clear reason before the solution.");
-        else problems.push(...budgetProblems(o.attempts.length, n, ctx.options.readingLevel));
+        else problems.push(...budgetProblems(o.attempts.length, n, ctx.options.readingLevel, chosenStarter(ctx)?.tries));
         const aud = audienceFor(ctx.options.readingLevel);
         if (o.kidSummary.length < aud.summaryMin) problems.push(`Write kidSummary: the whole story in ${aud.summary} ${aud.listener} could say back.`);
         const missingLinks = o.pages.filter((pg) => pg.pageNumber > 1 && !pg.causeFromPrevious.trim()).map((pg) => pg.pageNumber);

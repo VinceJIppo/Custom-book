@@ -357,7 +357,7 @@ function justTheName(name: string): string {
 
 /** Who the book is for, plus the newborn rules when the hero is a newborn baby. */
 export function audienceTextFor(ctx: StoryContext): string {
-  return [audienceText(ctx.options.readingLevel), newbornHeroBlock(ctx), petHeroBlock(ctx), grandparentHeroBlock(ctx)].filter(Boolean).join("\n");
+  return [audienceText(ctx.options.readingLevel, chosenStarter(ctx)?.tries), newbornHeroBlock(ctx), petHeroBlock(ctx), grandparentHeroBlock(ctx)].filter(Boolean).join("\n");
 }
 
 /** The picture-plan rule for a pet star, or "": always the real animal of its character sheet. */
@@ -649,7 +649,7 @@ export function approvedPlan(ctx: StoryContext, step: keyof typeof PLAN_STEP): s
   if (words) return approvedWordsBlock(ctx, words, step);
   const plan = planOf(ctx);
   if (!plan) return "";
-  const { attempts } = storyBudget(ctx.options.length, ctx.options.readingLevel);
+  const { attempts } = storyBudget(ctx.options.length, ctx.options.readingLevel, chosenStarter(ctx)?.tries);
   return [
     "APPROVED PAGE PLAN (the story's maker approved it page by page, and this book follows it):",
     ...plan.pages.map((line, i) => `Page ${i + 1}: ${fillPlanNames(line, ctx)}`),
@@ -843,7 +843,7 @@ export function openingPrompt(ctx: StoryContext, problems?: string[]): string {
     "",
     starterText(ctx),
     approved,
-    budgetText(n, ctx.options.readingLevel),
+    budgetText(n, ctx.options.readingLevel, chosenStarter(ctx)?.tries),
     audienceTextFor(ctx),
     "",
     `Make the start of this book: its title, its cover and its first ${OPENING_PAGES} story pages, with the picture plans for them. The family sees exactly this, painted, before they choose the book. The other ${n - OPENING_PAGES} pages are written later around it, so these pages must be finished work, and a whole story must be able to follow from them.`,
@@ -901,7 +901,7 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
   const n = ctx.options.length;
   const aud = audienceFor(ctx.options.readingLevel);
   // The failed tries come from the same budget the plan is checked against, so the two never disagree.
-  const b = storyBudget(n, ctx.options.readingLevel);
+  const b = storyBudget(n, ctx.options.readingLevel, chosenStarter(ctx)?.tries);
   const fails = b.attempts[0] === b.attempts[1] ? `exactly ${b.attempts[0]}` : `${b.attempts[0]} or ${b.attempts[1]}`;
   return [
     "Here are the details for this book:",
@@ -911,7 +911,7 @@ export function outlinePrompt(ctx: StoryContext, problems?: string[]): string {
     "",
     starterText(ctx),
     approvedPlan(ctx, "plan"),
-    budgetText(n, ctx.options.readingLevel),
+    budgetText(n, ctx.options.readingLevel, chosenStarter(ctx)?.tries),
     audienceTextFor(ctx),
     "",
     `Plan the story spine before any words are written. The book has exactly ${n} story pages.`,
@@ -960,7 +960,7 @@ export function setupPrompt(ctx: StoryContext, outline: Outline, problems?: stri
     "",
     approvedPlan(ctx, "setup"),
     ideaText(ctx, "setup"),
-    budgetText(n, ctx.options.readingLevel),
+    budgetText(n, ctx.options.readingLevel, chosenStarter(ctx)?.tries),
     audienceTextFor(ctx),
     "",
     `The book has ${n} story pages. Plan the opening: pages 1 to ${k}. The adventure itself starts on page ${k + 1}, so your page ${k} must lead straight into the adventure's first beat.`,
@@ -1001,7 +1001,7 @@ export function manuscriptPrompt(ctx: StoryContext, outline: Outline, problems?:
           ? "Say a reason only where a child needs it to follow the plot, and say it once; don't explain jokes, small details or things the pictures show."
           : "Say the reasons out loud in the words (\"because...\", \"so...\"); never leave them only in the plan.")
       : "",
-    budgetText(n, ctx.options.readingLevel),
+    budgetText(n, ctx.options.readingLevel, chosenStarter(ctx)?.tries),
     audienceTextFor(ctx),
     "- The story comes first and the voice second: if a rhyme would force nonsense or a filler word, choose a near-rhyme or a plain line instead.",
     "- Make every page follow from the one before, state the world's rule before it matters, and set up everything before it is used, exactly as the spine plans.",
@@ -1114,7 +1114,7 @@ export function fullRewritePrompt(
     unsaidRules(ctx, "write"),
     `Write the whole story again, all ${ctx.options.length} pages, fixing every problem. Keep what already works (good lines, the voice, the ending), but make the story flow as one piece from page 1 to the end: every page follows from the one before, ${lightReasons(ctx) ? "every reason a child needs to follow the plot is said once in the words" : "every reason is said in the words"}, and every sentence of kidSummary happens on a page.`,
     `- Respect the reading level exactly: ${readingRule(ctx)}`,
-    budgetText(ctx.options.length, ctx.options.readingLevel),
+    budgetText(ctx.options.length, ctx.options.readingLevel, chosenStarter(ctx)?.tries),
     audienceTextFor(ctx),
     namesReminder(ctx),
     ctx.options.dedication ? `- dedication: use exactly ${JSON.stringify(ctx.options.dedication)}` : "- dedication: keep the current one unless it no longer fits.",
