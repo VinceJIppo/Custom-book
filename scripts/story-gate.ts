@@ -32,12 +32,15 @@ const root = process.cwd();
 /** The one place that starts story-e2e, each time with a new database of its own. */
 async function make(run: Run, max: number) {
   const name = `gate-${Date.now().toString(36)}`;
-  const env = { ...process.env, ...e2eEnv(run), DATABASE_URL: `file:./.data/${name}.db`, STORAGE_LOCAL_DIR: `.data/storage-${name}` };
-  fs.mkdirSync(path.join(root, ".data"), { recursive: true });
+  const env = { ...process.env, ...e2eEnv(run), DATABASE_URL: `file:${path.join(root, "prisma", ".data", `${name}.db`)}`, STORAGE_LOCAL_DIR: path.join(root, ".data", `storage-${name}`) };
+  fs.mkdirSync(path.join(root, "prisma", ".data"), { recursive: true });
   const log = fs.openSync(path.join(run.out, "log.txt"), "a");
   const go = (...args: string[]) => spawnSync("npx", args, { cwd: root, env, stdio: ["ignore", log, log], timeout: 110 * 60_000 }).status === 0;
   try {
-    if (!go("prisma", "db", "push", "--skip-generate") || !go("tsx", "prisma/seed.ts")) throw new Error("The run's own database could not be made, so nothing was spent. See log.txt.");
+    if (!go("prisma", "db", "push", "--skip-generate") || !go("tsx", "prisma/seed.ts")) {
+      fs.writeFileSync(path.join(run.out, "result.json"), '{"costUsd":0}');
+      throw new Error("The run's own database could not be made, so nothing was spent. See log.txt.");
+    }
     if (!go("tsx", "scripts/story-e2e.ts", ...e2eArgs(run), "--max", String(max), "--out", run.out)) throw new Error("See log.txt.");
   } finally {
     fs.closeSync(log);
