@@ -197,7 +197,7 @@ export default async function AdminSample({ params }: { params: Promise<{ story:
               Read story
             </Link>
           )}
-          {finished && (!published || changed) && !drawing && <SampleButton story={id} action={publishSampleAction} label="Publish sample" busyLabel="Publishing..." primary testId="publish-sample" />}
+          {finished && (!published || changed) && !drawing && <SampleButton story={id} action={publishSampleAction} label="Publish sample" askedLabel="Publish anyway" busyLabel="Publishing..." primary testId="publish-sample" />}
           {view && book && (
             <Link href={`/books/${book.id}/edit`} className="ss-btn ss-btn--secondary w-full sm:w-auto" data-testid="edit-sample">
               Edit pages
