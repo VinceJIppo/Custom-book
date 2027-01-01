@@ -3,7 +3,7 @@
   "kind": "new",
   "hash": "3912e1c24e2eabe138924aa202e641bda462bf1e4858a0d3361d87a6aa6890a9",
   "result": "partial",
-  "commit": "95db5d0918d6",
+  "commit": "8e16d14b1657",
   "date": "2027-01-01",
   "reason": "Nothing failed so far, and not everything was run. Still to pass: real words read by the word judges: not run; the picture plan read against the words: not run; the hard pages painted and judged: not run; the card pictures judged: not run; one whole book: not run.",
   "parts": {
@@ -22,12 +22,21 @@
     },
     "words": {
       "status": "not run",
-      "note": "Not finished yet.",
-      "families": []
+      "note": "1 of 3 families passed, with 9 for Odile.",
+      "families": [
+        {
+          "star": "Odile",
+          "scores": [
+            9,
+            9,
+            9
+          ]
+        }
+      ]
     },
     "picturePlan": {
       "status": "not run",
-      "note": "Not reached yet."
+      "note": "Not finished yet."
     },
     "hardPages": {
       "status": "not run",

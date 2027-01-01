@@ -1,0 +1,29 @@
+{
+  "for": "cfd6036d402de0ef23a223c00a5cb89204d6548f19f035197feebae84707106f",
+  "answers": [
+    {
+      "story": "story-fcd428",
+      "judge": 1,
+      "score": 9,
+      "why": "Clear cause and effect all the way through: the pegs and scarf are planted early, each failed try leads to the next, the child solves it herself, and the last line echoes the waving socks of page 1; only the quick swap of scarf for line on the last page feels a little crowded.",
+      "stops": [],
+      "rules": []
+    },
+    {
+      "story": "story-fcd428",
+      "judge": 2,
+      "score": 9,
+      "why": "Each page leads clearly to the next, the pegs and scarf are planted early, the child solves it herself for a reason that can be seen, and the waving ending echoes the first page; only the middle search is a little ordinary.",
+      "stops": [],
+      "rules": []
+    },
+    {
+      "story": "story-fcd428",
+      "judge": 3,
+      "score": 9,
+      "why": "Each try leads plainly to the next, the pegs and washing from the first pages give Odile her own fix that makes sense, and the last page warmly echoes the first.",
+      "stops": [],
+      "rules": []
+    }
+  ]
+}

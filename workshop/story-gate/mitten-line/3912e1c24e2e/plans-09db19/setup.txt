@@ -1,0 +1,8 @@
+Prisma schema loaded from prisma/schema.prisma
+Datasource "db": SQLite database "gate-3912e1c2-plans-09db19.db" at "file:./.data/gate-3912e1c2-plans-09db19.db"
+
+SQLite database gate-3912e1c2-plans-09db19.db created at file:./.data/gate-3912e1c2-plans-09db19.db
+
+🚀  Your database is now in sync with your Prisma schema. Done in 144ms
+
+Seeded user parent@storystar.local and 29 built-in themes.

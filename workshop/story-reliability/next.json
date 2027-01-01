@@ -1,10 +1,10 @@
 {
- "number": 8,
+ "number": 9,
  "jobs": [
   {
-   "id": "telling-the-moon-2",
+   "id": "telling-the-moon-3",
    "script": "story-e2e",
-   "max": 0.4,
+   "max": 0.3,
    "args": [
     "--story",
     "telling-the-moon",
@@ -16,60 +16,73 @@
    ]
   },
   {
-   "id": "best-seat-in-the-house-2",
+   "id": "hearthlight-3",
    "script": "story-e2e",
-   "max": 1.2,
+   "max": 0.3,
    "args": [
     "--story",
-    "best-seat-in-the-house",
+    "hearthlight",
+    "--words",
+    "workshop/story-reliability/kept/hearthlight-2.json",
+    "--read-again",
     "--until",
     "words"
    ]
   },
   {
-   "id": "kettle-lane-2",
+   "id": "red-rock-loop-3",
    "script": "story-e2e",
-   "max": 1.4,
+   "max": 0.3,
    "args": [
     "--story",
-    "kettle-lane",
+    "red-rock-loop",
+    "--words",
+    "workshop/story-reliability/kept/red-rock-loop-2.json",
+    "--read-again",
     "--until",
     "words"
    ]
   },
   {
-   "id": "plumtree-castle-1",
+   "id": "plumtree-castle-2",
    "script": "story-e2e",
-   "max": 1.2,
+   "max": 0.3,
    "args": [
     "--story",
     "plumtree-castle",
+    "--words",
+    "workshop/story-reliability/kept/plumtree-castle-1.json",
+    "--read-again",
     "--until",
     "words"
    ]
   },
   {
-   "id": "paddock-by-the-brook-1",
+   "id": "trial-giant",
    "script": "story-e2e",
-   "max": 1.2,
+   "max": 0.3,
    "args": [
     "--story",
-    "paddock-by-the-brook",
+    "giant-who-flipped-the-board",
+    "--words",
+    "workshop/story-reliability/kept/giant-who-flipped-the-board-2.json",
+    "--read-again",
     "--until",
     "words"
    ]
   },
   {
-   "id": "gate-3912e1c2-plans-09db19",
+   "id": "trial-kettle",
    "script": "story-e2e",
-   "max": 1.5,
+   "max": 0.3,
    "args": [
     "--story",
-    "the-mitten-line",
-    "--people",
-    "workshop/story-gate/mitten-line/3912e1c24e2e/people-09db19.json",
+    "kettle-lane",
+    "--words",
+    "workshop/story-reliability/kept/kettle-lane-2.json",
+    "--read-again",
     "--until",
-    "plans"
+    "words"
    ]
   }
  ]

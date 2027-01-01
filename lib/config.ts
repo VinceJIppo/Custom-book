@@ -105,9 +105,8 @@ const EnvSchema = z.object({
    */
   PLAN_READ: bool.default(true),
   /**
-   * Read the finished words aloud once more and mend only the single sentences that would make a listener stop
-   * (lib/books/lastRead.ts), and once again when something was mended. Worked out at $0.04 to $0.10 a book. Never
-   * for approved words or rhyme.
+   * Someone who never saw the plan reads the finished words once more, and only the sentences they stopped at are
+   * mended (lib/books/lastRead.ts). Worked out at $0.04 to $0.10 a book. Never for approved words or rhyme.
    */
   LAST_READ: bool.default(true),
 

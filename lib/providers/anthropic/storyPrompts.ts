@@ -229,7 +229,7 @@ export function spotlightName(ctx: StoryContext): string {
 
 /** When the parent adds no grown-up: the story may still need one nearby, but never an invented parent. */
 export const NO_GROWN_UP =
-  "No grown-up from the family is in this book. If the story needs one nearby, call them only 'a grown-up' (never Mom, Dad or a named relative) and keep their face out of the pictures: hands, back, or a voice from a doorway.";
+  "No grown-up from the family is in this book. If the story needs one nearby, call them only 'a grown-up' (never Mom, Dad or a named relative), and keep their face out of the pictures: hands, back, or a voice from a doorway. The words never say 'a hand' or 'grown-up hands' did something.";
 
 /**
  * What happens when the parent adds no grown-up (null when there is one): the story's own words for it, else
@@ -238,7 +238,8 @@ export const NO_GROWN_UP =
 function noGrownUpRule(ctx: StoryContext): string | null {
   const coStars = new Set(coStarsOf(ctx).map((m) => m.id));
   if ((ctx.cast ?? []).some((m) => m.kind === "grownup" && !coStars.has(m.id))) return null;
-  return ctx.theme.familyParts?.withoutGrownUp ?? (heroIsGrownUp(ctx.child) ? null : NO_GROWN_UP);
+  const own = ctx.theme.familyParts?.withoutGrownUp;
+  return own ? `${own} What is said here of hands, backs, boots and faces is for the pictures: the words tell what a grown-up does, never "a hand" or "grown-up hands" doing it.` : heroIsGrownUp(ctx.child) ? null : NO_GROWN_UP;
 }
 
 /** "Rosie's baby sister": a newborn in the cast, from their pronouns (with a pet star, "the new baby in Rex's family"). */
@@ -657,6 +658,11 @@ function parentAsked(ctx: StoryContext): string[] {
 function planOf(ctx: StoryContext): StoryPlan | undefined {
   const plan = chosenStarter(ctx)?.plan;
   return plan?.pages.length === ctx.options.length ? plan : undefined;
+}
+
+/** Every sentence of the sample pages the story's maker approved as they sound, with the family's names in. */
+export function approvedLines(ctx: StoryContext): string[] {
+  return (planOf(ctx)?.samples ?? []).flatMap((s) => fillPlanNames(s.text, ctx).match(/[^.!?]+[.!?]+["']?/g) ?? []).map((x) => x.trim());
 }
 
 /** The words this book's plan can't do without, with the family's names in (lib/books/planKept.ts). */
@@ -1106,51 +1112,64 @@ export function blindReadPrompt(ctx: StoryContext, pages: Array<{ pageNumber: nu
 }
 
 /**
- * The last read of the finished words (LAST_READ): not whether the story is right, which the editor has judged,
- * but whether any one sentence makes the person reading aloud stop. lib/books/lastRead.ts puts the mends in.
+ * The last read of the finished words (LAST_READ), in two steps: someone who has heard nothing of the plan says which
+ * sentences made them stop, then a writer who knows the plan puts right those sentences and no others
+ * (lib/books/lastRead.ts puts them in). The first step never suggests anything: a reader asked to improve a story
+ * cuts its jokes.
  */
 export function lastReadSystemPrompt(level: ReadingLevel): string {
-  return `You are the last person to read a picture book before it is printed. You read it aloud, slowly, to ${audienceFor(level).listener} who has never heard it and can't see the pictures yet. The story is finished: what happens, on which page and in what voice is settled. You only put right a sentence that makes you or the listener stop.
+  return `You are a kind, tired grown-up reading a picture book aloud at bedtime to ${audienceFor(level).listener}, for the very first time. You have only the words: no plan, no pictures and nobody to ask. Read every page once, in order. Then go through it again slowly, sentence by sentence, and write down each sentence that truly makes you stop because
 
-Go through the pages in order and ask of every sentence:
-- Who is that? Someone walks in by a first name and the words never say who they are to the hero, or a grown-up nobody has mentioned is suddenly there doing something. (Mom, Dad, Grandma and other family words say it themselves.) Say it in a few words the first time they appear, from what you are told about them. When you are not told how they are related, show it instead ("who was smaller than Nell and did everything she did") and never guess a relation or say an age.
-- Which one, where or when? "It", "there", "the top" or "the other one" could mean two things. Two pages disagree about whether it is the same day. A thing is suddenly somewhere else, or nobody could have put it there.
-- Is it true beside the other pages? "Nobody" when somebody is sitting right there, "never" or "in years" when an earlier page says otherwise, a big word ("such a racket") for something the words made small, something needed "now" before anything has gone wrong.
-- Where did that come from? Something that matters turns up that was never mentioned, or a page starts somewhere new with nothing to lead into it.
-- Would a careful grown-up say it aloud? A clumsy or doubled phrase, a list of clothes, a note for the illustrator ("a grown-up's hands", "nothing landed near them").
-- Does it explain itself? A reason put in front of something the page then shows, a question the story asks itself to point at a clue, a feeling or a lesson named after it was already shown, a rule for the writer said as a line. Leave the sentence out, or keep only what happens.
+- you can't tell who it is: a first name that no page has said anything about ("Who is Sam? A brother? A friend?"), or a grown-up with no name who is suddenly there
+- you can't tell which thing, where or when: "her", "it", "there" or "the top" could be two things; it may or may not be the same day
+- an earlier or later page makes it untrue: "nobody" when somebody is right there, "every one" when there are only two, a thing in two places
+- something that matters turns up that no page mentioned, or nobody could have put it there
+- it has nothing to do with the page before it, and nothing picks it up afterwards
+- no careful grown-up would say it aloud: it is broken, doubled, muddled, lists someone's clothes, or sounds like a note to the illustrator ("a hand waved", "nothing landed near them")
 
-Not faults, so leave them: a joke nobody explains, something small left for the picture, a question a later page answers, a quiet page, short plain sentences, a playful make-believe moment.
+Check every name and every "he", "she", "they", "it" and "there" on its own before you decide.
 
-For each sentence that needs it:
-- sentence: copied exactly, letter for letter, from the page (the whole sentence, or two that stand side by side when both must change).
-- problem: what makes the listener stop, in a few words.
-- better: what the page says instead. Change as few words as you can. Keep the voice, who does what, every event, every joke and every word the plan says to keep. Give away nothing before its page. Empty when the page is better without the sentence. Never use a long dash.
+These are not stops: a joke nobody explains, something left for the picture, a question a later page answers, a quiet or very short sentence, a feeling shown and then named, a playful make-believe moment, and anything you would only have put differently. Mom, Dad, Grandma and other family words need no introduction.
 
-Give at most 8, the worst first. Most finished books need two or three, and some need none: an empty list is a good answer. Never change a sentence because you would have put it differently.`;
+For each stop give the page, the sentence copied exactly letter for letter, and the question you would ask out loud. Give at most 6, the worst first. Many books have one or two, and some have none. Suggest nothing.`;
 }
 
-export function lastReadPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>): string {
+export function lastReadPrompt(ctx: StoryContext, pages: Array<{ pageNumber: number; text: string }>): string {
+  return ["The words, page by page:", "", manuscriptText(pages)].join("\n") + (heroIsPet(ctx.child) || !ctx.child.age ? "" : `\n\nThe child in it is about ${ctx.child.age}.`);
+}
+
+export const LAST_MEND_SYSTEM_PROMPT = `You put the last touches to a picture book that is finished and approved: what happens, on which page and in what voice is settled. Someone who had never heard it read it aloud and stopped at a few sentences. You answer each of their questions inside the sentence where they stopped, and you change nothing else.
+
+For each one:
+- sentence: copied exactly as they gave it.
+- better: the same sentence with the answer in it. Add or change as few words as you can, and keep its event, its joke, its rhythm and its place on the page. It may become two short sentences.
+- Say who someone is from what you are told about them. When you are not told how they are related, don't guess a relation and never say an age: show it ("Sam, who was smaller than Nell and did everything she did, squeezed in").
+- When "she", "it" or "there" was the trouble, say the name or the thing.
+- Use only facts from the words, the people and the plan below. Bring in nothing new that a later page would need to know. Give no secret away before its page. Explain no joke and name no lesson. Never use a long dash.
+- Leave better empty when the sentence can't be put right this way, or is right as it is because the plan needs it: then it stays as it was.`;
+
+export function lastMendPrompt(ctx: StoryContext, outline: Outline, pages: Array<{ pageNumber: number; text: string }>, stops: Array<{ page: number; sentence: string; question: string }>): string {
   const cast = ctx.cast ?? [];
   const hero = heroCallName(ctx.child);
   const pet = heroIsPet(ctx.child);
   const grand = heroIsGrownUp(ctx.child) ? { coStarIds: new Set(coStarsOf(ctx).map((m) => m.id)) } : undefined;
-  const settled = ctx.opening ? ctx.opening.pages.length : 0;
+  const plan = planOf(ctx);
   return [
     `Who is in it. ${hero} is the hero${pet ? ` and the family's real ${heroSpecies(ctx.child) ?? "pet"}` : ""}.`,
-    ...cast.map((m) => `- ${callThemFor(m, cast) ?? m.name}: ${whoTheyAre(m, hero, pet, grand)}${m.relationship && m.kind === "child" ? `, ${m.relationship} to ${hero}` : ""}`),
+    ...cast.map((m) => `- ${callThemFor(m, cast) ?? m.name}: ${whoTheyAre(m, hero, pet, grand)}`),
     ...outline.characters.filter((c) => !cast.some((m) => c.name === (callThemFor(m, cast) ?? m.name) || c.name === m.name) && c.name !== hero).map((c) => `- ${c.name}: ${c.species}`),
     noGrownUpRule(ctx) ? `About grown-ups: ${noGrownUpRule(ctx)}` : "",
     ctx.theme.contentRules.length ? `What this story never breaks (for you, never words for the book): ${ctx.theme.contentRules.join("; ")}` : "",
-    planOf(ctx) ? ["", "What is settled, page by page. Never give a secret away before its page:", ...planOf(ctx)!.pages.map((line, i) => `Page ${i + 1}: ${fillPlanNames(line, ctx)}`), ...planOf(ctx)!.notes.map((x) => `- ${fillPlanNames(x, ctx)}`)].join("\n") : "",
+    ...(plan ? ["", "The approved plan:", ...plan.pages.map((line, i) => `Page ${i + 1}: ${fillPlanNames(line, ctx)}`), ...plan.notes.map((x) => `- ${fillPlanNames(x, ctx)}`)] : []),
+    "",
     `Reading level: ${readingRule(ctx)}`,
-    settled ? `Pages 1 to ${settled} are printed already: mend nothing on them.` : "",
     "",
     "The finished words:",
     manuscriptText(pages),
-  ]
-    .filter((x, i, all) => x || all[i - 1])
-    .join("\n");
+    "",
+    "Where the reader stopped:",
+    ...stops.map((s) => `- Page ${s.page}: ${JSON.stringify(s.sentence)} They asked: ${s.question}`),
+  ].join("\n");
 }
 
 /** The retelling as plain text, for the editor and the story lab. */

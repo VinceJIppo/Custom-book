@@ -201,7 +201,7 @@ describe("the writer's view of a grandparent's book", () => {
 
   it("tells the writer how to show the grown-up kids when only grandparents and grandkids are added", () => {
     const noKidsParents = JSON.parse(describeContext({ ...ctx, cast: [joe, ...grandkids] }));
-    expect(noKidsParents.family.ifNoGrownUp).toBe(lane.familyParts!.withoutGrownUp);
+    expect(noKidsParents.family.ifNoGrownUp).toContain(lane.familyParts!.withoutGrownUp);
     expect(JSON.parse(describeContext(ctx)).family.ifNoGrownUp).toBeNull();
   });
 

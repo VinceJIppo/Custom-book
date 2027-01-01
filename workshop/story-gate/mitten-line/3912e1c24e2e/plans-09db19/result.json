@@ -1,0 +1,3057 @@
+{
+  "story": "the-mitten-line",
+  "until": "plans",
+  "ok": true,
+  "why": "plans done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Odile and the Mitten Line",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Odile",
+      "age": 5,
+      "pronouns": "she",
+      "look": "a five-year-old girl with dark brown skin, brown eyes and short black twists with two small silver clips, wearing a teal padded coat, gray trousers and brown lace-up boots"
+    },
+    "family": [
+      {
+        "kind": "grownup",
+        "name": "Bertil",
+        "nickname": "Grandpa",
+        "relationship": "Grandpa",
+        "pronouns": "he",
+        "look": "an older man with dark brown skin, a short white beard and round glasses, wearing a navy wool coat, a mustard cap and gray trousers"
+      }
+    ],
+    "dedication": "For Odile who always stops to look"
+  },
+  "costUsd": 1.145,
+  "seconds": 415,
+  "opening": null,
+  "editorNotes": [
+    {
+      "verdict": "revise",
+      "overall": "A warm, well-built story that a five-year-old can mostly retell, but a few lines the plan never had (the spare line and the lone stone) make pages 17 and 20 confusing, and a couple of lines break the story rules or the word limits.",
+      "issues": [
+        {
+          "severity": "major",
+          "page": 20,
+          "problem": "\"hat\" first appears on page 20, but no character has hat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure.",
+          "fix": "Remove \"hat\" from page 20, or, if it matters, show a character finding or putting it on and explain why."
+        },
+        {
+          "page": 17,
+          "problem": "\"the spare line she had asked him to bring\" adds a request the plan does not have, and the listener asked how Odile knew she would need it.",
+          "fix": "Cut the clause about asking. Say only that Grandpa followed with a coil of spare line over his arm, so page 20's string has an earlier source.",
+          "severity": "major"
+        },
+        {
+          "page": 20,
+          "problem": "The string, and the sock and hat, appear from nowhere; listeners asked where they came from and who hung them.",
+          "fix": "Show Odile tying the spare line Grandpa carried between the trees. Say other people pegged their finds there, such as \"Soon people hung lost things there too\".",
+          "severity": "major"
+        },
+        {
+          "page": 1,
+          "problem": "\"A spare coil of line hung by the back door\" sits as an odd, unexplained aside at the end of the page and breaks the washing rhythm.",
+          "fix": "Keep it, but give it a short visual moment, such as the coil hanging on its hook by the door while the socks wave. Keep it below the joke line, or trim it.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "\"A flat stone lay in the grass\" is dropped in as a separate line and interrupts the duck moment.",
+          "fix": "Fold the stone into the catching sentence, for example \"Odile stopped it with her boot, beside a flat stone in the grass, well before the water.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "The spoken line \"I'll find whose it is\" has Odile announce her goal. It is fine as setup, but the page is near the word limit.",
+          "fix": "Keep it short. Trim \"and Grandpa walked along with her\" to \"and Grandpa came too\".",
+          "severity": "minor"
+        },
+        {
+          "page": 19,
+          "problem": "\"somebody had hung\" the glove on the peg leaves the listener asking who did it.",
+          "fix": "Keep it as planned, but say it plainly: \"Someone had pegged up a blue glove with a hole in the thumb while Odile was away.\" Do not name who.",
+          "severity": "minor"
+        },
+        {
+          "page": 16,
+          "problem": "The listener asked why Odile went home instead of waiting. The page gives no sign that the mitten is now safe and visible.",
+          "fix": "Add a few plain words such as \"The mitten was safe and easy to see, so they went home.\" Do not add an event.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.85,
+      "retelling": "Wanted: Odile wanted to find the owner of the little yellow mitten she found in the park.\nWhat went wrong: The mitten kept blowing away in the wind and nobody could see it when it was hidden under the stone. Why: The wind blew the mitten off the bench, and the stone hid it so no owner could see it.\nTries: She asked the man with the dog and the girl on the scooter if it was theirs. (failed: They had their own gloves and mittens, so it wasn't theirs.); She put the mitten on the bench. (failed: The wind blew it off toward the pond.); She put the mitten on the bench with a stone on top. (failed: Nobody could see it under the stone.)\nSolved: She tied her scarf between two trees and pegged the mitten to it so it could be seen and not blow away.\nEnding: A small boy got his yellow mitten back, and Odile made a string where lost things hung waving for their owners.\nConfusing: page 1: Why does it matter that there is a spare coil of line by the back door? | page 10: Why did the duck look at the mitten and then at Odile? | page 16: Why did Odile go home and leave the mitten instead of waiting for the owner? | page 17: Why did Odile ask Grandpa to bring the spare line? How did she know she would need it? | page 18: How did Odile know the boy was the owner and that he took his mitten? Did he say so? | page 19: Who hung the blue glove on the peg? | page 20: Where did the string and the extra things like the sock and hat come from? Who hung them?",
+      "round": "draft"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A warm, well-built story that follows the plan closely and is mostly clear. A few details contradict the rules or the plan: the scarf is tied while Odile still sits on the bench, the page 3 setup adds \"near the gate\", and a sentence on page 16 explains too much. Page 19 also says more than the plan does.",
+      "issues": [
+        {
+          "severity": "major",
+          "page": 20,
+          "problem": "\"hat\" first appears on page 20, but no character has hat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure.",
+          "fix": "Remove \"hat\" from page 20, or, if it matters, show a character finding or putting it on and explain why."
+        },
+        {
+          "page": 19,
+          "problem": "\"while Odile was away\" and \"It was waiting for its person\" are added explanation. The listener also asks who hung the glove and why, though the plan leaves that open.",
+          "fix": "Use plain words: \"Somebody had hung one blue glove with a hole in the thumb on the other peg. It was waiting for its person.\" Cut \"while Odile was away\".",
+          "severity": "minor"
+        },
+        {
+          "page": 16,
+          "problem": "\"The mitten was safe and easy to see, so...\" explains the motive the plan does not give, and it makes the page too wordy and flat.",
+          "fix": "Write: \"Odile went home with a chilly neck. From the gate she could still see it, a small yellow wave between the trees.\"",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "Odile sits on the bench with Grandpa, but the mitten is under a stone on that same bench, so the seat is unclear. The plan only says she sits down to think.",
+          "fix": "Say \"Odile sat down to think\" and leave out the bench and Grandpa.",
+          "severity": "minor"
+        },
+        {
+          "page": 3,
+          "problem": "\"near the gate\" is a new detail. It matters later, because the gate is used on page 16.",
+          "fix": "Keep \"near the gate\" only if the page 16 gate clearly means the park gate. Otherwise cut the phrase.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "The duck looks and does nothing. The plan has this as a joke, so it is fine. The flat stone is a new detail but it is needed for page 11.",
+          "fix": "Keep the duck as it is. Make sure the stone is named when first seen, as it is now.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.8,
+      "retelling": "Wanted: Odile wanted to find the owner of the lost yellow mitten.\nWhat went wrong: The wind blew the mitten off the bench toward the pond, and hiding it under a stone meant nobody could see it. Why: The windy day made the mitten blow away, and the stone covered it so the owner couldn't see it.\nTries: Odile asked the man with the dog and the girl on the scooter if it was theirs. (failed: They each had their own gloves or mittens, so it wasn't theirs.); She put the mitten on the bench. (failed: The wind blew it off toward the pond.); She put a stone on top of the mitten on the bench. (failed: Nobody could see it under the stone.)\nSolved: She tied her scarf between the two trees and pegged the mitten to it so it was safe and easy to see.\nEnding: The mitten was gone next morning, a small boy had two yellow mittens, and Odile put up spare line so people pegged up more lost things.\nConfusing: page 18: Wait, is the boy the owner of the mitten? Did he take it, or did someone else? It doesn't say. | page 17: Who took the mitten down, and how did they know to do it? It isn't said. | page 19: Who pegged the blue glove on the scarf, and why did they do it? It isn't said. | page 10: Why is the duck looking at the mitten and at Odile? What does the duck do? Nothing happens. | page 5: How does Odile know the mitten is still warm and that the owner has one cold hand? It's odd that it's still warm after lying there. | page 20: Why did Odile tie the spare line and put her scarf back on, and why did people start pegging up their lost things? Nobody said to.",
+      "round": "rewrite"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A warm, well-built story that mostly follows the plan, but the payoff is muddy: the reader did not understand that the small boy is the mitten's owner who took it back, and a few planned beats drifted from the plan or its rules.",
+      "issues": [
+        {
+          "severity": "major",
+          "page": 20,
+          "problem": "\"hat\" first appears on page 20, but no character has hat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure.",
+          "fix": "Remove \"hat\" from page 20, or, if it matters, show a character finding or putting it on and explain why."
+        },
+        {
+          "page": 18,
+          "problem": "The listener was confused how the boy got the mitten: he holds two yellow mittens with red buttons, but the line never shows the pegged mitten being taken, so it reads as a different pair.",
+          "fix": "Keep the plan, but say plainly that the boy's two mittens match the lost one: 'A very small boy came by on a tall man's shoulders. Now he had two yellow mittens with red buttons, and he waved them both.'",
+          "severity": "major"
+        },
+        {
+          "page": 14,
+          "problem": "The scarf is tied between the trees with no line saying it is a washing line for the mitten; the listener wondered why the scarf stayed in the park.",
+          "fix": "Make the idea plain on page 13 or 14: 'A scarf could be a washing line.' Keep page 16's chilly neck as the price of leaving it there.",
+          "severity": "major"
+        },
+        {
+          "page": 1,
+          "problem": "The spare coil of line appears as a stray sentence at the end of page 1, and the listener asked why it matters. It is not in the approved page plan's page 1.",
+          "fix": "Keep it only if needed, as a passing detail inside the garden description. Page 17's coil shows its use later.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "The flat stone is added beside the mitten on page 10 and the phrase 'next to a flat stone' crowds the catch. The duck's look is unexplained, but that is a planned joke.",
+          "fix": "Keep the duck as is. Shorten the catch line: 'Odile stopped it with her boot, on the grass, well before the water. Beside it lay a flat stone.'",
+          "severity": "minor"
+        },
+        {
+          "page": 8,
+          "problem": "The listener wondered why Odile stopped asking and where everybody went. The page does say nobody else was about.",
+          "fix": "Keep 'Nobody else was about.' and tie it to the action: 'Nobody else was about to ask, so Odile put the mitten on the bench...'",
+          "severity": "minor"
+        },
+        {
+          "page": 19,
+          "problem": "The listener asked who hung the blue glove and when. The plan leaves it as a mystery, so that is fine, but 'on the other peg' should be clear that it is the one Odile clipped.",
+          "fix": "Use plain words: 'Somebody had hung one blue glove with a hole in the thumb on the spare peg.'",
+          "severity": "minor"
+        },
+        {
+          "page": 20,
+          "problem": "The last page packs in a lot: the new line, the scarf going back on, and a list of lost things. The reason people hang lost things is left unsaid.",
+          "fix": "Keep the planned events but split it into shorter sentences, and end on the waving: 'They all waved.'",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.75,
+      "retelling": "Wanted: Odile wanted to find the owner of the little yellow mitten she found in the park.\nWhat went wrong: Nobody she asked owned the mitten, and the wind blew it off the bench toward the pond. Why: The wind was strong and the mitten was just left lying on the bench, and then it was hidden under a stone.\nTries: She asked the man with the dog and the girl on the scooter. (failed: They both had their own gloves and mittens, so it wasn't theirs.); She put the mitten on the bench for its owner to find. (failed: The wind blew it off toward the pond.); She put the mitten back on the bench with a stone on top. (failed: Nobody could see it under the stone.)\nSolved: She tied her scarf between two trees and pegged the mitten to it so it could wave and be seen without blowing away.\nEnding: The mitten's owner, a small boy, took it, and Odile and Grandpa made a new line so people hung up lost things.\nConfusing: page 1: Why are we told about a spare coil of line by the door? | page 8: Why did Odile leave the mitten instead of asking more people, and where did everybody go? | page 10: Why did the duck come and look at the mitten and Odile? What did it want? | page 16: Why does the scarf stay in the park when Odile goes home cold? | page 18: How did the boy get the mitten if he already had two yellow mittens? Did he have both, or is this a different pair? | page 18: Who is the tall man with the boy, and how did the mitten get from the line to him? Where did the first mitten go? | page 19: Who hung the blue glove, and when? | page 20: Why did Odile tie up a new line, and why did people start hanging up lost things?",
+      "round": "final"
+    },
+    {
+      "round": "last 1",
+      "verdict": "revise",
+      "overall": "The last read mended 6 of 6.",
+      "issues": [
+        {
+          "page": 18,
+          "problem": "the tall man is a stranger and is not said to be anyone to the boy \"A very small boy came by on a tall man's shoulders.\"",
+          "fix": "A very small boy came by, high up on the shoulders of a tall man in a green coat.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "a stone that matters appears from nowhere \"Odile stopped it with her boot on the grass beside the path, next to a flat stone, well before the water.\"",
+          "fix": "Odile stopped it with her boot on the grass beside the path, well before the water.",
+          "severity": "minor"
+        },
+        {
+          "page": 11,
+          "problem": "the stone was never mentioned as being picked up \"Odile put the mitten back on the bench, and put the stone on top.\"",
+          "fix": "Odile put the mitten back on the bench, and found a stone to put on top.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "Grandpa is said to have come along when he was already with her, and page is crowded \"\"I'll find whose it is,\" said Odile, and Grandpa came too.\"",
+          "fix": "\"I'll find whose it is,\" said Odile.",
+          "severity": "minor"
+        },
+        {
+          "page": 19,
+          "problem": "clumsy, doubled phrasing \"Somebody had hung one blue glove with a hole in the thumb on the other peg.\"",
+          "fix": "Somebody had hung one blue glove, with a hole in the thumb, on the other peg.",
+          "severity": "minor"
+        },
+        {
+          "page": 1,
+          "problem": "an odd detail dropped in only to set up a later page \"A spare coil of line hung on a hook by the door.\"",
+          "fix": "Grandpa's spare line hung on a hook by the door.",
+          "severity": "minor"
+        }
+      ]
+    },
+    {
+      "round": "last 2",
+      "verdict": "revise",
+      "overall": "The last read mended 2 of 3.",
+      "issues": [
+        {
+          "page": 1,
+          "problem": "Unneeded detail planted for later; nothing on this page uses it, and it breaks the wave of socks ending \"Grandpa's spare line hung on a hook by the door.\"",
+          "fix": "",
+          "severity": "minor"
+        },
+        {
+          "page": 13,
+          "problem": "Which pegs: none mentioned since page 2, and the reader has just been told of them on page 12 only as two wooden pegs in one pocket \"Odile looked at the pegs.\"",
+          "fix": "Odile looked at the two pegs.",
+          "severity": "minor"
+        }
+      ]
+    }
+  ],
+  "outline": {
+    "title": "Odile and the Mitten Line",
+    "premise": "On a windy day Odile finds one lost yellow mitten in the park and works out how to keep it safe and easy to see until its owner comes.",
+    "worldRule": "Wind in this park blows light things away, and a peg on a line holds a light thing in the wind while it stays in plain sight. Asking the few people about finds no owner, a bench cannot hold a mitten in the wind, and a stone hides it, so Odile needs a way to hold it up where it can be seen.",
+    "problem": "Odile finds one small yellow mitten with a red button in the park and nobody there has lost it. Somebody has one cold hand, and the wind keeps blowing the mitten about.",
+    "goal": "Odile wants the mitten to stay safe and easy to see, so its owner can find it and have two warm hands again.",
+    "attempts": [
+      {
+        "attempt": "Odile asks the man with the big brown dog and the girl on the scooter, then sets the mitten on the green bench where its owner will see it.",
+        "whyItFails": "Neither person has lost it, and on the bench the wind blows the mitten off and toward the pond, so Odile has to catch it with her boot."
+      },
+      {
+        "attempt": "Odile puts the mitten back on the bench with a stone on top so it cannot blow away.",
+        "whyItFails": "The stone holds it, but it hides it, so nobody could see it and the owner would walk right past."
+      }
+    ],
+    "turningPoint": "Odile sits down to think, puts her hands in her pockets and finds the two pegs from washing day. She looks at the two skinny trees and her long red scarf, and sees she can make a washing line.",
+    "resolution": "Odile takes off her red scarf, ties it between the two skinny trees with Grandpa holding the knot, and pegs the mitten up. It waves in the wind and stays put where everyone can see it. Next morning the very small boy has both his mittens back.",
+    "kidSummary": [
+      "Odile loves handing up the pegs on washing day.",
+      "One day in the park she finds one yellow mitten, and she wants its owner to have it back because somebody has one cold hand.",
+      "Odile asks around and puts the mitten on the bench, but the wind blows it away.",
+      "Odile puts a stone on the mitten, but then nobody can see it.",
+      "So Odile finds her two pegs, ties her red scarf between two trees and pegs the mitten up.",
+      "The mitten waves and stays, and next morning the very small boy has both his mittens.",
+      "Then somebody hangs a lost glove on the line too."
+    ],
+    "lessonShown": "Odile thinks about someone she has never met with one cold hand, and keeps working at the problem until the mitten is both safe and easy to see. She gives up her own scarf, and she is not asked to and not thanked.",
+    "setups": [
+      {
+        "item": "Odile hands up the pegs and keeps the last two, and pegs hold things in the wind",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "Spare washing line coiled on a hook by the back door",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 20
+      },
+      {
+        "item": "Long red scarf",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 14
+      },
+      {
+        "item": "Two pegs put in the coat pocket",
+        "setUpOnPage": 2,
+        "paysOffOnPage": 12
+      },
+      {
+        "item": "Two skinny trees side by side",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 13
+      },
+      {
+        "item": "Green bench",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 8
+      },
+      {
+        "item": "Yellow mitten with one red button",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "Stone lying in the grass beside the path",
+        "setUpOnPage": 10,
+        "paysOffOnPage": 11
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "It is a bright, windy autumn day with leaves rolling and blowing, and the wind is still blowing next morning.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "Odile wears a teal padded coat, gray trousers, brown lace-up boots and green mittens, has short black twists with two small silver clips, and has no glasses.",
+        "fromPage": 2,
+        "toPage": 20
+      },
+      {
+        "fact": "Odile wears her long red scarf around her neck until page 14, then it is tied between the trees with no scarf on her neck until page 20.",
+        "fromPage": 2,
+        "toPage": 20
+      },
+      {
+        "fact": "Grandpa wears a navy wool coat, a mustard cap, gray trousers and round glasses, has a short white beard and is always with Odile.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "The two wooden pegs are in Odile's coat pocket.",
+        "fromPage": 2,
+        "toPage": 12
+      },
+      {
+        "fact": "The mitten is always yellow with one red button, and is small.",
+        "fromPage": 4,
+        "toPage": 18
+      },
+      {
+        "fact": "The red scarf is tied between the two trees with the mitten pegged up, and the second peg beside it.",
+        "fromPage": 15,
+        "toPage": 19
+      },
+      {
+        "fact": "Odile keeps the pond well behind her and catches the mitten on the grass beside the path.",
+        "fromPage": 9,
+        "toPage": 10
+      },
+      {
+        "fact": "Grandpa carries a coil of spare washing line over his arm.",
+        "fromPage": 17,
+        "toPage": 20
+      }
+    ],
+    "characters": [
+      {
+        "name": "Odile",
+        "species": "a five-year-old girl",
+        "look": "Dark brown skin, brown eyes, short black twists with two small silver clips, no glasses. Teal padded coat, gray trousers, brown lace-up boots, green mittens and a long red scarf (off her neck from pages 14 to 19). The smallest person in the park."
+      },
+      {
+        "name": "Grandpa",
+        "species": "an older man, Odile's grandpa",
+        "look": "Dark brown skin, a short white beard, round glasses. Navy wool coat, mustard cap and gray trousers. Much taller than Odile."
+      },
+      {
+        "name": "The man with the big brown dog",
+        "species": "a tall man",
+        "look": "Gray coat and two black gloves, holds a lead. Much taller than Odile."
+      },
+      {
+        "name": "The big brown dog",
+        "species": "a big shaggy brown dog, a real dog that never talks",
+        "look": "Shaggy brown fur, on a lead, almost as tall as Odile."
+      },
+      {
+        "name": "The very small boy",
+        "species": "a boy of about two",
+        "look": "Light brown skin, short black hair, blue padded coat, two yellow mittens with a red button on each. Rides on a tall man's shoulders."
+      },
+      {
+        "name": "The tall man in the green coat",
+        "species": "a tall man",
+        "look": "Green coat, carries the very small boy on his shoulders. Much taller than Odile."
+      }
+    ],
+    "endingEcho": "The first page shows pegs holding things on a line in the wind, with Odile handing pegs up. The last page shows the park line full of lost things, each on a peg, all waving and none blowing away, with Odile handing up a peg again.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Washing day at home",
+        "summary": "It is windy washing day. Odile loves handing up the pegs, one sock, one peg, while Grandpa hangs the socks on the line. All along the narrow garden the socks wave, and not one blows away. A spare coil of washing line hangs on a hook by the back door. Odile has the last two pegs in her hand.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Narrow back garden, washing line of waving socks, bright windy autumn light, leaves in the air, coiled spare line on a hook by the back door. Odile in her teal coat handing a peg up, Grandpa in his navy coat and mustard cap hanging socks."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "Getting ready for the park",
+        "summary": "The washing is all hung, so Odile pulls on her boots, two green mittens and a long red scarf. She puts the last two pegs in her coat pocket. Then she and Grandpa walk to the park.",
+        "causeFromPrevious": "The washing is hung and the day is bright, so they go out, and Odile keeps the two left-over pegs.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "By the back door and gate, Odile wrapped in the long red scarf with green mittens and brown boots, two wooden pegs going into her coat pocket, Grandpa beside her in his cap, the coiled line still on its hook."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "The windy park",
+        "summary": "The park has a duck pond, a green bench and two skinny trees side by side near the gate. The wind is busy here too. It is rolling leaves along the gravel path.",
+        "causeFromPrevious": "They walk on and arrive at the park.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Small town park with gravel path, rolling leaves, duck pond, one green bench, two skinny trees side by side near the gate. Odile and Grandpa at the gate, red scarf around her neck."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "One yellow mitten",
+        "summary": "On the path, among the rolling leaves, lies one small yellow mitten with a red button. Odile looks under the leaves for another, but there is only the one.",
+        "causeFromPrevious": "The wind is rolling leaves along the path, and something yellow shows among them.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "One yellow mitten with a red button on the gravel among leaves, Odile crouching and lifting leaves, Grandpa standing by, red scarf blowing."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "Somebody has a cold hand",
+        "summary": "The mitten is much too small for Odile. It is still a little bit warm inside. Somebody, somewhere, has one cold hand. Odile holds it up and says she will find whose it is, and Grandpa walks along with her.",
+        "causeFromPrevious": "Odile picks up the mitten to see whose it could be and finds it still warm.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Odile holding the small yellow mitten against her own green-mittened hand, then holding it up with a firm look, red scarf on, Grandpa beside her, the path stretching ahead."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "Asking the man with the dog",
+        "summary": "Odile asks a tall man with a big brown dog if he lost a mitten. He holds up two gloved hands, and the dog lifts one paw, just like a real dog.",
+        "causeFromPrevious": "Odile has decided to find the owner, so she asks the first person she sees.",
+        "characters": [
+          "Odile",
+          "Grandpa",
+          "The man with the big brown dog",
+          "The big brown dog"
+        ],
+        "visualState": "Tall man in gray coat and two black gloves holding up both hands, big shaggy brown dog on a lead lifting one paw. Odile holding the yellow mitten up, Grandpa nearby."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "Asking the girl on the scooter",
+        "summary": "Odile asks a girl on a scooter. The girl has two purple mittens, and she needs them both for steering.",
+        "causeFromPrevious": "The man and his dog did not lose it, so Odile asks someone else.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "A girl on a scooter with two purple mittens on the handlebars, stopped on the gravel path. Odile holding up the yellow mitten, Grandpa nearby."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "Mitten on the bench",
+        "summary": "Nobody else is about. Odile puts the mitten on the green bench, where its owner will see it, and gives it a pat.",
+        "causeFromPrevious": "Nobody she asked has lost it, so she leaves it where an owner would look.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Yellow mitten with a red button sitting on the green bench, Odile patting it, Grandpa nearby, the path empty of people."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "Whoosh",
+        "summary": "Whoosh, goes the wind. Off the bench goes the mitten, over the path, hop, hop, hop, straight toward the pond.",
+        "causeFromPrevious": "The bench has no way to hold a light mitten, and the wind is strong.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Mitten tumbling through the air over the path, leaves flying, Odile running after it, the pond far in the distance."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "Caught on the grass",
+        "summary": "Odile stops the mitten with one boot, on the grass beside the path, well before the water. A duck comes up from the pond. It looks at the mitten. It looks at Odile. A flat stone lies in the grass beside them.",
+        "causeFromPrevious": "The mitten is heading for the pond, so Odile runs and stops it.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Odile's boot on the yellow mitten on short grass, the pond a good way off behind her, a duck at the pond's edge looking on, a flat stone in the grass. Grandpa watching close by."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "A stone on top",
+        "summary": "Odile puts the mitten back on the bench with the stone on top. Now it can't blow away. Now nobody can see it, either.",
+        "causeFromPrevious": "The wind just blew the mitten away, so she holds it down with the stone from the grass.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Flat stone covering the mitten on the bench so that almost none of it shows. Odile stepping back and frowning, Grandpa beside her."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "Sitting to think",
+        "summary": "Odile sits down to think, and puts both hands in her coat pockets. In one pocket there are two wooden pegs.",
+        "causeFromPrevious": "The stone hides the mitten, so Odile needs a new idea and sits down to think.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Odile sitting on the green bench beside the stone, hands going into the pockets of her teal coat, two wooden pegs in one hand, Grandpa beside her."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "The idea",
+        "summary": "Odile looks at the pegs. She looks at the two skinny trees, side by side, and then down at her long red scarf.",
+        "causeFromPrevious": "The pegs hold things up in the wind, and there are two trees close together.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Odile holding the pegs, looking from the two skinny trees to the red scarf around her neck. Grandpa beside her."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Tying the scarf",
+        "summary": "Odile takes off her scarf and ties one end to one tree, and the other end to the other tree. Grandpa holds the knot while she pulls it tight.",
+        "causeFromPrevious": "Odile's idea is a washing line, so she uses her scarf as the line.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Red scarf stretched between the two skinny trees, Grandpa holding a knot at one tree while Odile pulls the other end tight. Odile's neck is bare."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "The mitten waves",
+        "summary": "Up goes the yellow mitten, with a peg to hold it. Odile clips the other peg beside it. The wind blows and blows. The mitten waves and waves, and it does not go anywhere at all.",
+        "causeFromPrevious": "The scarf line is ready, so Odile hangs the mitten with the pegs.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Yellow mitten with red button pegged to the red scarf between the trees, the second peg clipped on the scarf beside it, scarf and mitten blowing in the wind."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "Going home",
+        "summary": "Odile goes home with a chilly neck. From the gate she can still see it, a small yellow wave between the trees.",
+        "causeFromPrevious": "The mitten is safe and easy to see, so Odile and Grandpa can go home, and Odile has given up her scarf.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Odile and Grandpa at the park gate, Odile hunching her shoulders with no scarf, looking back at the yellow mitten waving between the trees."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "Next morning",
+        "summary": "Next morning Odile runs all the way to the park, with Grandpa coming after her carrying the spare washing line because she asked him to. The red scarf is still tied between the two trees, and the yellow mitten is gone.",
+        "causeFromPrevious": "Odile wants to see whether the mitten was found.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Morning light, still windy. Odile running on the path, Grandpa behind with the coiled washing line over his arm. Scarf tied between the trees with two empty pegs clipped on it."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "The owner",
+        "summary": "A very small boy comes by on a tall man's shoulders. The boy has two yellow mittens with red buttons, and he waves them both.",
+        "causeFromPrevious": "The mitten is gone from the line because its owner found it.",
+        "characters": [
+          "Odile",
+          "Grandpa",
+          "The very small boy",
+          "The tall man in the green coat"
+        ],
+        "visualState": "Very small boy in a blue padded coat on the shoulders of a tall man in a green coat, waving two yellow mittens with red buttons. Odile smiling near the scarf line."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "A blue glove",
+        "summary": "Odile looks along the scarf. With the other peg, somebody has hung up one blue glove with a hole in the thumb. It is waiting for its person.",
+        "causeFromPrevious": "The line worked, and somebody else has used the spare peg to hang up something lost.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Red scarf between the trees with a blue glove with a hole in the thumb pegged on the second peg, the first peg empty beside it. Odile looking at it, the small boy and tall man walking away."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "The line stays",
+        "summary": "Odile ties a good long string between the trees, with Grandpa holding the knot, and puts her red scarf back on. That week a blue glove, a striped sock and a very small hat hang there, each on a peg, and they all wave.",
+        "causeFromPrevious": "The line helps people, so Odile makes a bigger one that can stay, and she takes back her scarf.",
+        "characters": [
+          "Odile",
+          "Grandpa"
+        ],
+        "visualState": "Washing line of string between the two skinny trees holding a blue glove, a striped sock and a very small hat on pegs, all waving in the wind. Odile with the red scarf back on her neck, handing up a peg to Grandpa, as on the first page."
+      }
+    ],
+    "setup": {
+      "homeWorld": "A narrow back garden on a windy washing day. Grandpa hangs the socks on the line while Odile hands up the pegs, one sock, one peg. A spare coil of washing line hangs on a hook by the back door. Then Odile and Grandpa walk to the small town park nearby.",
+      "heroWant": "Odile loves handing up the pegs and watching the socks wave without one blowing away. She likes things to stay put and safe in the wind, and in the park she wants the lost mitten to have its owner back.",
+      "innerNeed": "Thoughtfulness: to think about someone she has never met, and to keep working at the problem until the mitten is both safe and easy to see.",
+      "incitingIncident": "One day in the windy park, the wind rolls leaves along the gravel path and one small yellow mitten with a red button shows among them. Odile looks under the leaves, but there is only the one.",
+      "whyItMatters": "The mitten is too small for Odile and still a little bit warm inside, so somebody, somewhere, has one cold hand.",
+      "whyTheHero": "Odile is the one who spots the mitten and picks it up, and she is the one who thinks of the person with the cold hand. Leaving it lying on the path will not do, because the wind keeps rolling light things along. Grandpa is beside her but lets her lead.",
+      "decision": "Odile holds up the mitten and says she will find whose it is. She and Grandpa set off along the path to ask.",
+      "journeyStartsOnPage": 6,
+      "plants": [
+        "The last two pegs go into Odile's coat pocket on page 2 (paid off on page 12 and page 15)",
+        "Odile's long red scarf and the two skinny trees side by side near the park gate (paid off on pages 13 to 15)",
+        "The spare washing line coiled on a hook by the back door on page 1 (paid off on pages 17 and 20)"
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "Washing day at home",
+          "summary": "It is windy washing day. Odile loves handing up the pegs, one sock, one peg, while Grandpa hangs the socks on the line. All along the narrow garden the socks wave, and not one blows away. A spare coil of washing line hangs on a hook by the back door. Odile has the last two pegs in her hand.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Narrow back garden, washing line of waving socks, bright windy autumn light, leaves in the air, coiled spare line on a hook by the back door. Odile in her teal coat handing a peg up, Grandpa in his navy coat and mustard cap hanging socks."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "Getting ready for the park",
+          "summary": "The washing is all hung, so Odile pulls on her boots, two green mittens and a long red scarf. She puts the last two pegs in her coat pocket. Then she and Grandpa walk to the park.",
+          "causeFromPrevious": "The washing is hung and the day is bright, so they go out, and Odile keeps the two left-over pegs.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "By the back door and gate, Odile wrapped in the long red scarf with green mittens and brown boots, two wooden pegs going into her coat pocket, Grandpa beside her in his cap, the coiled line still on its hook."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The windy park",
+          "summary": "The park has a duck pond, a green bench and two skinny trees side by side near the gate. The wind is busy here too. It is rolling leaves along the gravel path.",
+          "causeFromPrevious": "They walk on and arrive at the park.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Small town park with gravel path, rolling leaves, duck pond, one green bench, two skinny trees side by side near the gate. Odile and Grandpa at the gate, red scarf around her neck."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "One yellow mitten",
+          "summary": "On the path, among the rolling leaves, lies one small yellow mitten with a red button. Odile looks under the leaves for another, but there is only the one.",
+          "causeFromPrevious": "The wind is rolling leaves along the path, and something yellow shows among them.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "One yellow mitten with a red button on the gravel among leaves, Odile crouching and lifting leaves, Grandpa standing by, red scarf blowing."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Somebody has a cold hand",
+          "summary": "The mitten is much too small for Odile. It is still a little bit warm inside. Somebody, somewhere, has one cold hand. Odile holds it up and says she will find whose it is, and Grandpa walks along with her.",
+          "causeFromPrevious": "Odile picks up the mitten to see whose it could be and finds it still warm.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Odile holding the small yellow mitten against her own green-mittened hand, then holding it up with a firm look, red scarf on, Grandpa beside her, the path stretching ahead."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "Washing day at home",
+          "summary": "It is windy washing day. Odile loves handing up the pegs, one sock, one peg, while Grandpa hangs the socks on the line. All along the narrow garden the socks wave, and not one blows away. A spare coil of washing line hangs on a hook by the back door. Odile has the last two pegs in her hand.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Narrow back garden, washing line of waving socks, bright windy autumn light, leaves in the air, coiled spare line on a hook by the back door. Odile in her teal coat handing a peg up, Grandpa in his navy coat and mustard cap hanging socks."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "Getting ready for the park",
+          "summary": "The washing is all hung, so Odile pulls on her boots, two green mittens and a long red scarf. She puts the last two pegs in her coat pocket. Then she and Grandpa walk to the park.",
+          "causeFromPrevious": "The washing is hung and the day is bright, so they go out, and Odile keeps the two left-over pegs.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "By the back door and gate, Odile wrapped in the long red scarf with green mittens and brown boots, two wooden pegs going into her coat pocket, Grandpa beside her in his cap, the coiled line still on its hook."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "The windy park",
+          "summary": "The park has a duck pond, a green bench and two skinny trees side by side near the gate. The wind is busy here too. It is rolling leaves along the gravel path.",
+          "causeFromPrevious": "They walk on and arrive at the park.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Small town park with gravel path, rolling leaves, duck pond, one green bench, two skinny trees side by side near the gate. Odile and Grandpa at the gate, red scarf around her neck."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "One yellow mitten",
+          "summary": "On the path, among the rolling leaves, lies one small yellow mitten with a red button. Odile looks under the leaves for another, but there is only the one.",
+          "causeFromPrevious": "The wind is rolling leaves along the path, and something yellow shows among them.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "One yellow mitten with a red button on the gravel among leaves, Odile crouching and lifting leaves, Grandpa standing by, red scarf blowing."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Somebody has a cold hand",
+          "summary": "The mitten is much too small for Odile. It is still a little bit warm inside. Somebody, somewhere, has one cold hand. Odile holds it up and says she will find whose it is, and Grandpa walks along with her.",
+          "causeFromPrevious": "Odile picks up the mitten to see whose it could be and finds it still warm.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Odile holding the small yellow mitten against her own green-mittened hand, then holding it up with a firm look, red scarf on, Grandpa beside her, the path stretching ahead."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "Asking the man with the dog",
+          "summary": "Odile asks a tall man with a big brown dog if he lost a mitten. He holds up two gloved hands, and the dog lifts one paw, just like a real dog.",
+          "causeFromPrevious": "Odile has decided to find the owner, so she asks the first person she sees.",
+          "characters": [
+            "Odile",
+            "Grandpa",
+            "The man with the big brown dog",
+            "The big brown dog"
+          ],
+          "visualState": "Tall man in gray coat and two black gloves holding up both hands, big shaggy brown dog on a lead lifting one paw. Odile holding the yellow mitten up, Grandpa nearby."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "Asking the girl on the scooter",
+          "summary": "Odile asks a girl on a scooter. The girl has two purple mittens, and she needs them both for steering.",
+          "causeFromPrevious": "The man and his dog did not lose it, so Odile asks someone else.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "A girl on a scooter with two purple mittens on the handlebars, stopped on the gravel path. Odile holding up the yellow mitten, Grandpa nearby."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "Mitten on the bench",
+          "summary": "Nobody else is about. Odile puts the mitten on the green bench, where its owner will see it, and gives it a pat.",
+          "causeFromPrevious": "Nobody she asked has lost it, so she leaves it where an owner would look.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Yellow mitten with a red button sitting on the green bench, Odile patting it, Grandpa nearby, the path empty of people."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "Whoosh",
+          "summary": "Whoosh, goes the wind. Off the bench goes the mitten, over the path, hop, hop, hop, straight toward the pond.",
+          "causeFromPrevious": "The bench has no way to hold a light mitten, and the wind is strong.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Mitten tumbling through the air over the path, leaves flying, Odile running after it, the pond far in the distance."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "Caught on the grass",
+          "summary": "Odile stops the mitten with one boot, on the grass beside the path, well before the water. A duck comes up from the pond. It looks at the mitten. It looks at Odile. A flat stone lies in the grass beside them.",
+          "causeFromPrevious": "The mitten is heading for the pond, so Odile runs and stops it.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Odile's boot on the yellow mitten on short grass, the pond a good way off behind her, a duck at the pond's edge looking on, a flat stone in the grass. Grandpa watching close by."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "A stone on top",
+          "summary": "Odile puts the mitten back on the bench with the stone on top. Now it can't blow away. Now nobody can see it, either.",
+          "causeFromPrevious": "The wind just blew the mitten away, so she holds it down with the stone from the grass.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Flat stone covering the mitten on the bench so that almost none of it shows. Odile stepping back and frowning, Grandpa beside her."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "Sitting to think",
+          "summary": "Odile sits down to think, and puts both hands in her coat pockets. In one pocket there are two wooden pegs.",
+          "causeFromPrevious": "The stone hides the mitten, so Odile needs a new idea and sits down to think.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Odile sitting on the green bench beside the stone, hands going into the pockets of her teal coat, two wooden pegs in one hand, Grandpa beside her."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "The idea",
+          "summary": "Odile looks at the pegs. She looks at the two skinny trees, side by side, and then down at her long red scarf.",
+          "causeFromPrevious": "The pegs hold things up in the wind, and there are two trees close together.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Odile holding the pegs, looking from the two skinny trees to the red scarf around her neck. Grandpa beside her."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "Tying the scarf",
+          "summary": "Odile takes off her scarf and ties one end to one tree, and the other end to the other tree. Grandpa holds the knot while she pulls it tight.",
+          "causeFromPrevious": "Odile's idea is a washing line, so she uses her scarf as the line.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Red scarf stretched between the two skinny trees, Grandpa holding a knot at one tree while Odile pulls the other end tight. Odile's neck is bare."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "The mitten waves",
+          "summary": "Up goes the yellow mitten, with a peg to hold it. Odile clips the other peg beside it. The wind blows and blows. The mitten waves and waves, and it does not go anywhere at all.",
+          "causeFromPrevious": "The scarf line is ready, so Odile hangs the mitten with the pegs.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Yellow mitten with red button pegged to the red scarf between the trees, the second peg clipped on the scarf beside it, scarf and mitten blowing in the wind."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "Going home",
+          "summary": "Odile goes home with a chilly neck. From the gate she can still see it, a small yellow wave between the trees.",
+          "causeFromPrevious": "The mitten is safe and easy to see, so Odile and Grandpa can go home, and Odile has given up her scarf.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Odile and Grandpa at the park gate, Odile hunching her shoulders with no scarf, looking back at the yellow mitten waving between the trees."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "Next morning",
+          "summary": "Next morning Odile runs all the way to the park, with Grandpa coming after her carrying the spare washing line because she asked him to. The red scarf is still tied between the two trees, and the yellow mitten is gone.",
+          "causeFromPrevious": "Odile wants to see whether the mitten was found.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Morning light, still windy. Odile running on the path, Grandpa behind with the coiled washing line over his arm. Scarf tied between the trees with two empty pegs clipped on it."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "The owner",
+          "summary": "A very small boy comes by on a tall man's shoulders. The boy has two yellow mittens with red buttons, and he waves them both.",
+          "causeFromPrevious": "The mitten is gone from the line because its owner found it.",
+          "characters": [
+            "Odile",
+            "Grandpa",
+            "The very small boy",
+            "The tall man in the green coat"
+          ],
+          "visualState": "Very small boy in a blue padded coat on the shoulders of a tall man in a green coat, waving two yellow mittens with red buttons. Odile smiling near the scarf line."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "A blue glove",
+          "summary": "Odile looks along the scarf. With the other peg, somebody has hung up one blue glove with a hole in the thumb. It is waiting for its person.",
+          "causeFromPrevious": "The line worked, and somebody else has used the spare peg to hang up something lost.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Red scarf between the trees with a blue glove with a hole in the thumb pegged on the second peg, the first peg empty beside it. Odile looking at it, the small boy and tall man walking away."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "The line stays",
+          "summary": "Odile ties a good long string between the trees, with Grandpa holding the knot, and puts her red scarf back on. That week a blue glove, a striped sock and a very small hat hang there, each on a peg, and they all wave.",
+          "causeFromPrevious": "The line helps people, so Odile makes a bigger one that can stay, and she takes back her scarf.",
+          "characters": [
+            "Odile",
+            "Grandpa"
+          ],
+          "visualState": "Washing line of string between the two skinny trees holding a blue glove, a striped sock and a very small hat on pegs, all waving in the wind. Odile with the red scarf back on her neck, handing up a peg to Grandpa, as on the first page."
+        }
+      ]
+    },
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-built story that a five-year-old can mostly retell, but a few lines the plan never had (the spare line and the lone stone) make pages 17 and 20 confusing, and a couple of lines break the story rules or the word limits.",
+        "issues": [
+          {
+            "severity": "major",
+            "page": 20,
+            "problem": "\"hat\" first appears on page 20, but no character has hat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure.",
+            "fix": "Remove \"hat\" from page 20, or, if it matters, show a character finding or putting it on and explain why."
+          },
+          {
+            "page": 17,
+            "problem": "\"the spare line she had asked him to bring\" adds a request the plan does not have, and the listener asked how Odile knew she would need it.",
+            "fix": "Cut the clause about asking. Say only that Grandpa followed with a coil of spare line over his arm, so page 20's string has an earlier source.",
+            "severity": "major"
+          },
+          {
+            "page": 20,
+            "problem": "The string, and the sock and hat, appear from nowhere; listeners asked where they came from and who hung them.",
+            "fix": "Show Odile tying the spare line Grandpa carried between the trees. Say other people pegged their finds there, such as \"Soon people hung lost things there too\".",
+            "severity": "major"
+          },
+          {
+            "page": 1,
+            "problem": "\"A spare coil of line hung by the back door\" sits as an odd, unexplained aside at the end of the page and breaks the washing rhythm.",
+            "fix": "Keep it, but give it a short visual moment, such as the coil hanging on its hook by the door while the socks wave. Keep it below the joke line, or trim it.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "\"A flat stone lay in the grass\" is dropped in as a separate line and interrupts the duck moment.",
+            "fix": "Fold the stone into the catching sentence, for example \"Odile stopped it with her boot, beside a flat stone in the grass, well before the water.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "The spoken line \"I'll find whose it is\" has Odile announce her goal. It is fine as setup, but the page is near the word limit.",
+            "fix": "Keep it short. Trim \"and Grandpa walked along with her\" to \"and Grandpa came too\".",
+            "severity": "minor"
+          },
+          {
+            "page": 19,
+            "problem": "\"somebody had hung\" the glove on the peg leaves the listener asking who did it.",
+            "fix": "Keep it as planned, but say it plainly: \"Someone had pegged up a blue glove with a hole in the thumb while Odile was away.\" Do not name who.",
+            "severity": "minor"
+          },
+          {
+            "page": 16,
+            "problem": "The listener asked why Odile went home instead of waiting. The page gives no sign that the mitten is now safe and visible.",
+            "fix": "Add a few plain words such as \"The mitten was safe and easy to see, so they went home.\" Do not add an event.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.85,
+        "retelling": "Wanted: Odile wanted to find the owner of the little yellow mitten she found in the park.\nWhat went wrong: The mitten kept blowing away in the wind and nobody could see it when it was hidden under the stone. Why: The wind blew the mitten off the bench, and the stone hid it so no owner could see it.\nTries: She asked the man with the dog and the girl on the scooter if it was theirs. (failed: They had their own gloves and mittens, so it wasn't theirs.); She put the mitten on the bench. (failed: The wind blew it off toward the pond.); She put the mitten on the bench with a stone on top. (failed: Nobody could see it under the stone.)\nSolved: She tied her scarf between two trees and pegged the mitten to it so it could be seen and not blow away.\nEnding: A small boy got his yellow mitten back, and Odile made a string where lost things hung waving for their owners.\nConfusing: page 1: Why does it matter that there is a spare coil of line by the back door? | page 10: Why did the duck look at the mitten and then at Odile? | page 16: Why did Odile go home and leave the mitten instead of waiting for the owner? | page 17: Why did Odile ask Grandpa to bring the spare line? How did she know she would need it? | page 18: How did Odile know the boy was the owner and that he took his mitten? Did he say so? | page 19: Who hung the blue glove on the peg? | page 20: Where did the string and the extra things like the sock and hat come from? Who hung them?",
+        "round": "draft"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-built story that follows the plan closely and is mostly clear. A few details contradict the rules or the plan: the scarf is tied while Odile still sits on the bench, the page 3 setup adds \"near the gate\", and a sentence on page 16 explains too much. Page 19 also says more than the plan does.",
+        "issues": [
+          {
+            "severity": "major",
+            "page": 20,
+            "problem": "\"hat\" first appears on page 20, but no character has hat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure.",
+            "fix": "Remove \"hat\" from page 20, or, if it matters, show a character finding or putting it on and explain why."
+          },
+          {
+            "page": 19,
+            "problem": "\"while Odile was away\" and \"It was waiting for its person\" are added explanation. The listener also asks who hung the glove and why, though the plan leaves that open.",
+            "fix": "Use plain words: \"Somebody had hung one blue glove with a hole in the thumb on the other peg. It was waiting for its person.\" Cut \"while Odile was away\".",
+            "severity": "minor"
+          },
+          {
+            "page": 16,
+            "problem": "\"The mitten was safe and easy to see, so...\" explains the motive the plan does not give, and it makes the page too wordy and flat.",
+            "fix": "Write: \"Odile went home with a chilly neck. From the gate she could still see it, a small yellow wave between the trees.\"",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "Odile sits on the bench with Grandpa, but the mitten is under a stone on that same bench, so the seat is unclear. The plan only says she sits down to think.",
+            "fix": "Say \"Odile sat down to think\" and leave out the bench and Grandpa.",
+            "severity": "minor"
+          },
+          {
+            "page": 3,
+            "problem": "\"near the gate\" is a new detail. It matters later, because the gate is used on page 16.",
+            "fix": "Keep \"near the gate\" only if the page 16 gate clearly means the park gate. Otherwise cut the phrase.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "The duck looks and does nothing. The plan has this as a joke, so it is fine. The flat stone is a new detail but it is needed for page 11.",
+            "fix": "Keep the duck as it is. Make sure the stone is named when first seen, as it is now.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.8,
+        "retelling": "Wanted: Odile wanted to find the owner of the lost yellow mitten.\nWhat went wrong: The wind blew the mitten off the bench toward the pond, and hiding it under a stone meant nobody could see it. Why: The windy day made the mitten blow away, and the stone covered it so the owner couldn't see it.\nTries: Odile asked the man with the dog and the girl on the scooter if it was theirs. (failed: They each had their own gloves or mittens, so it wasn't theirs.); She put the mitten on the bench. (failed: The wind blew it off toward the pond.); She put a stone on top of the mitten on the bench. (failed: Nobody could see it under the stone.)\nSolved: She tied her scarf between the two trees and pegged the mitten to it so it was safe and easy to see.\nEnding: The mitten was gone next morning, a small boy had two yellow mittens, and Odile put up spare line so people pegged up more lost things.\nConfusing: page 18: Wait, is the boy the owner of the mitten? Did he take it, or did someone else? It doesn't say. | page 17: Who took the mitten down, and how did they know to do it? It isn't said. | page 19: Who pegged the blue glove on the scarf, and why did they do it? It isn't said. | page 10: Why is the duck looking at the mitten and at Odile? What does the duck do? Nothing happens. | page 5: How does Odile know the mitten is still warm and that the owner has one cold hand? It's odd that it's still warm after lying there. | page 20: Why did Odile tie the spare line and put her scarf back on, and why did people start pegging up their lost things? Nobody said to.",
+        "round": "rewrite"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-built story that mostly follows the plan, but the payoff is muddy: the reader did not understand that the small boy is the mitten's owner who took it back, and a few planned beats drifted from the plan or its rules.",
+        "issues": [
+          {
+            "severity": "major",
+            "page": 20,
+            "problem": "\"hat\" first appears on page 20, but no character has hat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure.",
+            "fix": "Remove \"hat\" from page 20, or, if it matters, show a character finding or putting it on and explain why."
+          },
+          {
+            "page": 18,
+            "problem": "The listener was confused how the boy got the mitten: he holds two yellow mittens with red buttons, but the line never shows the pegged mitten being taken, so it reads as a different pair.",
+            "fix": "Keep the plan, but say plainly that the boy's two mittens match the lost one: 'A very small boy came by on a tall man's shoulders. Now he had two yellow mittens with red buttons, and he waved them both.'",
+            "severity": "major"
+          },
+          {
+            "page": 14,
+            "problem": "The scarf is tied between the trees with no line saying it is a washing line for the mitten; the listener wondered why the scarf stayed in the park.",
+            "fix": "Make the idea plain on page 13 or 14: 'A scarf could be a washing line.' Keep page 16's chilly neck as the price of leaving it there.",
+            "severity": "major"
+          },
+          {
+            "page": 1,
+            "problem": "The spare coil of line appears as a stray sentence at the end of page 1, and the listener asked why it matters. It is not in the approved page plan's page 1.",
+            "fix": "Keep it only if needed, as a passing detail inside the garden description. Page 17's coil shows its use later.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "The flat stone is added beside the mitten on page 10 and the phrase 'next to a flat stone' crowds the catch. The duck's look is unexplained, but that is a planned joke.",
+            "fix": "Keep the duck as is. Shorten the catch line: 'Odile stopped it with her boot, on the grass, well before the water. Beside it lay a flat stone.'",
+            "severity": "minor"
+          },
+          {
+            "page": 8,
+            "problem": "The listener wondered why Odile stopped asking and where everybody went. The page does say nobody else was about.",
+            "fix": "Keep 'Nobody else was about.' and tie it to the action: 'Nobody else was about to ask, so Odile put the mitten on the bench...'",
+            "severity": "minor"
+          },
+          {
+            "page": 19,
+            "problem": "The listener asked who hung the blue glove and when. The plan leaves it as a mystery, so that is fine, but 'on the other peg' should be clear that it is the one Odile clipped.",
+            "fix": "Use plain words: 'Somebody had hung one blue glove with a hole in the thumb on the spare peg.'",
+            "severity": "minor"
+          },
+          {
+            "page": 20,
+            "problem": "The last page packs in a lot: the new line, the scarf going back on, and a list of lost things. The reason people hang lost things is left unsaid.",
+            "fix": "Keep the planned events but split it into shorter sentences, and end on the waving: 'They all waved.'",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.75,
+        "retelling": "Wanted: Odile wanted to find the owner of the little yellow mitten she found in the park.\nWhat went wrong: Nobody she asked owned the mitten, and the wind blew it off the bench toward the pond. Why: The wind was strong and the mitten was just left lying on the bench, and then it was hidden under a stone.\nTries: She asked the man with the dog and the girl on the scooter. (failed: They both had their own gloves and mittens, so it wasn't theirs.); She put the mitten on the bench for its owner to find. (failed: The wind blew it off toward the pond.); She put the mitten back on the bench with a stone on top. (failed: Nobody could see it under the stone.)\nSolved: She tied her scarf between two trees and pegged the mitten to it so it could wave and be seen without blowing away.\nEnding: The mitten's owner, a small boy, took it, and Odile and Grandpa made a new line so people hung up lost things.\nConfusing: page 1: Why are we told about a spare coil of line by the door? | page 8: Why did Odile leave the mitten instead of asking more people, and where did everybody go? | page 10: Why did the duck come and look at the mitten and Odile? What did it want? | page 16: Why does the scarf stay in the park when Odile goes home cold? | page 18: How did the boy get the mitten if he already had two yellow mittens? Did he have both, or is this a different pair? | page 18: Who is the tall man with the boy, and how did the mitten get from the line to him? Where did the first mitten go? | page 19: Who hung the blue glove, and when? | page 20: Why did Odile tie up a new line, and why did people start hanging up lost things?",
+        "round": "final"
+      },
+      {
+        "round": "last 1",
+        "verdict": "revise",
+        "overall": "The last read mended 6 of 6.",
+        "issues": [
+          {
+            "page": 18,
+            "problem": "the tall man is a stranger and is not said to be anyone to the boy \"A very small boy came by on a tall man's shoulders.\"",
+            "fix": "A very small boy came by, high up on the shoulders of a tall man in a green coat.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "a stone that matters appears from nowhere \"Odile stopped it with her boot on the grass beside the path, next to a flat stone, well before the water.\"",
+            "fix": "Odile stopped it with her boot on the grass beside the path, well before the water.",
+            "severity": "minor"
+          },
+          {
+            "page": 11,
+            "problem": "the stone was never mentioned as being picked up \"Odile put the mitten back on the bench, and put the stone on top.\"",
+            "fix": "Odile put the mitten back on the bench, and found a stone to put on top.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "Grandpa is said to have come along when he was already with her, and page is crowded \"\"I'll find whose it is,\" said Odile, and Grandpa came too.\"",
+            "fix": "\"I'll find whose it is,\" said Odile.",
+            "severity": "minor"
+          },
+          {
+            "page": 19,
+            "problem": "clumsy, doubled phrasing \"Somebody had hung one blue glove with a hole in the thumb on the other peg.\"",
+            "fix": "Somebody had hung one blue glove, with a hole in the thumb, on the other peg.",
+            "severity": "minor"
+          },
+          {
+            "page": 1,
+            "problem": "an odd detail dropped in only to set up a later page \"A spare coil of line hung on a hook by the door.\"",
+            "fix": "Grandpa's spare line hung on a hook by the door.",
+            "severity": "minor"
+          }
+        ]
+      },
+      {
+        "round": "last 2",
+        "verdict": "revise",
+        "overall": "The last read mended 2 of 3.",
+        "issues": [
+          {
+            "page": 1,
+            "problem": "Unneeded detail planted for later; nothing on this page uses it, and it breaks the wave of socks ending \"Grandpa's spare line hung on a hook by the door.\"",
+            "fix": "",
+            "severity": "minor"
+          },
+          {
+            "page": 13,
+            "problem": "Which pegs: none mentioned since page 2, and the reader has just been told of them on page 12 only as two wooden pegs in one pocket \"Odile looked at the pegs.\"",
+            "fix": "Odile looked at the two pegs.",
+            "severity": "minor"
+          }
+        ]
+      }
+    ],
+    "wordsNote": [
+      "Page 20: \"hat\" first appears on page 20, but no character has hat in their look and nothing in the plan sets it up. Characters can't put on new things in the middle of an adventure."
+    ],
+    "coverScene": {
+      "action": "Odile stands joyfully on the gravel path with her arms up and the red scarf around her neck, holding a small yellow mitten with a red button high in the air. Grandpa stands just right of her, smiling. The two skinny trees stand behind them.",
+      "characters": [
+        "Odile (a five-year-old girl)",
+        "Grandpa (an older man, Odile's grandpa)"
+      ],
+      "setting": "The windy park on a bright autumn day.",
+      "mood": "Joyful, bright and blowy",
+      "framing": "Wide view, both characters whole from head to boots, leaves swirling around.",
+      "mustShow": [
+        "Odile joyful with arms up",
+        "the small yellow mitten with a red button",
+        "the long red scarf around her neck",
+        "Grandpa whole in view"
+      ],
+      "continuity": "Leaves fly in the wind.",
+      "place": "park",
+      "plan": {
+        "lines": [
+          "Odile: stands on her own feet; holds nothing; wears their usual outfit from the character sheet.",
+          "Grandpa: holds nothing; wears their usual outfit from the character sheet."
+        ],
+        "away": [],
+        "changed": []
+      }
+    },
+    "storySummary": "Odile, a small girl, and her Grandpa hang washing at home, then walk to a windy park where Odile finds one small yellow mitten with a red button rolling on the path. She asks a man with a big brown dog and a girl on a scooter, but neither lost it. She leaves it on the bench, but the wind blows it toward the pond; she stops it with her boot on the grass, safely away from the water, and a stone on top hides it. Odile then ties her red scarf between the two skinny trees and pegs the mitten up where everyone can see it. Next morning a very small boy on a tall man's shoulders arrives wearing two yellow mittens, so the lost mitten has found its owner, and Odile ties a spare line between the trees so other lost things can wave there, too.",
+    "artText": {
+      "1": "It was windy washing day. Odile loved handing up the pegs, one sock, one peg, while Grandpa hung the socks. Every sock waved and not one blew away.",
+      "2": "The washing was all hung, so Odile pulled on her boots, her two green mittens and her long red scarf. She put the last two pegs in her coat pocket. Then she and Grandpa walked to the park.",
+      "3": "The park had a duck pond, a green bench, and two skinny trees standing side by side near the gate. The wind was busy there too. It rolled the leaves along the gravel path.",
+      "4": "On the path, among the rolling leaves, lay one small yellow mitten with a red button. Odile looked under the leaves for another one. There was only the one.",
+      "5": "It was much too small for Odile. It was still a little bit warm inside. Somebody, somewhere, had one cold hand. \"I'll find whose it is,\" said Odile.",
+      "6": "Odile asked a tall man with a big brown dog if he had lost a mitten. He held up two gloved hands. The big dog held up one paw.",
+      "7": "Next Odile asked a girl on a scooter. The girl had two purple mittens, and she needed them both for steering.",
+      "8": "Nobody else was about. Odile put the yellow mitten on the green bench, where its owner would see it, and gave it a pat.",
+      "9": "Whoosh, went the wind. Off the bench went the mitten, over the path, hop, hop, hop, straight toward the pond. Odile ran after it, with Grandpa close behind.",
+      "10": "Odile stopped it with her boot on the grass beside the path, well before the water. A duck came up from the pond. It looked at the mitten. It looked at Odile.",
+      "11": "Odile put the mitten back on the bench, and found a stone to put on top. Now it couldn't blow away. Now nobody could see it, either.",
+      "12": "Odile sat down to think, and put both hands in her coat pockets. In one pocket there were two wooden pegs.",
+      "13": "Odile looked at the two pegs. She looked at the two skinny trees, side by side, and then down at her long red scarf.",
+      "14": "Odile took off her scarf. She tied one end to one tree, and the other end to the other tree. Grandpa held the knot while she pulled it tight.",
+      "15": "Up went the yellow mitten, with a peg to hold it. Odile clipped the other peg beside it. The wind blew and blew. The mitten waved and waved, and it did not go anywhere at all.",
+      "16": "Odile went home with a chilly neck. From the gate she could still see it, a small yellow wave between the trees.",
+      "17": "Next morning Odile ran all the way to the park, and Grandpa followed with a coil of spare line over his arm. The red scarf was still tied between the trees, and the yellow mitten was gone.",
+      "18": "A very small boy came by, high up on the shoulders of a tall man in a green coat. The boy had two yellow mittens with red buttons, and he waved them both.",
+      "19": "Odile looked along the scarf. Somebody had hung one blue glove, with a hole in the thumb, on the other peg. It was waiting for its person.",
+      "20": "Odile tied the spare line between the trees, Grandpa held the knot, and she put her red scarf back on. That week a blue glove, a striped sock and a very small hat hung there on pegs. They all waved."
+    },
+    "set": {
+      "world": "A small town park on a bright, windy autumn day: pale tan-grey gravel path with little bumps; short yellow-green grass with patches of fallen orange, red and gold leaves; two skinny trees with thin brown trunks and a few golden leaves; a duck pond with dark blue-green water and green reeds; clear bright blue sky with a few thin white clouds and crisp, low golden light; leaves always blowing and rolling in the wind. Never snow, never summer green lawns, never rain or gloom. At home, a narrow...",
+      "places": [
+        {
+          "id": "garden",
+          "name": "back garden",
+          "indoor": false,
+          "layout": "Seen from the side and a little above, a narrow back garden: a grey back door with one step at the far left; short green grass in the middle; a washing line stretched left to right from a wooden post near the door to a second wooden post on the right, about twice Odile's height; a low brown wooden fence runs along the back with a few orange leaves at its foot.",
+          "spots": [
+            {
+              "id": "garden-door",
+              "at": "on the grass by the grey back door at the left"
+            },
+            {
+              "id": "garden-line",
+              "at": "on the grass under the middle of the washing line, right of the door"
+            }
+          ]
+        },
+        {
+          "id": "park",
+          "name": "the park",
+          "indoor": false,
+          "layout": "Seen from the side and a little above, a pale gravel path runs left to right across the lower half. At far left is a round duck pond with reeds, with a strip of short grass between its edge and the path. Right of that, a green wooden bench stands just behind the path, waist-high to Odile. In the middle the path is open. At far right by the gate, two skinny trees stand side by side, about three Odile-heights tall, a little more than a scarf-length apart. Leaves roll over the gravel.",
+          "spots": [
+            {
+              "id": "pond-grass",
+              "at": "on the short grass beside the path, a good way right of the pond's edge"
+            },
+            {
+              "id": "bench",
+              "at": "at the green bench, right of the grass strip"
+            },
+            {
+              "id": "path-middle",
+              "at": "on the gravel path in the open middle, right of the bench"
+            },
+            {
+              "id": "trees-front",
+              "at": "on the path just in front of the two skinny trees, at the right by the gate"
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "name": "yellow mitten",
+          "look": "one small yellow knitted mitten with one red button, about half the size of Odile's hand",
+          "place": "park",
+          "fromPage": 4,
+          "untilPage": 16
+        },
+        {
+          "name": "red scarf",
+          "look": "a long red knitted scarf, as long as Odile is tall",
+          "place": "park",
+          "fromPage": 2,
+          "untilPage": 0
+        },
+        {
+          "name": "pegs",
+          "look": "two small wooden clothes pegs",
+          "place": "garden",
+          "fromPage": 1,
+          "untilPage": 0
+        },
+        {
+          "name": "blue glove",
+          "look": "one blue knitted glove with a small hole in the thumb",
+          "place": "park",
+          "fromPage": 19,
+          "untilPage": 0
+        }
+      ],
+      "platePlace": "park",
+      "states": [
+        {
+          "subject": "the sky",
+          "aspect": "sky",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "bright windy autumn morning, clear blue sky, crisp golden light",
+              "because": "It was windy washing day"
+            },
+            {
+              "page": 17,
+              "spot": "",
+              "facing": "",
+              "value": "bright windy autumn next morning, clear blue sky, crisp golden light",
+              "because": "Next morning"
+            }
+          ]
+        },
+        {
+          "subject": "Odile",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "garden-line",
+              "facing": "",
+              "value": "at the washing line, just left of Grandpa, handing up pegs",
+              "because": "Odile loved handing up the pegs"
+            },
+            {
+              "page": 3,
+              "spot": "path-middle",
+              "facing": "right",
+              "value": "walking along the gravel path, just left of Grandpa",
+              "because": "The park had a duck pond"
+            },
+            {
+              "page": 4,
+              "spot": "path-middle",
+              "facing": "",
+              "value": "bending over the mitten, just left of Grandpa",
+              "because": "Odile looked under the leaves"
+            },
+            {
+              "page": 6,
+              "spot": "path-middle",
+              "facing": "right",
+              "value": "just left of the man with the big brown dog",
+              "because": "Odile asked a tall man"
+            },
+            {
+              "page": 7,
+              "spot": "path-middle",
+              "facing": "right",
+              "value": "just left of the girl on the scooter",
+              "because": "Next Odile asked a girl on a scooter"
+            },
+            {
+              "page": 8,
+              "spot": "bench",
+              "facing": "right",
+              "value": "standing in front of the green bench",
+              "because": "Odile put the yellow mitten on the green bench"
+            },
+            {
+              "page": 9,
+              "spot": "bench",
+              "facing": "left",
+              "value": "running left after the mitten toward the pond",
+              "because": "Odile ran after it"
+            },
+            {
+              "page": 10,
+              "spot": "pond-grass",
+              "facing": "left",
+              "value": "standing with one boot on the mitten, far from the water",
+              "because": "Odile stopped it with her boot"
+            },
+            {
+              "page": 11,
+              "spot": "bench",
+              "facing": "right",
+              "value": "standing at the green bench",
+              "because": "Odile put the mitten back on the bench"
+            },
+            {
+              "page": 12,
+              "spot": "bench",
+              "facing": "",
+              "value": "sitting on the green bench",
+              "because": "Odile sat down to think"
+            },
+            {
+              "page": 14,
+              "spot": "trees-front",
+              "facing": "right",
+              "value": "standing in front of the two trees, tying the scarf",
+              "because": "She tied one end to one tree"
+            },
+            {
+              "page": 16,
+              "spot": "path-middle",
+              "facing": "left",
+              "value": "walking home, looking back over her shoulder",
+              "because": "Odile went home"
+            },
+            {
+              "page": 17,
+              "spot": "path-middle",
+              "facing": "right",
+              "value": "running toward the trees, ahead of Grandpa",
+              "because": "Odile ran all the way to the park"
+            },
+            {
+              "page": 18,
+              "spot": "trees-front",
+              "facing": "left",
+              "value": "standing in front of the trees, looking at the boy",
+              "because": "A very small boy came by"
+            },
+            {
+              "page": 19,
+              "spot": "trees-front",
+              "facing": "right",
+              "value": "standing in front of the trees, looking along the scarf",
+              "because": "Odile looked along the scarf"
+            }
+          ]
+        },
+        {
+          "subject": "Odile",
+          "aspect": "moves",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "on her own feet, no bike, no scooter",
+              "because": "Odile loved handing up the pegs"
+            },
+            {
+              "page": 9,
+              "spot": "",
+              "facing": "",
+              "value": "runs on her own feet",
+              "because": "Odile ran after it"
+            },
+            {
+              "page": 10,
+              "spot": "",
+              "facing": "",
+              "value": "stands on her own feet",
+              "because": "Odile stopped it"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "walks on her own feet",
+              "because": "Odile went home"
+            },
+            {
+              "page": 17,
+              "spot": "",
+              "facing": "",
+              "value": "runs on her own feet",
+              "because": "Odile ran all the way"
+            },
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "stands on her own feet",
+              "because": "A very small boy came by"
+            }
+          ]
+        },
+        {
+          "subject": "Odile",
+          "aspect": "holds",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "holds up a wooden peg in her green-mittened hand",
+              "because": "handing up the pegs"
+            },
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "holds nothing, two pegs in her coat pocket",
+              "because": "She put the last two pegs in her coat pocket"
+            },
+            {
+              "page": 5,
+              "spot": "",
+              "facing": "",
+              "value": "holds the small yellow mitten in her hand",
+              "because": "It was much too small for Odile"
+            },
+            {
+              "page": 8,
+              "spot": "",
+              "facing": "",
+              "value": "holds nothing, one hand resting on the mitten",
+              "because": "gave it a pat"
+            },
+            {
+              "page": 9,
+              "spot": "",
+              "facing": "",
+              "value": "holds nothing, arms out as she runs",
+              "because": "Odile ran after it"
+            },
+            {
+              "page": 11,
+              "spot": "",
+              "facing": "",
+              "value": "holds a flat grey stone",
+              "because": "found a stone to put on top"
+            },
+            {
+              "page": 12,
+              "spot": "",
+              "facing": "",
+              "value": "holds nothing, both hands in her coat pockets",
+              "because": "put both hands in her coat pockets"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "holds the red scarf, tying its ends to the trees",
+              "because": "Odile took off her scarf"
+            },
+            {
+              "page": 15,
+              "spot": "",
+              "facing": "",
+              "value": "holds a peg, clipping it to the scarf",
+              "because": "Odile clipped the other peg"
+            },
+            {
+              "page": 16,
+              "spot": "",
+              "facing": "",
+              "value": "holds nothing",
+              "because": "Odile went home"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "holds the spare washing line, tying it between the trees",
+              "because": "Odile tied the spare line"
+            }
+          ]
+        },
+        {
+          "subject": "Odile",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet",
+              "because": "It was windy washing day"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "wears a teal padded coat, gray trousers, brown lace-up boots and green mittens, with a bare neck and no scarf",
+              "because": "Odile took off her scarf"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet",
+              "because": "she put her red scarf back on"
+            }
+          ]
+        },
+        {
+          "subject": "Grandpa",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "garden-line",
+              "facing": "",
+              "value": "at the washing line, just right of Odile, hanging socks",
+              "because": "while Grandpa hung the socks"
+            },
+            {
+              "page": 3,
+              "spot": "path-middle",
+              "facing": "right",
+              "value": "walking just right of Odile",
+              "because": "walked to the park"
+            },
+            {
+              "page": 8,
+              "spot": "bench",
+              "facing": "right",
+              "value": "just right of Odile",
+              "because": "Odile put the yellow mitten on the green bench"
+            },
+            {
+              "page": 9,
+              "spot": "bench",
+              "facing": "left",
+              "value": "just right of Odile, close behind her",
+              "because": "with Grandpa close behind"
+            },
+            {
+              "page": 10,
+              "spot": "pond-grass",
+              "facing": "left",
+              "value": "just right of Odile",
+              "because": "Odile stopped it"
+            },
+            {
+              "page": 11,
+              "spot": "bench",
+              "facing": "right",
+              "value": "standing just right of Odile",
+              "because": "Odile put the mitten back on the bench"
+            },
+            {
+              "page": 14,
+              "spot": "trees-front",
+              "facing": "right",
+              "value": "just right of Odile, holding the knot",
+              "because": "Grandpa held the knot"
+            },
+            {
+              "page": 16,
+              "spot": "path-middle",
+              "facing": "left",
+              "value": "walking just right of Odile",
+              "because": "Odile went home"
+            },
+            {
+              "page": 17,
+              "spot": "path-middle",
+              "facing": "right",
+              "value": "a few steps left of Odile, following her",
+              "because": "Grandpa followed"
+            },
+            {
+              "page": 18,
+              "spot": "trees-front",
+              "facing": "left",
+              "value": "just right of Odile",
+              "because": "A very small boy came by"
+            }
+          ]
+        },
+        {
+          "subject": "Grandpa",
+          "aspect": "holds",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "holds a sock up to the washing line",
+              "because": "while Grandpa hung the socks"
+            },
+            {
+              "page": 2,
+              "spot": "",
+              "facing": "",
+              "value": "holds nothing",
+              "because": "Then she and Grandpa walked"
+            },
+            {
+              "page": 14,
+              "spot": "",
+              "facing": "",
+              "value": "holds the knot of the scarf",
+              "because": "Grandpa held the knot"
+            },
+            {
+              "page": 15,
+              "spot": "",
+              "facing": "",
+              "value": "holds nothing",
+              "because": "Up went the yellow mitten"
+            },
+            {
+              "page": 17,
+              "spot": "",
+              "facing": "",
+              "value": "carries a coil of spare line over his arm",
+              "because": "a coil of spare line over his arm"
+            },
+            {
+              "page": 20,
+              "spot": "",
+              "facing": "",
+              "value": "carries a coil of spare line over his arm and holds the knot of the spare line",
+              "because": "Grandpa held the knot"
+            }
+          ]
+        },
+        {
+          "subject": "Grandpa",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "",
+              "facing": "",
+              "value": "wears their usual outfit from the character sheet",
+              "because": "Grandpa hung the socks"
+            }
+          ]
+        },
+        {
+          "subject": "the yellow mitten",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 4,
+              "spot": "path-middle",
+              "facing": "",
+              "value": "lying on the gravel among the rolling leaves",
+              "because": "lay one small yellow mitten"
+            },
+            {
+              "page": 5,
+              "spot": "path-middle",
+              "facing": "",
+              "value": "in Odile's hand",
+              "because": "It was much too small for Odile"
+            },
+            {
+              "page": 8,
+              "spot": "bench",
+              "facing": "",
+              "value": "lying on the green bench seat",
+              "because": "Odile put the yellow mitten on the green bench"
+            },
+            {
+              "page": 9,
+              "spot": "park",
+              "facing": "",
+              "value": "hopping over the path toward the pond, not yet on the grass",
+              "because": "Off the bench went the mitten"
+            },
+            {
+              "page": 10,
+              "spot": "pond-grass",
+              "facing": "",
+              "value": "caught under Odile's boot on the grass, far from the water",
+              "because": "stopped it with her boot on the grass"
+            },
+            {
+              "page": 11,
+              "spot": "bench",
+              "facing": "",
+              "value": "on the bench under a flat grey stone, hidden from view",
+              "because": "found a stone to put on top"
+            },
+            {
+              "page": 15,
+              "spot": "trees-front",
+              "facing": "",
+              "value": "pegged with one peg to the red scarf between the trees, the only mitten hanging there",
+              "because": "Up went the yellow mitten, with a peg to hold it"
+            },
+            {
+              "page": 17,
+              "spot": "away",
+              "facing": "",
+              "value": "gone",
+              "because": "the yellow mitten was gone"
+            }
+          ]
+        },
+        {
+          "subject": "the red scarf",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 2,
+              "spot": "garden",
+              "facing": "",
+              "value": "around Odile's neck",
+              "because": "her long red scarf"
+            },
+            {
+              "page": 3,
+              "spot": "park",
+              "facing": "",
+              "value": "around Odile's neck",
+              "because": "walked to the park"
+            },
+            {
+              "page": 14,
+              "spot": "trees-front",
+              "facing": "",
+              "value": "tied tight between the two trees, stretched straight across",
+              "because": "tied one end to one tree, and the other end to the other tree"
+            },
+            {
+              "page": 20,
+              "spot": "trees-front",
+              "facing": "",
+              "value": "around Odile's neck",
+              "because": "she put her red scarf back on"
+            }
+          ]
+        },
+        {
+          "subject": "the two pegs",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 1,
+              "spot": "garden-line",
+              "facing": "",
+              "value": "on the washing line and in Odile's hand",
+              "because": "handing up the pegs"
+            },
+            {
+              "page": 2,
+              "spot": "garden",
+              "facing": "",
+              "value": "in Odile's coat pocket",
+              "because": "put the last two pegs in her coat pocket"
+            },
+            {
+              "page": 15,
+              "spot": "trees-front",
+              "facing": "",
+              "value": "one clipped on the scarf holding the yellow mitten, the other clipped on the scarf beside it, empty",
+              "because": "Odile clipped the other peg beside it"
+            },
+            {
+              "page": 19,
+              "spot": "trees-front",
+              "facing": "",
+              "value": "one clipped on the scarf, empty, the other holding the blue glove",
+              "because": "hung one blue glove"
+            },
+            {
+              "page": 20,
+              "spot": "trees-front",
+              "facing": "",
+              "value": "clipped on the spare line, holding a blue glove, a striped sock and a very small hat",
+              "because": "a blue glove, a striped sock and a very small hat hung there on pegs"
+            }
+          ]
+        },
+        {
+          "subject": "the blue glove",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 19,
+              "spot": "trees-front",
+              "facing": "",
+              "value": "hanging on the second peg on the red scarf, a hole in its thumb",
+              "because": "hung one blue glove, with a hole in the thumb"
+            },
+            {
+              "page": 20,
+              "spot": "trees-front",
+              "facing": "",
+              "value": "hanging on a peg on the spare line",
+              "because": "a blue glove, a striped sock and a very small hat hung there"
+            }
+          ]
+        },
+        {
+          "subject": "the man with the big brown dog",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 6,
+              "spot": "path-middle",
+              "facing": "left",
+              "value": "just right of Odile and Grandpa",
+              "because": "a tall man with a big brown dog"
+            },
+            {
+              "page": 7,
+              "spot": "away",
+              "facing": "",
+              "value": "gone from the picture",
+              "because": "Next Odile asked a girl"
+            }
+          ]
+        },
+        {
+          "subject": "the man with the big brown dog",
+          "aspect": "holds",
+          "steps": [
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "holds both gloved hands up, the lead looped round one wrist",
+              "because": "He held up two gloved hands"
+            }
+          ]
+        },
+        {
+          "subject": "the big brown dog",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 6,
+              "spot": "path-middle",
+              "facing": "left",
+              "value": "on its lead at the man's feet, just left of him",
+              "because": "The big dog held up one paw"
+            },
+            {
+              "page": 7,
+              "spot": "away",
+              "facing": "",
+              "value": "gone from the picture",
+              "because": "Next Odile asked a girl"
+            }
+          ]
+        },
+        {
+          "subject": "the big brown dog",
+          "aspect": "state",
+          "steps": [
+            {
+              "page": 6,
+              "spot": "",
+              "facing": "",
+              "value": "sitting with one paw held up, like a real dog",
+              "because": "held up one paw"
+            }
+          ]
+        },
+        {
+          "subject": "the girl on the scooter",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 7,
+              "spot": "path-middle",
+              "facing": "left",
+              "value": "stopped on her scooter just right of Odile",
+              "because": "a girl on a scooter"
+            },
+            {
+              "page": 8,
+              "spot": "away",
+              "facing": "",
+              "value": "gone from the picture",
+              "because": "Nobody else was about"
+            }
+          ]
+        },
+        {
+          "subject": "the girl on the scooter",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 7,
+              "spot": "",
+              "facing": "",
+              "value": "wears a warm coat and two purple mittens, holding both handlebars",
+              "because": "two purple mittens"
+            }
+          ]
+        },
+        {
+          "subject": "the duck",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 10,
+              "spot": "park",
+              "facing": "right",
+              "value": "on the grass between the pond and Odile, looking at the mitten",
+              "because": "A duck came up from the pond"
+            }
+          ]
+        },
+        {
+          "subject": "the very small boy",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 18,
+              "spot": "path-middle",
+              "facing": "right",
+              "value": "high on the shoulders of the tall man in the green coat",
+              "because": "high up on the shoulders of a tall man"
+            },
+            {
+              "page": 20,
+              "spot": "away",
+              "facing": "",
+              "value": "gone from the picture",
+              "because": "That week"
+            }
+          ]
+        },
+        {
+          "subject": "the very small boy",
+          "aspect": "moves",
+          "steps": [
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "rides sitting on the tall man's shoulders",
+              "because": "high up on the shoulders"
+            }
+          ]
+        },
+        {
+          "subject": "the very small boy",
+          "aspect": "wears",
+          "steps": [
+            {
+              "page": 18,
+              "spot": "",
+              "facing": "",
+              "value": "wears a blue padded coat and two yellow mittens with a red button on each, one on each hand, held up waving",
+              "because": "two yellow mittens with red buttons"
+            },
+            {
+              "page": 19,
+              "spot": "",
+              "facing": "",
+              "value": "wears a blue padded coat and two yellow mittens with a red button on each, one on each hand",
+              "because": "Odile looked along the scarf"
+            }
+          ]
+        },
+        {
+          "subject": "the tall man in the green coat",
+          "aspect": "where",
+          "steps": [
+            {
+              "page": 18,
+              "spot": "path-middle",
+              "facing": "right",
+              "value": "walking, carrying the boy on his shoulders",
+              "because": "a tall man in a green coat"
+            },
+            {
+              "page": 20,
+              "spot": "away",
+              "facing": "",
+              "value": "gone from the picture",
+              "because": "That week"
+            }
+          ]
+        }
+      ]
+    },
+    "setPlate": null,
+    "references": null,
+    "bookCheckKey": "bb8ba3bc233d473d9623978525e488b2",
+    "bookCheck": null
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "It was windy washing day. Odile loved handing up the pegs, one sock, one peg, while Grandpa hung the socks. Every sock waved and not one blew away.",
+      "scene": {
+        "action": "Odile, at the washing line just left of Grandpa, hands up a wooden peg; Grandpa hangs a sock. Socks wave in the wind.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The narrow back garden on a bright windy autumn morning.",
+        "mood": "Bright, blowy and cheerful",
+        "framing": "Small airy vignette floating on the page, from the side and a little above,...",
+        "mustShow": [
+          "Odile handing a peg up to Grandpa",
+          "Grandpa hanging a sock on the washing line",
+          "several socks waving on the line"
+        ],
+        "continuity": "Socks on the line blow sideways in the wind but stay pegged.",
+        "place": "garden",
+        "plan": {
+          "lines": [
+            "Odile: on the grass under the middle of the washing line, right of the door, at the washing line, just left of Grandpa, handing up pegs; on her own feet, no bike, no scooter; holds up a wooden peg in her green-mittened hand; wears their usual outfit from the character sheet.",
+            "Grandpa: on the grass under the middle of the washing line, right of the door, at the washing line, just right of Odile, hanging socks; holds a sock up to the washing line; wears their usual outfit from the character sheet.",
+            "The two pegs: on the grass under the middle of the washing line, right of the door, on the washing line and in Odile's hand.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "The washing was all hung, so Odile pulled on her boots, her two green mittens and her long red scarf. She put the last two pegs in her coat pocket. Then she and Grandpa walked to the park.",
+      "scene": {
+        "action": "Odile stands under the washing line just left of Grandpa, pulling on her boots, green mittens and red scarf, two pegs in her coat pocket. The line is full of washing.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)",
+          "the tall man in the green coat"
+        ],
+        "setting": "The back garden, the washing line full.",
+        "mood": "Cozy and ready to go",
+        "framing": "Small airy vignette, medium distance, space around.",
+        "mustShow": [
+          "Odile with the long red scarf around her neck",
+          "green mittens on both hands",
+          "two pegs in her coat pocket"
+        ],
+        "continuity": "The washing line is full of waving washing.",
+        "place": "garden",
+        "plan": {
+          "lines": [
+            "Odile: on the grass under the middle of the washing line, right of the door, at the washing line, just left of Grandpa, handing up pegs; on her own feet, no bike, no scooter; holds nothing, two pegs in her coat pocket; wears their usual outfit from the character sheet.",
+            "Grandpa: on the grass under the middle of the washing line, right of the door, at the washing line, just right of Odile, hanging socks; holds nothing; wears their usual outfit from the character sheet.",
+            "The red scarf: at back garden, around Odile's neck.",
+            "The two pegs: at back garden, in Odile's coat pocket.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile now holds nothing, two pegs in her coat pocket (before: holds up a wooden peg in her green-mittened hand).",
+            "Grandpa now holds nothing (before: holds a sock up to the washing line).",
+            "New on this page: The red scarf, at back garden, around Odile's neck.",
+            "The two pegs is now at back garden, in Odile's coat pocket (on the page before: on the grass under the middle of the washing line, right of the door, on the washing line and in Odile's hand)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "The park had a duck pond, a green bench, and two skinny trees standing side by side near the gate. The wind was busy there too. It rolled the leaves along the gravel path.",
+      "scene": {
+        "action": "Odile and Grandpa walk right along the gravel path in the park, Odile left of Grandpa. Leaves roll along the path. The pond is at far left, the green bench behind the path, the two skinny trees at right.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The park on a bright windy autumn day.",
+        "mood": "Breezy, bright and welcoming",
+        "framing": "Small airy vignette from the side and a little above, wide enough to show...",
+        "mustShow": [
+          "the duck pond at the left",
+          "the green bench",
+          "two skinny trees side by side near the gate",
+          "leaves rolling along the gravel path"
+        ],
+        "continuity": "Wind blows leaves along the path.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the gravel path in the open middle, right of the bench, walking along the gravel path, just left of Grandpa, facing right; on her own feet, no bike, no scooter; holds nothing, two pegs in her coat pocket; wears their usual outfit from the character sheet.",
+            "Grandpa: on the gravel path in the open middle, right of the bench, walking just right of Odile, facing right; holds nothing; wears their usual outfit from the character sheet.",
+            "The red scarf: at the park, around Odile's neck.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile is now on the gravel path in the open middle, right of the bench, walking along the gravel path, just left of Grandpa, facing right (on the page before: on the grass under the middle of the washing line, right of the door, at the washing line, just left of Grandpa, handing up pegs).",
+            "Grandpa is now on the gravel path in the open middle, right of the bench, walking just right of Odile, facing right (on the page before: on the grass under the middle of the washing line, right of the door, at the washing line, just right of Odile, hanging socks).",
+            "The red scarf is now at the park, around Odile's neck (on the page before: at back garden, around Odile's neck)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "On the path, among the rolling leaves, lay one small yellow mitten with a red button. Odile looked under the leaves for another one. There was only the one.",
+      "scene": {
+        "action": "On the path in the middle, Odile bends over among rolling leaves beside one small yellow mitten with a red button, looking under the leaves. Grandpa stands just right of her.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The gravel path in the park.",
+        "mood": "Curious",
+        "framing": "Small airy vignette, closer, from the side and a little above.",
+        "mustShow": [
+          "one small yellow mitten with one red button lying on the path",
+          "Odile looking under the leaves",
+          "no second mitten"
+        ],
+        "continuity": "Leaves roll over the gravel.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the gravel path in the open middle, right of the bench, bending over the mitten, just left of Grandpa; on her own feet, no bike, no scooter; holds nothing, two pegs in her coat pocket; wears their usual outfit from the character sheet.",
+            "Grandpa: on the gravel path in the open middle, right of the bench, walking just right of Odile, facing right; holds nothing; wears their usual outfit from the character sheet.",
+            "The yellow mitten: on the gravel path in the open middle, right of the bench, lying on the gravel among the rolling leaves.",
+            "The red scarf: at the park, around Odile's neck.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile is now on the gravel path in the open middle, right of the bench, bending over the mitten, just left of Grandpa (on the page before: on the gravel path in the open middle, right of the bench, walking along the gravel path, just left of Grandpa, facing right).",
+            "New on this page: The yellow mitten, on the gravel path in the open middle, right of the bench, lying on the gravel among the rolling leaves."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "It was much too small for Odile. It was still a little bit warm inside. Somebody, somewhere, had one cold hand. \"I'll find whose it is,\" said Odile.",
+      "scene": {
+        "action": "Odile holds up the small yellow mitten in her hand, next to her bigger green mittened hand, thoughtful. Grandpa stands just right of her.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The gravel path in the park.",
+        "mood": "Warm and determined",
+        "framing": "Small airy vignette, close medium shot.",
+        "mustShow": [
+          "the yellow mitten with one red button, much smaller than Odile's hand",
+          "Odile holding it",
+          "Odile looking determined"
+        ],
+        "continuity": "Leaves blow past.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the gravel path in the open middle, right of the bench, bending over the mitten, just left of Grandpa; on her own feet, no bike, no scooter; holds the small yellow mitten in her hand; wears their usual outfit from the character sheet.",
+            "Grandpa: on the gravel path in the open middle, right of the bench, walking just right of Odile, facing right; holds nothing; wears their usual outfit from the character sheet.",
+            "The yellow mitten: on the gravel path in the open middle, right of the bench, in Odile's hand.",
+            "The red scarf: at the park, around Odile's neck.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile now holds the small yellow mitten in her hand (before: holds nothing, two pegs in her coat pocket).",
+            "The yellow mitten is now on the gravel path in the open middle, right of the bench, in Odile's hand (on the page before: on the gravel path in the open middle, right of the bench, lying on the gravel among the rolling leaves)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "Odile asked a tall man with a big brown dog if he had lost a mitten. He held up two gloved hands. The big dog held up one paw.",
+      "scene": {
+        "action": "On the path, Odile, holding the yellow mitten, looks up at the tall man with the big brown dog, just right of her. He holds up two gloved hands; the dog sits with one paw raised. Grandpa stands beside, just right of the dog and man's side.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)",
+          "The man with the big brown dog (a tall man)",
+          "The big brown dog (a big shaggy brown dog)"
+        ],
+        "setting": "The gravel path in the park.",
+        "mood": "Friendly and funny",
+        "framing": "Small airy vignette, medium shot, showing everyone's full figure.",
+        "mustShow": [
+          "the man holding up two black-gloved hands",
+          "the big shaggy brown dog on a lead holding up one paw",
+          "Odile holding the yellow mitten"
+        ],
+        "continuity": "The dog is a real dog, acting naturally.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the gravel path in the open middle, right of the bench, just left of the man with the big brown dog, facing right; on her own feet, no bike, no scooter; holds the small yellow mitten in her hand; wears their usual outfit from the character sheet.",
+            "The man with the big brown dog: on the gravel path in the open middle, right of the bench, just right of Odile and Grandpa, facing left; holds both gloved hands up, the lead looped round one wrist.",
+            "Grandpa: on the gravel path in the open middle, right of the bench, walking just right of Odile, facing right; holds nothing; wears their usual outfit from the character sheet.",
+            "The yellow mitten: on the gravel path in the open middle, right of the bench, in Odile's hand.",
+            "The red scarf: at the park, around Odile's neck.",
+            "The big brown dog: on the gravel path in the open middle, right of the bench, on its lead at the man's feet, just left of him, facing left; sitting with one paw held up, like a real dog.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile is now on the gravel path in the open middle, right of the bench, just left of the man with the big brown dog, facing right (on the page before: on the gravel path in the open middle, right of the bench, bending over the mitten, just left of Grandpa).",
+            "New on this page: The man with the big brown dog, on the gravel path in the open middle, right of the bench, just right of Odile and Grandpa, facing left.",
+            "New on this page: The man with the big brown dog, holds both gloved hands up, the lead looped round one wrist.",
+            "New on this page: The big brown dog, on the gravel path in the open middle, right of the bench, on its lead at the man's feet, just left of him, facing left.",
+            "New on this page: The big brown dog, sitting with one paw held up, like a real dog."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "Next Odile asked a girl on a scooter. The girl had two purple mittens, and she needed them both for steering.",
+      "scene": {
+        "action": "Odile, holding the yellow mitten, faces a girl stopped on her scooter just right of her. The girl's two purple mittens grip the handlebars. Grandpa stands behind just right of Odile.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)",
+          "The girl on the scooter (a girl on a scooter)"
+        ],
+        "setting": "The gravel path in the park.",
+        "mood": "Friendly",
+        "framing": "Small airy vignette, medium shot.",
+        "mustShow": [
+          "the girl on a scooter",
+          "two purple mittens on the handlebars",
+          "Odile holding the yellow mitten"
+        ],
+        "continuity": "Leaves roll past.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the gravel path in the open middle, right of the bench, just left of the girl on the scooter, facing right; on her own feet, no bike, no scooter; holds the small yellow mitten in her hand; wears their usual outfit from the character sheet.",
+            "The girl on the scooter: on the gravel path in the open middle, right of the bench, stopped on her scooter just right of Odile, facing left; wears a warm coat and two purple mittens, holding both handlebars.",
+            "Grandpa: on the gravel path in the open middle, right of the bench, walking just right of Odile, facing right; holds nothing; wears their usual outfit from the character sheet.",
+            "The yellow mitten: on the gravel path in the open middle, right of the bench, in Odile's hand.",
+            "The red scarf: at the park, around Odile's neck.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [
+            "the man with the big brown dog (gone from the picture)",
+            "the big brown dog (gone from the picture)"
+          ],
+          "changed": [
+            "Odile is now on the gravel path in the open middle, right of the bench, just left of the girl on the scooter, facing right (on the page before: on the gravel path in the open middle, right of the bench, just left of the man with the big brown dog, facing right).",
+            "New on this page: The girl on the scooter, on the gravel path in the open middle, right of the bench, stopped on her scooter just right of Odile, facing left.",
+            "New on this page: The girl on the scooter, wears a warm coat and two purple mittens, holding both handlebars.",
+            "The man with the big brown dog has left the picture (gone from the picture).",
+            "The big brown dog has left the picture (gone from the picture)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "Nobody else was about. Odile put the yellow mitten on the green bench, where its owner would see it, and gave it a pat.",
+      "scene": {
+        "action": "Odile stands in front of the green bench and pats the yellow mitten lying on the bench seat. Grandpa stands just right of her. Nobody else is about.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The park near the green bench.",
+        "mood": "Hopeful and quiet",
+        "framing": "Small airy vignette, medium shot from the side and a little above.",
+        "mustShow": [
+          "the yellow mitten with a red button on the green bench",
+          "Odile patting it",
+          "nobody else in the park"
+        ],
+        "continuity": "The path is empty of others.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: at the green bench, right of the grass strip, standing in front of the green bench, facing right; on her own feet, no bike, no scooter; holds nothing, one hand resting on the mitten; wears their usual outfit from the character sheet.",
+            "Grandpa: at the green bench, right of the grass strip, just right of Odile, facing right; holds nothing; wears their usual outfit from the character sheet.",
+            "The yellow mitten: at the green bench, right of the grass strip, lying on the green bench seat.",
+            "The red scarf: at the park, around Odile's neck.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [
+            "the girl on the scooter (gone from the picture)"
+          ],
+          "changed": [
+            "Odile moved left, from \"on the gravel path in the open middle, right of the bench\" to \"at the green bench, right of the grass strip\".",
+            "Odile now holds nothing, one hand resting on the mitten (before: holds the small yellow mitten in her hand).",
+            "Grandpa moved left, from \"on the gravel path in the open middle, right of the bench\" to \"at the green bench, right of the grass strip\".",
+            "The yellow mitten moved left, from \"on the gravel path in the open middle, right of the bench\" to \"at the green bench, right of the grass strip\".",
+            "The girl on the scooter has left the picture (gone from the picture)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "Whoosh, went the wind. Off the bench went the mitten, over the path, hop, hop, hop, straight toward the pond. Odile ran after it, with Grandpa close behind.",
+      "scene": {
+        "action": "The yellow mitten hops over the gravel path to the left toward the pond, not yet at the grass. Odile runs left after it, and Grandpa runs just right of her. The pond is at far left, well ahead.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The park path between the bench and the pond.",
+        "mood": "Lively and blowy",
+        "framing": "Small airy vignette, wide enough to show the bench, the mitten and the pond.",
+        "mustShow": [
+          "the mitten hopping over the path toward the pond",
+          "Odile running after it",
+          "Grandpa close behind her"
+        ],
+        "continuity": "Leaves whirl in the wind.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: at the green bench, right of the grass strip, running left after the mitten toward the pond, facing left; runs on her own feet; holds nothing, arms out as she runs; wears their usual outfit from the character sheet.",
+            "Grandpa: at the green bench, right of the grass strip, just right of Odile, close behind her, facing left; holds nothing; wears their usual outfit from the character sheet.",
+            "The yellow mitten: at the park, hopping over the path toward the pond, not yet on the grass.",
+            "The red scarf: at the park, around Odile's neck.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile is now at the green bench, right of the grass strip, running left after the mitten toward the pond, facing left (on the page before: at the green bench, right of the grass strip, standing in front of the green bench, facing right).",
+            "Odile now runs on her own feet (before: on her own feet, no bike, no scooter).",
+            "Odile now holds nothing, arms out as she runs (before: holds nothing, one hand resting on the mitten).",
+            "Grandpa is now at the green bench, right of the grass strip, just right of Odile, close behind her, facing left (on the page before: at the green bench, right of the grass strip, just right of Odile, facing right).",
+            "The yellow mitten is now at the park, hopping over the path toward the pond, not yet on the grass (on the page before: at the green bench, right of the grass strip, lying on the green bench seat)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "Odile stopped it with her boot on the grass beside the path, well before the water. A duck came up from the pond. It looked at the mitten. It looked at Odile.",
+      "scene": {
+        "action": "Odile stands on the grass beside the path with one boot on the yellow mitten, far from the water. Grandpa stands just right of her. A duck has come up onto the grass between the pond and Odile, looking at the mitten.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)",
+          "The duck (a real brown and green duck)"
+        ],
+        "setting": "The grass strip beside the path, with the pond at far left.",
+        "mood": "Relieved and funny",
+        "framing": "Small airy vignette, wide enough to show a clear gap of grass between Odile...",
+        "mustShow": [
+          "Odile's boot on the mitten on the grass",
+          "a wide stretch of grass between Odile and the pond water",
+          "the duck looking at the mitten"
+        ],
+        "continuity": "The duck acts like a real duck.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the short grass beside the path, a good way right of the pond's edge, standing with one boot on the mitten, far from the water, facing left; stands on her own feet; holds nothing, arms out as she runs; wears their usual outfit from the character sheet.",
+            "The duck: at the park, on the grass between the pond and Odile, looking at the mitten, facing right.",
+            "Grandpa: on the short grass beside the path, a good way right of the pond's edge, just right of Odile, facing left; holds nothing; wears their usual outfit from the character sheet.",
+            "The yellow mitten: on the short grass beside the path, a good way right of the pond's edge, caught under Odile's boot on the grass, far from the water.",
+            "The red scarf: at the park, around Odile's neck.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile moved left, from \"at the green bench, right of the grass strip\" to \"on the short grass beside the path, a good way right of the pond's edge\".",
+            "Odile now stands on her own feet (before: runs on her own feet).",
+            "New on this page: The duck, at the park, on the grass between the pond and Odile, looking at the mitten, facing right.",
+            "Grandpa moved left, from \"at the green bench, right of the grass strip\" to \"on the short grass beside the path, a good way right of the pond's edge\".",
+            "The yellow mitten is now on the short grass beside the path, a good way right of the pond's edge, caught under Odile's boot on the grass, far from the water (on the page before: at the park, hopping over the path toward the pond, not yet on the grass)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "Odile put the mitten back on the bench, and found a stone to put on top. Now it couldn't blow away. Now nobody could see it, either.",
+      "scene": {
+        "action": "Odile puts a flat grey stone on top of the yellow mitten on the green bench, hiding it. Grandpa stands just right of her.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The park at the green bench.",
+        "mood": "Thoughtful and a little funny",
+        "framing": "Small airy vignette, medium close shot.",
+        "mustShow": [
+          "a flat grey stone on the bench",
+          "the mitten hidden under the stone",
+          "Odile placing the stone"
+        ],
+        "continuity": "Leaves blow past the bench.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: at the green bench, right of the grass strip, standing at the green bench, facing right; stands on her own feet; holds a flat grey stone; wears their usual outfit from the character sheet.",
+            "Grandpa: at the green bench, right of the grass strip, standing just right of Odile, facing right; holds nothing; wears their usual outfit from the character sheet.",
+            "The yellow mitten: at the green bench, right of the grass strip, on the bench under a flat grey stone, hidden from view.",
+            "The red scarf: at the park, around Odile's neck.",
+            "The duck: at the park, on the grass between the pond and Odile, looking at the mitten, facing right.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile moved right, from \"on the short grass beside the path, a good way right of the pond's edge\" to \"at the green bench, right of the grass strip\", and turned to face right.",
+            "Odile now holds a flat grey stone (before: holds nothing, arms out as she runs).",
+            "Grandpa moved right, from \"on the short grass beside the path, a good way right of the pond's edge\" to \"at the green bench, right of the grass strip\", and turned to face right.",
+            "The yellow mitten moved right, from \"on the short grass beside the path, a good way right of the pond's edge\" to \"at the green bench, right of the grass strip\"."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "Odile sat down to think, and put both hands in her coat pockets. In one pocket there were two wooden pegs.",
+      "scene": {
+        "action": "Odile sits on the green bench with both hands in her coat pockets, thinking. Grandpa stands just right of her. One pocket has two wooden pegs peeking out.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)",
+          "the tall man in the green coat"
+        ],
+        "setting": "The park at the green bench.",
+        "mood": "Quiet and thoughtful",
+        "framing": "Small airy vignette, medium shot.",
+        "mustShow": [
+          "Odile sitting on the green bench",
+          "both hands in her coat pockets",
+          "two wooden pegs in a pocket"
+        ],
+        "continuity": "Leaves drift past.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: at the green bench, right of the grass strip, sitting on the green bench; stands on her own feet; holds nothing, both hands in her coat pockets; wears their usual outfit from the character sheet.",
+            "Grandpa: at the green bench, right of the grass strip, standing just right of Odile, facing right; holds nothing; wears their usual outfit from the character sheet.",
+            "The yellow mitten: at the green bench, right of the grass strip, on the bench under a flat grey stone, hidden from view.",
+            "The red scarf: at the park, around Odile's neck.",
+            "The duck: at the park, on the grass between the pond and Odile, looking at the mitten, facing right.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile is now at the green bench, right of the grass strip, sitting on the green bench (on the page before: at the green bench, right of the grass strip, standing at the green bench, facing right).",
+            "Odile now holds nothing, both hands in her coat pockets (before: holds a flat grey stone)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "Odile looked at the two pegs. She looked at the two skinny trees, side by side, and then down at her long red scarf.",
+      "scene": {
+        "action": "Odile stands on the path, holding the two pegs, and looks toward the two skinny trees at the right, then her long red scarf around her neck.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The park path near the trees.",
+        "mood": "Idea dawning",
+        "framing": "Small airy vignette, medium shot from the side and a little above, with the...",
+        "mustShow": [
+          "two wooden pegs in Odile's hand",
+          "two skinny trees side by side",
+          "the long red scarf around her neck"
+        ],
+        "continuity": "Leaves blow past.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: at the green bench, right of the grass strip, sitting on the green bench; stands on her own feet; holds nothing, both hands in her coat pockets; wears their usual outfit from the character sheet.",
+            "Grandpa: at the green bench, right of the grass strip, standing just right of Odile, facing right; holds nothing; wears their usual outfit from the character sheet.",
+            "The yellow mitten: at the green bench, right of the grass strip, on the bench under a flat grey stone, hidden from view.",
+            "The red scarf: at the park, around Odile's neck.",
+            "The duck: at the park, on the grass between the pond and Odile, looking at the mitten, facing right.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": []
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Odile took off her scarf. She tied one end to one tree, and the other end to the other tree. Grandpa held the knot while she pulled it tight.",
+      "scene": {
+        "action": "Odile, neck bare, ties the red scarf from one skinny tree to the other while Grandpa, just right of her, holds the knot.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The path in front of the two trees by the gate.",
+        "mood": "Busy and determined",
+        "framing": "Small airy vignette, medium shot, the whole of both trees visible.",
+        "mustShow": [
+          "the red scarf tied between the two trees",
+          "Odile's neck bare",
+          "Grandpa holding the knot"
+        ],
+        "continuity": "The red scarf stretches tight and waves slightly in the wind.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the path just in front of the two skinny trees, at the right by the gate, standing in front of the two trees, tying the scarf, facing right; stands on her own feet; holds the red scarf, tying its ends to the trees; wears a teal padded coat, gray trousers, brown lace-up boots and green mittens, with a bare neck and no scarf.",
+            "Grandpa: on the path just in front of the two skinny trees, at the right by the gate, just right of Odile, holding the knot, facing right; holds the knot of the scarf; wears their usual outfit from the character sheet.",
+            "The yellow mitten: at the green bench, right of the grass strip, on the bench under a flat grey stone, hidden from view.",
+            "The red scarf: on the path just in front of the two skinny trees, at the right by the gate, tied tight between the two trees, stretched straight across.",
+            "The duck: at the park, on the grass between the pond and Odile, looking at the mitten, facing right.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile moved right, from \"at the green bench, right of the grass strip\" to \"on the path just in front of the two skinny trees, at the right by the gate\", and turned to face right.",
+            "Odile now holds the red scarf, tying its ends to the trees (before: holds nothing, both hands in her coat pockets).",
+            "Odile now wears a teal padded coat, gray trousers, brown lace-up boots and green mittens, with a bare neck and no scarf (before: wears their usual outfit from the character sheet).",
+            "Grandpa moved right, from \"at the green bench, right of the grass strip\" to \"on the path just in front of the two skinny trees, at the right by the gate\".",
+            "Grandpa now holds the knot of the scarf (before: holds nothing).",
+            "The red scarf is now on the path just in front of the two skinny trees, at the right by the gate, tied tight between the two trees, stretched straight across (on the page before: at the park, around Odile's neck)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Up went the yellow mitten, with a peg to hold it. Odile clipped the other peg beside it. The wind blew and blew. The mitten waved and waved, and it did not go anywhere at all.",
+      "scene": {
+        "action": "Odile stands in front of the trees, turned three-quarters to show her bare neck, and clips the second peg beside one yellow mitten pegged on the red scarf stretched straight between the two trees. The mitten waves in the wind.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The path in front of the two trees by the gate.",
+        "mood": "Bright and joyful",
+        "framing": "Small airy vignette, medium shot, both trees and the whole scarf in view,...",
+        "mustShow": [
+          "a red scarf stretched tight between two trees",
+          "exactly one yellow mitten with a red button hanging from the scarf",
+          "Odile's neck bare with no scarf",
+          "the second peg clipped beside the mitten"
+        ],
+        "continuity": "Wind blows the mitten but the peg holds it.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the path just in front of the two skinny trees, at the right by the gate, standing in front of the two trees, tying the scarf, facing right; stands on her own feet; holds a peg, clipping it to the scarf; wears a teal padded coat, gray trousers, brown lace-up boots and green mittens, with a bare neck and no scarf.",
+            "Grandpa: on the path just in front of the two skinny trees, at the right by the gate, just right of Odile, holding the knot, facing right; holds nothing; wears their usual outfit from the character sheet.",
+            "The yellow mitten: on the path just in front of the two skinny trees, at the right by the gate, pegged with one peg to the red scarf between the trees, the only mitten hanging there.",
+            "The red scarf: on the path just in front of the two skinny trees, at the right by the gate, tied tight between the two trees, stretched straight across.",
+            "The two pegs: on the path just in front of the two skinny trees, at the right by the gate, one clipped on the scarf holding the yellow mitten, the other clipped on the scarf beside it, empty.",
+            "The duck: at the park, on the grass between the pond and Odile, looking at the mitten, facing right.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile now holds a peg, clipping it to the scarf (before: holds the red scarf, tying its ends to the trees).",
+            "Grandpa now holds nothing (before: holds the knot of the scarf).",
+            "The yellow mitten moved right, from \"at the green bench, right of the grass strip\" to \"on the path just in front of the two skinny trees, at the right by the gate\".",
+            "The two pegs is now on the path just in front of the two skinny trees, at the right by the gate, one clipped on the scarf holding the yellow mitten, the other clipped on the scarf beside it, empty (on the page before: at back garden, in Odile's coat pocket)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Odile went home with a chilly neck. From the gate she could still see it, a small yellow wave between the trees.",
+      "scene": {
+        "action": "Odile, neck bare, walks left along the path with Grandpa just right of her, looking back over her shoulder at the two trees at the right with a small yellow mitten waving on the red scarf.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The park path near the gate.",
+        "mood": "Chilly, cozy, proud",
+        "framing": "Small airy vignette, wide enough to show the trees with the scarf and mitten...",
+        "mustShow": [
+          "a small yellow wave of mitten on the scarf between the trees",
+          "Odile's bare neck",
+          "Odile looking back"
+        ],
+        "continuity": "Leaves roll along the path.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the gravel path in the open middle, right of the bench, walking home, looking back over her shoulder, facing left; walks on her own feet; holds nothing; wears a teal padded coat, gray trousers, brown lace-up boots and green mittens, with a bare neck and no scarf.",
+            "Grandpa: on the gravel path in the open middle, right of the bench, walking just right of Odile, facing left; holds nothing; wears their usual outfit from the character sheet.",
+            "The yellow mitten: on the path just in front of the two skinny trees, at the right by the gate, pegged with one peg to the red scarf between the trees, the only mitten hanging there.",
+            "The red scarf: on the path just in front of the two skinny trees, at the right by the gate, tied tight between the two trees, stretched straight across.",
+            "The two pegs: on the path just in front of the two skinny trees, at the right by the gate, one clipped on the scarf holding the yellow mitten, the other clipped on the scarf beside it, empty.",
+            "The duck: at the park, on the grass between the pond and Odile, looking at the mitten, facing right.",
+            "The sky and light: bright windy autumn morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile moved left, from \"on the path just in front of the two skinny trees, at the right by the gate\" to \"on the gravel path in the open middle, right of the bench\", and turned to face left.",
+            "Odile now walks on her own feet (before: stands on her own feet).",
+            "Odile now holds nothing (before: holds a peg, clipping it to the scarf).",
+            "Grandpa moved left, from \"on the path just in front of the two skinny trees, at the right by the gate\" to \"on the gravel path in the open middle, right of the bench\", and turned to face left."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "Next morning Odile ran all the way to the park, and Grandpa followed with a coil of spare line over his arm. The red scarf was still tied between the trees, and the yellow mitten was gone.",
+      "scene": {
+        "action": "Odile runs right along the path, a few steps ahead of Grandpa who follows with a coil of spare line over his arm. The red scarf is still tied between the trees with two empty pegs, and the yellow mitten is gone.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The park path on a bright windy next morning.",
+        "mood": "Eager and breezy",
+        "framing": "Small airy vignette, wide enough to show the trees and scarf at the right.",
+        "mustShow": [
+          "the red scarf still tied between the trees",
+          "the two pegs empty, no yellow mitten",
+          "Grandpa with a coil of spare line over his arm"
+        ],
+        "continuity": "Leaves blow across the path.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the gravel path in the open middle, right of the bench, running toward the trees, ahead of Grandpa, facing right; runs on her own feet; holds nothing; wears a teal padded coat, gray trousers, brown lace-up boots and green mittens, with a bare neck and no scarf.",
+            "Grandpa: on the gravel path in the open middle, right of the bench, a few steps left of Odile, following her, facing right; carries a coil of spare line over his arm; wears their usual outfit from the character sheet.",
+            "The red scarf: on the path just in front of the two skinny trees, at the right by the gate, tied tight between the two trees, stretched straight across.",
+            "The two pegs: on the path just in front of the two skinny trees, at the right by the gate, one clipped on the scarf holding the yellow mitten, the other clipped on the scarf beside it, empty.",
+            "The duck: at the park, on the grass between the pond and Odile, looking at the mitten, facing right.",
+            "The sky and light: bright windy autumn next morning, clear blue sky, crisp golden light."
+          ],
+          "away": [
+            "the yellow mitten (gone)"
+          ],
+          "changed": [
+            "Odile is now on the gravel path in the open middle, right of the bench, running toward the trees, ahead of Grandpa, facing right (on the page before: on the gravel path in the open middle, right of the bench, walking home, looking back over her shoulder, facing left).",
+            "Odile now runs on her own feet (before: walks on her own feet).",
+            "Grandpa is now on the gravel path in the open middle, right of the bench, a few steps left of Odile, following her, facing right (on the page before: on the gravel path in the open middle, right of the bench, walking just right of Odile, facing left).",
+            "Grandpa now carries a coil of spare line over his arm (before: holds nothing).",
+            "The yellow mitten has left the picture (gone).",
+            "The sky and light now: bright windy autumn next morning, clear blue sky, crisp golden light (before: bright windy autumn morning, clear blue sky, crisp golden light)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "A very small boy came by, high up on the shoulders of a tall man in a green coat. The boy had two yellow mittens with red buttons, and he waved them both.",
+      "scene": {
+        "action": "The very small boy sits high on the shoulders of the tall man in the green coat, who walks right along the path. The boy waves two yellow mittens, one on each hand, held up. Odile and Grandpa stand by the trees, looking toward them.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)",
+          "The very small boy (a boy of about two)",
+          "The tall man in the green coat (a tall man)"
+        ],
+        "setting": "The path in front of the two trees by the gate.",
+        "mood": "Joyful, surprised",
+        "framing": "Small airy vignette, wide shot showing the whole man and boy clearly, both...",
+        "mustShow": [
+          "the small boy sitting on the man's shoulders",
+          "two yellow mittens with red buttons, one on each of his hands",
+          "the tall man in the green coat",
+          "the red scarf between the trees behind"
+        ],
+        "continuity": "The red scarf hangs between the trees behind them.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the path just in front of the two skinny trees, at the right by the gate, standing in front of the trees, looking at the boy, facing left; stands on her own feet; holds nothing; wears a teal padded coat, gray trousers, brown lace-up boots and green mittens, with a bare neck and no scarf.",
+            "The very small boy: on the gravel path in the open middle, right of the bench, high on the shoulders of the tall man in the green coat, facing right; rides sitting on the tall man's shoulders; wears a blue padded coat and two yellow mittens with a red button on each, one on each hand, held up waving.",
+            "The tall man in the green coat: on the gravel path in the open middle, right of the bench, walking, carrying the boy on his shoulders, facing right.",
+            "Grandpa: on the path just in front of the two skinny trees, at the right by the gate, just right of Odile, facing left; carries a coil of spare line over his arm; wears their usual outfit from the character sheet.",
+            "The red scarf: on the path just in front of the two skinny trees, at the right by the gate, tied tight between the two trees, stretched straight across.",
+            "The two pegs: on the path just in front of the two skinny trees, at the right by the gate, one clipped on the scarf holding the yellow mitten, the other clipped on the scarf beside it, empty.",
+            "The duck: at the park, on the grass between the pond and Odile, looking at the mitten, facing right.",
+            "The sky and light: bright windy autumn next morning, clear blue sky, crisp golden light."
+          ],
+          "away": [
+            "the yellow mitten (gone)"
+          ],
+          "changed": [
+            "Odile moved right, from \"on the gravel path in the open middle, right of the bench\" to \"on the path just in front of the two skinny trees, at the right by the gate\", and turned to face left.",
+            "Odile now stands on her own feet (before: runs on her own feet).",
+            "New on this page: The very small boy, on the gravel path in the open middle, right of the bench, high on the shoulders of the tall man in the green coat, facing right.",
+            "New on this page: The very small boy, rides sitting on the tall man's shoulders.",
+            "New on this page: The very small boy, wears a blue padded coat and two yellow mittens with a red button on each, one on each hand, held up waving.",
+            "New on this page: The tall man in the green coat, on the gravel path in the open middle, right of the bench, walking, carrying the boy on his shoulders, facing right.",
+            "Grandpa moved right, from \"on the gravel path in the open middle, right of the bench\" to \"on the path just in front of the two skinny trees, at the right by the gate\", and turned to face left."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "Odile looked along the scarf. Somebody had hung one blue glove, with a hole in the thumb, on the other peg. It was waiting for its person.",
+      "scene": {
+        "action": "Odile, neck bare, looks right along the red scarf and sees one blue glove with a hole in its thumb hanging on the second peg. The boy and man stand near on the path. Grandpa stands just right of Odile.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)",
+          "The very small boy (a boy of about two)",
+          "The tall man in the green coat (a tall man)"
+        ],
+        "setting": "The path in front of the two trees by the gate.",
+        "mood": "Curious and gentle",
+        "framing": "Small airy vignette, medium shot with the scarf and glove clear.",
+        "mustShow": [
+          "one blue glove with a hole in the thumb on a peg",
+          "the red scarf between the trees",
+          "Odile's neck bare"
+        ],
+        "continuity": "The blue glove waves in the wind.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the path just in front of the two skinny trees, at the right by the gate, standing in front of the trees, looking along the scarf, facing right; stands on her own feet; holds nothing; wears a teal padded coat, gray trousers, brown lace-up boots and green mittens, with a bare neck and no scarf.",
+            "The very small boy: on the gravel path in the open middle, right of the bench, high on the shoulders of the tall man in the green coat, facing right; rides sitting on the tall man's shoulders; wears a blue padded coat and two yellow mittens with a red button on each, one on each hand.",
+            "The tall man in the green coat: on the gravel path in the open middle, right of the bench, walking, carrying the boy on his shoulders, facing right.",
+            "Grandpa: on the path just in front of the two skinny trees, at the right by the gate, just right of Odile, facing left; carries a coil of spare line over his arm; wears their usual outfit from the character sheet.",
+            "The red scarf: on the path just in front of the two skinny trees, at the right by the gate, tied tight between the two trees, stretched straight across.",
+            "The two pegs: on the path just in front of the two skinny trees, at the right by the gate, one clipped on the scarf, empty, the other holding the blue glove.",
+            "The blue glove: on the path just in front of the two skinny trees, at the right by the gate, hanging on the second peg on the red scarf, a hole in its thumb.",
+            "The duck: at the park, on the grass between the pond and Odile, looking at the mitten, facing right.",
+            "The sky and light: bright windy autumn next morning, clear blue sky, crisp golden light."
+          ],
+          "away": [],
+          "changed": [
+            "Odile is now on the path just in front of the two skinny trees, at the right by the gate, standing in front of the trees, looking along the scarf, facing right (on the page before: on the path just in front of the two skinny trees, at the right by the gate, standing in front of the trees, looking at the boy, facing left).",
+            "The very small boy now wears a blue padded coat and two yellow mittens with a red button on each, one on each hand (before: wears a blue padded coat and two yellow mittens with a red button on each, one on each hand, held up waving).",
+            "The two pegs is now on the path just in front of the two skinny trees, at the right by the gate, one clipped on the scarf, empty, the other holding the blue glove (on the page before: on the path just in front of the two skinny trees, at the right by the gate, one clipped on the scarf holding the yellow mitten, the other clipped on the scarf beside it, empty).",
+            "New on this page: The blue glove, on the path just in front of the two skinny trees, at the right by the gate, hanging on the second peg on the red scarf, a hole in its thumb."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "Odile tied the spare line between the trees, Grandpa held the knot, and she put her red scarf back on. That week a blue glove, a striped sock and a very small hat hung there on pegs. They all waved.",
+      "scene": {
+        "action": "Odile ties a spare line between the two trees while Grandpa, just right of her, holds the knot. Her red scarf is back around her neck. On the line hang a blue glove, a striped sock and a very small hat on pegs, all waving.",
+        "characters": [
+          "Odile (a five-year-old girl)",
+          "Grandpa (an older man, Odile's grandpa)"
+        ],
+        "setting": "The path in front of the two trees by the gate.",
+        "mood": "Happy, proud and blowy",
+        "framing": "Small airy vignette, wide enough to show the whole line between the trees.",
+        "mustShow": [
+          "the spare line tied between the two trees",
+          "a blue glove, a striped sock and a very small hat hanging on pegs",
+          "Odile with the red scarf around her neck"
+        ],
+        "continuity": "All the hanging things wave in the wind.",
+        "place": "park",
+        "plan": {
+          "lines": [
+            "Odile: on the path just in front of the two skinny trees, at the right by the gate, standing in front of the trees, looking along the scarf, facing right; stands on her own feet; holds the spare washing line, tying it between the trees; wears their usual outfit from the character sheet.",
+            "Grandpa: on the path just in front of the two skinny trees, at the right by the gate, just right of Odile, facing left; carries a coil of spare line over his arm and holds the knot of the spare line; wears their usual outfit from the character sheet.",
+            "The red scarf: on the path just in front of the two skinny trees, at the right by the gate, around Odile's neck.",
+            "The two pegs: on the path just in front of the two skinny trees, at the right by the gate, clipped on the spare line, holding a blue glove, a striped sock and a very small hat.",
+            "The blue glove: on the path just in front of the two skinny trees, at the right by the gate, hanging on a peg on the spare line.",
+            "The duck: at the park, on the grass between the pond and Odile, looking at the mitten, facing right.",
+            "The sky and light: bright windy autumn next morning, clear blue sky, crisp golden light."
+          ],
+          "away": [
+            "the very small boy (gone from the picture)",
+            "the tall man in the green coat (gone from the picture)"
+          ],
+          "changed": [
+            "Odile now holds the spare washing line, tying it between the trees (before: holds nothing).",
+            "Odile now wears their usual outfit from the character sheet (before: wears a teal padded coat, gray trousers, brown lace-up boots and green mittens, with a bare neck and no scarf).",
+            "Grandpa now carries a coil of spare line over his arm and holds the knot of the spare line (before: carries a coil of spare line over his arm).",
+            "The red scarf is now on the path just in front of the two skinny trees, at the right by the gate, around Odile's neck (on the page before: on the path just in front of the two skinny trees, at the right by the gate, tied tight between the two trees, stretched straight across).",
+            "The two pegs is now on the path just in front of the two skinny trees, at the right by the gate, clipped on the spare line, holding a blue glove, a striped sock and a very small hat (on the page before: on the path just in front of the two skinny trees, at the right by the gate, one clipped on the scarf, empty, the other holding the blue glove).",
+            "The blue glove is now on the path just in front of the two skinny trees, at the right by the gate, hanging on a peg on the spare line (on the page before: on the path just in front of the two skinny trees, at the right by the gate, hanging on the second peg on the red scarf, a hole in its thumb).",
+            "The very small boy has left the picture (gone from the picture).",
+            "The tall man in the green coat has left the picture (gone from the picture)."
+          ]
+        }
+      },
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.001978,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.21739,
+      "seconds": 105,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.595926,
+      "seconds": 143,
+      "error": null
+    },
+    {
+      "type": "book.artdirect",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.329672,
+      "seconds": 165,
+      "error": null
+    },
+    {
+      "type": "book.set",
+      "status": "queued",
+      "tries": 0,
+      "usd": 0,
+      "seconds": null,
+      "error": null
+    }
+  ]
+}

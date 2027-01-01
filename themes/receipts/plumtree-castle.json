@@ -1,9 +1,9 @@
 {
   "story": "plumtree-castle",
   "kind": "live",
-  "hash": "66f319d91fac656b040eac00dd60e3dbef2ac633c01d60fcb22cc7e884f2573a",
+  "hash": "da82d31ac20e306e3aede6a8bb43cf8ad6194703b6151081d81cd0c3c707b5d7",
   "result": "parked",
-  "commit": "6ef3711ad6d7",
+  "commit": "8e16d14b1657",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {

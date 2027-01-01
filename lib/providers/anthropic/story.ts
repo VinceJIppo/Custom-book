@@ -76,6 +76,9 @@ import {
   PLAN_READ_SYSTEM_PROMPT,
   artDirectionPrompt,
   planReadPrompt,
+  approvedLines,
+  LAST_MEND_SYSTEM_PROMPT,
+  lastMendPrompt,
   lastReadPrompt,
   lastReadSystemPrompt,
   planRepairPrompt,
@@ -217,8 +220,8 @@ const PatchSchema = z.object({
   backCoverBlurb: z.string().max(500),
 });
 type Patch = z.infer<typeof PatchSchema>;
-const WireLastRead = z.object({ mends: z.array(z.object({ page: z.number().int(), sentence: z.string(), problem: z.string(), better: z.string() })) });
-const LastReadSchema = z.object({ mends: z.array(z.object({ page: z.number().int(), sentence: z.string().max(600), problem: z.string().max(600), better: z.string().max(600) })).max(20) });
+const WireStops = z.object({ stops: z.array(z.object({ page: z.number().int(), sentence: z.string(), question: z.string() })) });
+const WireMends = z.object({ mends: z.array(z.object({ page: z.number().int(), sentence: z.string(), better: z.string() })) });
 const WireEditor = z.object({
   verdict: z.enum(["pass", "revise"]),
   overall: z.string(),
@@ -876,38 +879,36 @@ export class AnthropicStoryProvider implements StoryProvider {
     };
     const PROSE = ["draft", "rewrite"];
     /**
-     * The finished words are read aloud once more by someone who looks only for sentences that make a listener stop,
-     * and only those sentences change. Read again once when something was mended. Whatever goes wrong here leaves the
-     * words as they are.
+     * The finished words are read aloud once more by someone who never saw the plan and only says where they stopped.
+     * Then just those sentences are mended, never one the story's maker approved as it sounds. Whatever goes wrong
+     * here leaves the words as they are.
      */
     const lastRead = async () => {
       if (!this.lastReader) return;
+      await opts.onStage?.("polishing");
       const faults = (pages: Manuscript["pages"]) => {
         const m = { ...manuscript, pages };
         return slipsIn(m).length + verse(pages, proseCtx).length + familyNameIssues(open(pages), ctx, notes).length + agesIn(m).length;
       };
-      for (let round = 1; round <= 2; round++) {
-        await opts.onStage?.("polishing");
-        const found = await extra("The last read", () =>
-          run(
-            this.lastReader!.generate({
-              label: "last read",
-              system: lastReadSystemPrompt(ctx.options.readingLevel),
-              build: () => lastReadPrompt(ctx, outline, manuscript.pages),
-              wire: WireLastRead,
-              schema: LastReadSchema,
-              maxTokens: MAX_TOKENS.lastRead,
-              effort: this.effortFor("lastRead", this.lightEffort),
-            }),
-          ),
-        );
-        if (!found) break;
-        const wanted = found.mends.filter((m) => !isOpeningPage(ctx.opening, m.page)).map((m) => ({ ...m, better: cleanStoryText(m.better) }));
-        const mended = mendSentences(manuscript.pages, wanted, (before, after) => faults(after) > faults(before));
-        manuscript = tidy({ ...manuscript, pages: mended.pages });
-        // What was mended is kept with the editor's notes, for finding causes.
-        editorNotes.push({ round: `last ${round}`, verdict: mended.done.length ? "revise" : "pass", overall: `The last read mended ${mended.done.length} of ${found.mends.length}.`, issues: mended.done.map((m) => ({ page: m.page, problem: `${m.problem} "${m.sentence}"`.slice(0, 400), fix: m.better.slice(0, 400), severity: "minor" as const })) });
-        if (!mended.done.length) break;
+      const ask = <T>(label: string, system: string, content: string, wire: z.ZodType<T>, effort: Effort) =>
+        extra<T>(`The ${label}`, () => run(this.lastReader!.generate({ label, system, build: () => content, wire, schema: wire, maxTokens: MAX_TOKENS.lastRead, effort: this.effortFor("lastRead", effort) })));
+      const found = await ask("last read", lastReadSystemPrompt(ctx.options.readingLevel), lastReadPrompt(ctx, manuscript.pages), WireStops, "high");
+      const stops = (found?.stops ?? []).filter((s) => !isOpeningPage(ctx.opening, s.page) && manuscript.pages.some((p) => p.pageNumber === s.page && p.text.includes(s.sentence.trim()))).slice(0, 6);
+      if (stops.length) {
+        const answer = await ask("last mend", LAST_MEND_SYSTEM_PROMPT, lastMendPrompt(ctx, outline, manuscript.pages, stops), WireMends, this.lightEffort);
+        const mends = stops.flatMap((s) => {
+          const m = answer?.mends.find((x) => x.page === s.page && x.sentence.trim() === s.sentence.trim());
+          return m?.better.trim() ? [{ page: s.page, sentence: s.sentence, problem: s.question, better: cleanStoryText(m.better) }] : [];
+        });
+        const { pages, done } = mendSentences(manuscript.pages, mends, (before, after) => faults(after) > faults(before), approvedLines(ctx));
+        manuscript = tidy({ ...manuscript, pages });
+        // Kept with the editor's notes, for finding causes.
+        editorNotes.push({
+          round: "last",
+          verdict: "revise",
+          overall: `The last read stopped at ${stops.length}, and ${done.length} were mended.`,
+          issues: stops.map((s) => ({ page: s.page, problem: `${s.question} "${s.sentence}"`.slice(0, 400), fix: (done.find((d) => d.page === s.page && d.sentence === s.sentence)?.better ?? "Left as it was.").slice(0, 400), severity: "minor" as const })),
+        });
       }
       await save("read");
     };

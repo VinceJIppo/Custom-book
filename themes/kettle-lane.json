@@ -71,11 +71,11 @@
       "tries": 2,
       "plan": {
         "pages": [
-          "By day the hero is just a grandparent in a long red cardigan, who lives on Kettle Lane and drinks tea at the big kitchen table from a round yellow teacup.",
+          "By day the hero is just a grandparent in a long red cardigan, who drinks tea at the big kitchen table on Kettle Lane from a round yellow teacup. The grandkids live close by, over the little bridge.",
           "But before the sun is up, when nobody is looking, the hero ties the red cardigan on by its sleeves like a cape. Now the hero is a secret superhero, and the superpower is helping.",
           "At the kitchen table the hero draws a tiny yellow teacup on a little square of paper, then another, until there is a whole stack. One will be left behind after every help.",
           "The stack goes into the cardigan's pocket. The pocket has a small hole in it. The hero mends everything for everybody, and will mend the pocket tomorrow.",
-          "On Monday somebody forgets a lunchbox. The small red car stops at the school gate and the hero hurries in, lunchbox in hand, a teacup note on its lid. It is there by lunch. Nobody sees who brought it.",
+          "On Monday a grandkid forgets a lunchbox. The small red car stops at the school gate and the hero hurries in with it, a teacup note on its lid. It is there by lunch. Nobody sees who brought it.",
           "On Tuesday a bike squeaks so loudly that dogs bark. The hero kneels by it with a tiny can of oil. The next time a grandkid rides it there is no squeak, just a teacup note on the seat.",
           "On Wednesday the grandkids' own grown-up, or a neighbor if there is none, has a cold. A pot of soup sits on the step with a teacup note. Behind the hedge is the hero, with a bit of red sticking out.",
           "On Thursday the hero, cardigan on the ordinary way, takes the kids to the park. A toy is lost in the grass. Then it is on the bench with a teacup note. \"Who found it?\" \"Fancy that,\" says the hero.",
@@ -107,7 +107,7 @@
           },
           {
             "page": 24,
-            "text": "The kettle whistled, and everyone squeezed in around the big kitchen table. {child} held the round yellow teacup. The pocket of the red cardigan was mended at last, in green thread, with one crooked stitch from every grandkid."
+            "text": "The kettle whistled, and everyone squeezed in around the big kitchen table. {child} held the round yellow teacup. The pocket of the red cardigan was mended at last, in green thread, with one crooked stitch from each of the grandkids."
           }
         ],
         "notes": [
