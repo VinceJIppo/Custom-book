@@ -1,0 +1,71 @@
+{
+ "number": 7,
+ "jobs": [
+  {
+   "id": "giant-who-flipped-the-board-2",
+   "script": "story-e2e",
+   "max": 1.2,
+   "args": [
+    "--story",
+    "giant-who-flipped-the-board",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "red-rock-loop-2",
+   "script": "story-e2e",
+   "max": 1.2,
+   "args": [
+    "--story",
+    "red-rock-loop",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "hearthlight-2",
+   "script": "story-e2e",
+   "max": 1.2,
+   "args": [
+    "--story",
+    "hearthlight",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "best-seat-in-the-house-1",
+   "script": "story-e2e",
+   "max": 1.2,
+   "args": [
+    "--story",
+    "best-seat-in-the-house",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "kettle-lane-1",
+   "script": "story-e2e",
+   "max": 1.2,
+   "args": [
+    "--story",
+    "kettle-lane",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "telling-the-moon-1",
+   "script": "story-e2e",
+   "max": 1.2,
+   "args": [
+    "--story",
+    "telling-the-moon",
+    "--until",
+    "words"
+   ]
+  }
+ ]
+}
