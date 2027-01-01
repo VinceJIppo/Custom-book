@@ -2,7 +2,7 @@
 
 Read this first, then `PLAYBOOK.md`. Newest decisions are at the bottom of each list.
 
-**Stage:** judges done. Plans and app fixes being written. Run 1 (before any fix) is running on GitHub.
+**Stage:** every story has a page plan that passed three readers. The app fixes are built. Real words are being made, hardest stories first (run 6: giant, red rock, hearthlight).
 
 ## Keys
 - Writer (Anthropic): the session's key is refused (401). Use the GitHub job.
@@ -22,8 +22,18 @@ Read this first, then `PLAYBOOK.md`. Newest decisions are at the bottom of each 
 - New story fields: `plan.mustSay`, `hardPages` (page 0 is the cover), `tries`, `fixedPictures`. Free checks in `lib/schemas/planRules.ts`.
 - Hugo (One Treasure) becomes the three-year-old every test round needs.
 
+- The app's own picture check: a hard page's questions are asked in a call of their own. Asked for its steps, the AI service declined the request (run 3), so it is asked for a short reason.
+- The baby's car seat: run 2 (old rule) passed 1 of 15 right seats. Run 4 ("faces opposite ways") caught 2 of 8 wrong ones. Run 5 ("Do the baby's feet point away from the front seats of the car?") caught 7 of 8 and passed 14 of 15, so that is now the only car question (`lib/books/car.ts`). The picture judges stay the real mark.
+- When the admin changes a page's plan line, that page's questions and must-say words go.
+
 ## Stories
-Nothing tested yet.
+Page plans (average of three readers, mark 8.5): best seat 9.0, breezy 9.0, hens 9.0, snow 9.0, frosty 9.0, giant 8.67, hearthlight 9.0, kettle 8.83, low tide 8.83, misty 9.17, paddock 9.0, pinecone 9.0, plumtree 9.0, red rock 9.17, sunny 9.0, moon 8.67, welcome 8.83, big cup 9.0, wishing 8.83. The Littlest Hat has approved words.
+
+No story has passed on its real words and pictures yet.
+
+Changed by the plans, for the report: Hearthlight is now one long night (the sun rises when the Home Lantern is lit). Big Cup's "knife" became "the flat edge of a spatula" (word filter). Best Seat's "He was the big brother" became "the big one" (family-word rule). The Moon's window seat is in the hall. Ranger Fernsby has been the ranger for one week.
 
 ## Next
-- Merge the helpers' work (words, pictures, story-e2e), judge the plans, run the 20.
+- Word judges on run 6, then the hard pages, then the other stories, up to 6 a run.
+- One whole real book with `--first-pages`, the gate's rehearsal with a new hidden story, the releases, the report.
+- After any change to a live theme file: `npm run story-receipt -- --refresh`.
