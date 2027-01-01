@@ -72,7 +72,7 @@ export async function referenceDrawing(key: string): Promise<ImageData | undefin
 
 /**
  * What one picture is told about the set. pageNumber is the story page (null for the cover, which
- * gets the land and the set picture but no place, and only the props its own plan names, so it never gives the problem away).
+ * gets the land and the set picture but no place, unless the story ships a picture of the cover's own, and only the props its own plan names, so it never gives the problem away).
  * A page in a place with a picture of its own gets that one, indoors too. An indoor page never gets the
  * land line or another place's picture. In a story that travels far from home (theme.journey), only pages
  * at the main place get the land: the faraway places and the cover (one painted before the book was bought
@@ -80,7 +80,8 @@ export async function referenceDrawing(key: string): Promise<ImageData | undefin
  */
 export async function sceneSet(book: Pick<Book, "outline">, ctx: Pick<StoryContext, "theme">, scene: Scene, pageNumber: number | null): Promise<SceneSet> {
   const set = setOf(book);
-  const placeId = pageNumber == null ? "" : (scene.place ?? "");
+  const coverHasOwn = !!ctx.theme.fixedPictures?.some((f) => f.kind === "place" && f.id === scene.place && f.pages?.includes(0));
+  const placeId = pageNumber == null && !coverHasOwn ? "" : (scene.place ?? "");
   const place = placeId ? set?.places.find((p) => p.id === placeId) : undefined;
   const indoor = !!place?.indoor;
   const plate = plateOf(book);

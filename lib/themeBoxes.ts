@@ -32,15 +32,17 @@ export function themeTexts(c: ThemeConfig): PlacedText[] {
   ];
 }
 
-/** The story's own words: every ready-made story (its card, idea and page plan) and every family part. */
+/** The story's own words: every ready-made story (its card, idea, page plan and hard pages), every family part and every shipped picture. */
 export function storyTexts(c: ThemeConfig): PlacedText[] {
   return [
-    ...(c.starters ?? []).flatMap(({ title, summary, trait, idea, plan }, i) => [
+    ...(c.starters ?? []).flatMap(({ title, summary, trait, idea, plan, hardPages }, i) => [
       ...Object.entries({ title, summary, trait, idea }).map(([box, text]) => ({ at: `starters.${i}.${box}`, text: text ?? "" })),
       ...(plan
-        ? [...listed(`starters.${i}.plan.pages`, plan.pages), ...plan.samples.map((s, n) => ({ at: `starters.${i}.plan.samples.${n}.text`, text: s.text })), ...listed(`starters.${i}.plan.notes`, plan.notes)]
+        ? [...listed(`starters.${i}.plan.pages`, plan.pages), ...plan.samples.map((s, n) => ({ at: `starters.${i}.plan.samples.${n}.text`, text: s.text })), ...listed(`starters.${i}.plan.notes`, plan.notes), ...(plan.mustSay ?? []).flatMap((m, n) => listed(`starters.${i}.plan.mustSay.${n}.any`, m.any))]
         : []),
+      ...(hardPages ?? []).flatMap((h, n) => listed(`starters.${i}.hardPages.${n}.ask`, h.ask)),
     ]),
+    ...(c.fixedPictures ?? []).flatMap(({ name, look }, i) => Object.entries({ name, look }).map(([box, text]) => ({ at: `fixedPictures.${i}.${box}`, text }))),
     ...Object.entries(c.familyParts ?? {}).map(([who, text]) => ({ at: `familyParts.${who}`, text: text ?? "" })),
   ];
 }
@@ -188,8 +190,8 @@ export function boxErrors(problems: BoxProblem[], theme: Parameters<typeof lineO
 /** The first problem down the page with its section, as the message beside the Save button says it: "Page plan: it has 19 lines and needs 20, one for each page." */
 export function firstProblem(problems: BoxProblem[], theme: Parameters<typeof lineOf>[1]): string {
   const [{ at, text }] = [...problems].sort((a, b) => downThePage(a) - downThePage(b));
-  // Only a theme with several stories has words the editor shows no box for.
-  const name = BOXES[boxOf(at)]?.[1] ?? `Story ${Number(at.split(".")[1]) + 1}`;
+  // Only a theme with several stories, hard pages or shipped pictures has words the editor shows no box for.
+  const name = BOXES[boxOf(at)]?.[1] ?? (at.startsWith("fixedPictures") ? "Shipped pictures" : `Story ${Number(at.split(".")[1]) + 1}`);
   return `${[name, lineOf(at, theme)].filter(Boolean).join(", ")}: ${text.replace(/^This\b/, "it")}`;
 }
 

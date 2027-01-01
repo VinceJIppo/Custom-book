@@ -13,6 +13,7 @@ import type { JobOutcome } from "../types";
 import { afterPaid, PermanentProviderError, sumUsage, type Usage, type WithUsage } from "../../providers/types";
 import { applySetup } from "../../books/setup";
 import { keepPlan, keepSetup, keepWords } from "../../books/opening";
+import { bindFixed } from "../../books/fixedPictures";
 import { keepPainted, openingToKeep, paintedFor, paintedOpening, paintedPage } from "../../books/preview";
 import type { DraftCheckpoint, ManuscriptResult } from "../../providers/story/types";
 import type { StoryPagesResult } from "../../schemas/story";
@@ -110,7 +111,7 @@ export async function pagesHandler(job: GenerationJob): Promise<JobOutcome> {
   const saved = await afterPaid(usage, async () => {
     // When this call made the picture plans, every provider's continuity plan is cleaned and each
     // page's lines frozen into its scene (lib/books/state.ts).
-    const art = value.coverScene ? applyPlans(withEveryGrandkid(value as StoryPagesResult, ctx), value.pages, planNames(ctx, outline.characters, value.set)) : null;
+    const art = value.coverScene ? applyPlans(bindFixed(withEveryGrandkid(value as StoryPagesResult, ctx), ctx), value.pages, planNames(ctx, outline.characters, value.set)) : null;
     const pages = (art?.pages ?? value.pages) as Array<{ pageNumber: number; scene?: unknown; layout?: string; textZone?: string }>;
     // Every provider's plans get the layouts this book can print (the vignette looks use one layout).
     const planned = new Map(settleLayouts(art ? keepPainted(art.pages, painted) : pages, book.style).map((p) => [p.pageNumber, p]));

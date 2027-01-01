@@ -79,7 +79,7 @@ const NEVER_ON_A_CUSTOM_THEME = ["houseOrder", "hidden"] as const;
  * exactly one story (StoryEdit), and the rules of who the story is written for and how it is drawn, which
  * never have one (the book service holds every account to these, admins too).
  */
-const KEPT_ON_SAVE = ["starters", "familyParts", "journey", "maxCast", "forNewborns", "newbornGrows", "familyDog", "needsGrownUp", "carRide", "forPets", "forGrandparents"] as const;
+const KEPT_ON_SAVE = ["starters", "fixedPictures", "familyParts", "journey", "maxCast", "forNewborns", "newbornGrows", "familyDog", "needsGrownUp", "carRide", "forPets", "forGrandparents"] as const;
 
 /** A config as a custom theme keeps it: under its own id and name, never licensed, and never in the parents' story list. */
 export function asCustomTheme(config: ThemeConfig, { id, name }: { id: string; name: string }): ThemeConfig {

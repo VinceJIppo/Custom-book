@@ -8,14 +8,18 @@ import { storyContextFor } from "../../books/context";
 import { approvedWords, withOpeningWords } from "../../books/approvedWords";
 import { notifyPreviewReady } from "../../books/notify";
 import { settleLayouts } from "../../books/paginate";
+import { bindFixed, copyFixed } from "../../books/fixedPictures";
 import { openingBook, openingPage, readOpening } from "../../books/opening";
 import { pageOf, PREVIEW_PICTURES, queuePreviewPictures, tellIfStopped, type PreviewPicture } from "../../books/preview";
+import { referencesOf } from "../../books/references";
+import { getConfig } from "../../config";
 import { log } from "../../log";
+import type { Scene } from "../../schemas/story";
 import { getStoryProvider } from "../../providers/registry";
 import { afterPaid, PermanentProviderError } from "../../providers/types";
 import { getStorage, keys } from "../../storage";
 import type { JobOutcome } from "../types";
-import { coverArtArgs, extFor, pageArtArgs, priorDraws, renderArt } from "./illustrate";
+import { bookGuide, coverArtArgs, extFor, pageArtArgs, priorDraws, renderArt } from "./illustrate";
 
 async function loadPreview(job: GenerationJob) {
   const book = job.bookId ? await db.book.findUnique({ where: { id: job.bookId }, include: { preview: true } }) : null;
@@ -37,7 +41,17 @@ export async function previewWordsHandler(job: GenerationJob): Promise<JobOutcom
     // A story whose words are approved as they are keeps them here too, and its title.
     const words = approvedWords(ctx);
     const pages = words ? withOpeningWords(words, res.value.pages) : res.value.pages;
-    const opening = { ...res.value, title: words?.title ?? res.value.title, characters: realPeopleInGuide(completeGuide(res.value.characters, ctx), ctx), pages: settleLayouts(pages, book.style) };
+    // The cover and these pages happen in the places that ship with the story, as they will in the whole book.
+    const bound = bindFixed({ pages, coverScene: res.value.coverScene, set: { world: res.value.world, places: res.value.places, props: [], platePlace: "", states: [] } }, ctx);
+    const used = new Set([bound.coverScene, ...bound.pages.map((p) => p.scene)].map((s) => s.place));
+    const opening = {
+      ...res.value,
+      title: words?.title ?? res.value.title,
+      characters: realPeopleInGuide(completeGuide(res.value.characters, ctx), ctx),
+      pages: settleLayouts(bound.pages, book.style),
+      coverScene: bound.coverScene,
+      places: bound.set.places.filter((p) => used.has(p.id) || res.value.places.some((o) => o.id === p.id)),
+    };
     await db.$transaction(async (tx) => {
       const saved = await tx.bookPreview.updateMany({ where: { bookId: book.id, opening: { equals: Prisma.AnyNull } }, data: { title: opening.title, opening: opening as unknown as Prisma.InputJsonValue } });
       if (saved.count) await queuePreviewPictures(tx, { userId: book.userId, bookId: book.id });
@@ -59,9 +73,9 @@ export async function previewPictureHandler(job: GenerationJob): Promise<JobOutc
     await sayHowItWent(book.id, job.id);
     return { result: { skipped: "painted already" } };
   }
-  const made = openingBook(book, opening);
   const number = pageOf(which);
   const page = opening.pages.find((p) => p.pageNumber === number);
+  const made = await withShipped(openingBook(book, opening), page?.scene ?? opening.coverScene, job.id);
   const args = page ? await pageArtArgs({ ...openingPage(book, page), book: made }) : await coverArtArgs(made);
   // What the other page shows, which a bought book reads from its pages.
   const other = opening.pages.find((p) => p.pageNumber !== number)?.scene.action;
@@ -89,6 +103,14 @@ export async function previewPictureHandler(job: GenerationJob): Promise<JobOutc
     await sayHowItWent(book.id, job.id);
     return { usage: r.usage, result: { key } };
   });
+}
+
+/** The opening's book with its own copies of the shipped pictures this one shows (lib/books/fixedPictures.ts). */
+async function withShipped(made: Book, scene: Scene, job: string): Promise<Book> {
+  const ctx = storyContextFor(made);
+  if (!getConfig().SET_PICTURE || !ctx.theme.fixedPictures?.length) return made;
+  const copies = await copyFixed({ ctx, guide: bookGuide(made), scenes: [scene], have: referencesOf(made), folder: `${keys.bookPrefix(made.userId, made.childId, made.id)}preview/`, job });
+  return { ...made, outline: { ...(made.outline as object), references: copies } as unknown as Book["outline"] };
 }
 
 /** What a picture still gets wrong goes with the opening, so the page is flagged once the book is bought (paintedPage). */

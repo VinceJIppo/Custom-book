@@ -77,8 +77,10 @@ describe("the words of a story that are checked", () => {
   function fill(s: Shape, path: string, all: string[]): unknown {
     if (s.properties) return Object.fromEntries(Object.entries(s.properties).map(([k, v]) => [k, fill(v, `${path} ${k}`, all)]));
     if (s.items) return Array.from({ length: s.maxItems! }, (_, i) => fill(s.items!, `${path} ${i + 1}`, all));
-    if (s.type !== "string" || s.enum || s.pattern) return undefined;
-    const text = `${path} `.padEnd(s.maxLength!, "a").slice(0, s.maxLength!);
+    // The one pattern free text has is a question's: it ends in a question mark.
+    const asks = s.pattern === "\\?$";
+    if (s.type !== "string" || s.enum || (s.pattern && !asks)) return undefined;
+    const text = `${path} `.padEnd(s.maxLength!, "a").slice(0, s.maxLength! - (asks ? 1 : 0)) + (asks ? "?" : "");
     all.push(text);
     return text;
   }
@@ -91,8 +93,8 @@ describe("the words of a story that are checked", () => {
     const all: string[] = [];
     const starters = fill(p.starters, "S", all) as Array<object>;
     const familyParts = fill(p.familyParts, "Part", all);
-    // 8 stories, each with 4 fields, 24 planned pages, 3 samples and 4 notes, and the 5 family parts.
-    expect(all).toHaveLength(8 * (4 + 24 + 3 + 4) + 5);
+    // 8 stories, each with 4 fields, 24 planned pages, 3 samples, 4 notes, 8 times 8 words it must say and 8 hard pages of 3 questions, and the 5 family parts.
+    expect(all).toHaveLength(8 * (4 + 24 + 3 + 4 + 8 * 8 + 8 * 3) + 5);
     expect(new Set(all).size).toBe(all.length);
     const pieces = storyCheckTexts({ ...planned, starters, familyParts } as unknown as ThemeConfig);
     for (const text of all) expect(pieces.filter((x) => x.split("\n").includes(text)), text.slice(0, 40)).toHaveLength(1);
