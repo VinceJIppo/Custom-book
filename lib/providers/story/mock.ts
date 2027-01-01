@@ -674,7 +674,7 @@ export class MockStoryProvider implements StoryProvider {
 
   async writeManuscript(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions = {}): Promise<WithUsage<ManuscriptResult>> {
     // A finished draft is kept, as the real writer does.
-    if (opts.resume?.stage === "done") {
+    if (opts.resume?.stage === "done" || opts.resume?.stage === "read") {
       const { pages, dedication, backCoverBlurb, editorNotes } = opts.resume;
       return { value: { pages, dedication, backCoverBlurb, editorNotes }, usage: mockUsage() };
     }

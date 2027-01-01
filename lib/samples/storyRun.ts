@@ -44,6 +44,8 @@ export interface StoryRun {
   paint?: SavedRun;
   /** A saved result: its words are kept as they are and its picture plans are made anew. */
   words?: SavedRun;
+  /** With `words`: they get the app's last read first, which may mend single sentences. */
+  readAgain?: boolean;
   /** 0 is the cover. */
   pages?: number[];
   times?: number;
@@ -105,7 +107,7 @@ export async function runStory(o: StoryRun) {
   const from = o.paint ?? null;
   const kept = o.words ?? null;
   if (kept && (from || kept.story !== story || !kept.pages?.length)) throw new Error("--words needs a result of the same story, and can't go with --paint.");
-  if (kept && o.until === "words") throw new Error("--words keeps the words, so there is nothing to do until the words are done.");
+  if (kept && !o.readAgain && o.until === "words") throw new Error("--words keeps the words, so there is nothing to do until the words are done. Or pass --read-again.");
   if (kept && !!o.firstPages !== !!readOpening(kept.opening)) throw new Error("The saved words were made with first pages and --first-pages is missing, or the other way round.");
   if (kept?.people && o.people) throw new Error("The saved words were written for their own family, so --people can't change it.");
   const chosen = o.pages ?? [];
@@ -207,7 +209,7 @@ async function run(o: StoryRun, { story, from, chosen, times, until, people }: {
    */
   const putWords = async (book: Book) => {
     const { set: _, setPlate: _p, references: _r, coverScene: _c, artText: _a, storySummary: _s, editorNotes, wordsNote, ...plan } = o.words!.outline as Record<string, unknown>;
-    const draft = { stage: "done", pages: o.words!.pages.map((p) => ({ pageNumber: p.n, text: p.text })), dedication: people.dedication, backCoverBlurb: "", editorNotes: editorNotes ?? [], ...(wordsNote ? { wordsNote } : {}) };
+    const draft = { stage: o.readAgain ? "done" : "read", pages: o.words!.pages.map((p) => ({ pageNumber: p.n, text: p.text })), dedication: people.dedication, backCoverBlurb: "", editorNotes: editorNotes ?? [], ...(wordsNote ? { wordsNote } : {}) };
     await db.book.update({ where: { id: book.id }, data: { title: o.words!.title, outline: { ...plan, draft } as Prisma.InputJsonValue } });
   };
   /** The saved words and plans in place of the practice ones, with only the chosen pages to paint. */
@@ -303,7 +305,7 @@ async function run(o: StoryRun, { story, from, chosen, times, until, people }: {
   const seen = readOpening(row?.opening);
   const jobs = await db.generationJob.findMany({ orderBy: { createdAt: "asc" } });
   // Kept words that came out different would be judged as the wrong story.
-  const changed = o.words && why === `${until} done` ? o.words.pages.filter((p) => pages.find((x) => x.n === p.n)?.text !== p.text).map((p) => p.n) : [];
+  const changed = o.words && !o.readAgain && why === `${until} done` ? o.words.pages.filter((p) => pages.find((x) => x.n === p.n)?.text !== p.text).map((p) => p.n) : [];
   if (changed.length) why = `stopped: the kept words changed on page ${changed.join(", ")}`;
   // A second painting that failed would leave the first one saved twice, and one picture would pass as two.
   const ok = (why === "finished" || why === `${until} done`) && !(from && jobs.some((j) => ["page.illustrate", "book.cover", "preview.picture"].includes(j.type) && j.status === "failed"));

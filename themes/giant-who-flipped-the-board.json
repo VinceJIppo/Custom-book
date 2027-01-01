@@ -52,7 +52,7 @@
     "grownUp": "Plays the porch board game at the start. Packs jam sandwiches for the climb, waves from beside the haystack at the foot of the hill, and is still there when the child sleds down.",
     "youngerChild": "Wins the porch game at the start. Says \"Me too\" and holds the child's hand up the hill, rides a giant game piece down like a sled at sunset, and helps tell everyone \"The giant said Good game!\"",
     "olderChild": "Plays the porch board game at the start and climbs the hill too, carrying the sandwiches, but leaves the games against the giant to the child. Rides a giant game piece down the hill at sunset.",
-    "withoutGrownUp": "The words say only \"a grown-up\", never their hands: they pack the jam sandwiches and wave from beside the haystack. In pictures, never a face: only their hands, or a figure far away."
+    "withoutGrownUp": "The grown-up nearby is a kind neighbor with no name, who packs the jam sandwiches and waves from beside the haystack. In pictures, never a face: only their hands, or a figure far away."
   },
   "starters": [
     {
@@ -70,10 +70,10 @@
           "In the green valley everybody loves board games. They play on porches, on garden walls and on the back of one very patient cow.",
           "The child plays on the porch at home. The child's piece is always the same one: a lucky blue acorn, made of wood.",
           "The acorn comes in last. The child says \"Good game!\" and laughs \"Again!\" and sets the acorn back at the start. A younger child, if there is one, is the winner.",
-          "One morning the ground goes thump. A round game piece as big as a barrel rolls down the hill into a field, where others already lie. Every shutter in the valley shuts.",
+          "The very next morning the ground goes thump. A round game piece as big as a barrel rolls down the hill into a field, where others already lie. Every shutter in the valley shuts.",
           "Grumbold the giant lives in the stone house at the top of the hill. He loves board games more than anybody. But when he loses, he flips the board, and the pieces roll all the way down the hill.",
           "Nobody will play with Grumbold anymore, so he plays alone. On the porch the child holds the blue acorn. \"Games are no fun alone. I'll go.\" A younger child, if any, says \"Me too.\"",
-          "A grown-up packs jam sandwiches and waits by the haystack at the foot of the hill, to watch and wave. The child pockets the blue acorn and starts up. A younger child, if any, comes too.",
+          "A grown-up or kind neighbor packs jam sandwiches and waits by the haystack at the foot of the hill, to wave. The child pockets the blue acorn and starts up. A younger child, if any, comes too.",
           "The hill is long and steep. Halfway up, the child sits on the grass and eats the jam sandwiches. Down below, the whole valley looks as small as a board game.",
           "At the top stands the stone house, with a door as tall as a tree. The child knocks. The door opens a little, and one huge toe pokes out through a hole in a green sock.",
           "Grumbold bends down in the doorway, and even bent over he is far taller than the child. He has a bushy orange beard. Nobody has knocked in years. \"You came to play?\"",

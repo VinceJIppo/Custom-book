@@ -104,6 +104,12 @@ const EnvSchema = z.object({
    * plan is held only to what code can check.
    */
   PLAN_READ: bool.default(true),
+  /**
+   * Read the finished words aloud once more and mend only the single sentences that would make a listener stop
+   * (lib/books/lastRead.ts), and once again when something was mended. Worked out at $0.04 to $0.10 a book. Never
+   * for approved words or rhyme.
+   */
+  LAST_READ: bool.default(true),
 
   IMAGE_PROVIDER: z.enum(["auto", "mock", "gemini", "openai"]).default("auto"),
   GEMINI_API_KEY: z.string().optional(),

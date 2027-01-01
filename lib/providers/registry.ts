@@ -65,6 +65,7 @@ export function getStoryProvider(): StoryProvider {
         stepEffort: c.STORY_STEP_EFFORT,
         finalRead: c.FINAL_READ,
         planRead: c.PLAN_READ,
+        lastRead: c.LAST_READ,
         fallbacks: c.STORY_FALLBACKS,
       })
     : new MockStoryProvider();

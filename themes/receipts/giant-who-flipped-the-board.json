@@ -1,9 +1,9 @@
 {
   "story": "giant-who-flipped-the-board",
   "kind": "live",
-  "hash": "ed01cc51b1554a7a51147defc7cfe603032bedf56481aaf217cbbd78063867c2",
+  "hash": "386f27b5d6ce73799b50c65b6425889286a8f177e595e45ed1207bfa491c9880",
   "result": "parked",
-  "commit": "1b4bf41ae2d4",
+  "commit": "95db5d0918d6",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {

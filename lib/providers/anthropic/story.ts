@@ -56,6 +56,7 @@ import { ART_STYLES, STORY_BEAT_MAX, ThemeConfigSchema, VIGNETTE_STYLES, babyGro
 import type { ProfileSubject } from "../../schemas/child";
 import { addCost, afterPaid, costOf, PermanentProviderError, sumUsage, type ImageData, type Usage, type WithUsage } from "../types";
 import { ClaudeJson, imageBlock, retryNote, type ClaudeOptions } from "./client";
+import { mendSentences } from "../../books/lastRead";
 import { MAX_TOKENS } from "./limits";
 import {
   ART_SYSTEM_PROMPT,
@@ -75,6 +76,8 @@ import {
   PLAN_READ_SYSTEM_PROMPT,
   artDirectionPrompt,
   planReadPrompt,
+  lastReadPrompt,
+  lastReadSystemPrompt,
   planRepairPrompt,
   editorPrompt,
   manuscriptPrompt,
@@ -214,6 +217,8 @@ const PatchSchema = z.object({
   backCoverBlurb: z.string().max(500),
 });
 type Patch = z.infer<typeof PatchSchema>;
+const WireLastRead = z.object({ mends: z.array(z.object({ page: z.number().int(), sentence: z.string(), problem: z.string(), better: z.string() })) });
+const LastReadSchema = z.object({ mends: z.array(z.object({ page: z.number().int(), sentence: z.string().max(600), problem: z.string().max(600), better: z.string().max(600) })).max(20) });
 const WireEditor = z.object({
   verdict: z.enum(["pass", "revise"]),
   overall: z.string(),
@@ -504,10 +509,12 @@ export class AnthropicStoryProvider implements StoryProvider {
   private readonly finalRead: boolean;
   /** One try only, for the reads a book can do without; null when they are off. */
   private readonly planReader: ClaudeJson | null;
+  private readonly lastReader: ClaudeJson | null;
 
-  constructor(opts: ClaudeOptions & { stepEffort?: StepEffort; finalRead?: boolean; planRead?: boolean }) {
+  constructor(opts: ClaudeOptions & { stepEffort?: StepEffort; finalRead?: boolean; planRead?: boolean; lastRead?: boolean }) {
     this.claude = new ClaudeJson(opts);
     this.planReader = opts.planRead ? new ClaudeJson({ ...opts, maxAttempts: 1 }) : null;
+    this.lastReader = opts.lastRead ? new ClaudeJson({ ...opts, maxAttempts: 1 }) : null;
     this.effort = opts.effort;
     this.stepEffort = opts.stepEffort ?? {};
     this.finalRead = opts.finalRead ?? true;
@@ -634,6 +641,7 @@ export class AnthropicStoryProvider implements StoryProvider {
    * 5. words changed after serious problems are read blind and edited one last time (FINAL_READ), and the
    *    best draft is kept, not the latest. What is still wrong gets one more targeted rewrite, and a note
    *    for an admin (wordsNote). Nothing here ever fails the book.
+   * 6. prose is read aloud once more, and single sentences that would make a listener stop are mended (LAST_READ).
    * Progress is saved after every stage, and after every check, so a retry never pays twice.
    */
   async writeManuscript(outline: Outline, ctx: StoryContext, opts: ManuscriptOptions = {}): Promise<WithUsage<ManuscriptResult>> {
@@ -867,6 +875,42 @@ export class AnthropicStoryProvider implements StoryProvider {
       await save("done");
     };
     const PROSE = ["draft", "rewrite"];
+    /**
+     * The finished words are read aloud once more by someone who looks only for sentences that make a listener stop,
+     * and only those sentences change. Read again once when something was mended. Whatever goes wrong here leaves the
+     * words as they are.
+     */
+    const lastRead = async () => {
+      if (!this.lastReader) return;
+      const faults = (pages: Manuscript["pages"]) => {
+        const m = { ...manuscript, pages };
+        return slipsIn(m).length + verse(pages, proseCtx).length + familyNameIssues(open(pages), ctx, notes).length + agesIn(m).length;
+      };
+      for (let round = 1; round <= 2; round++) {
+        await opts.onStage?.("polishing");
+        const found = await extra("The last read", () =>
+          run(
+            this.lastReader!.generate({
+              label: "last read",
+              system: lastReadSystemPrompt(ctx.options.readingLevel),
+              build: () => lastReadPrompt(ctx, outline, manuscript.pages),
+              wire: WireLastRead,
+              schema: LastReadSchema,
+              maxTokens: MAX_TOKENS.lastRead,
+              effort: this.effortFor("lastRead", this.lightEffort),
+            }),
+          ),
+        );
+        if (!found) break;
+        const wanted = found.mends.filter((m) => !isOpeningPage(ctx.opening, m.page)).map((m) => ({ ...m, better: cleanStoryText(m.better) }));
+        const mended = mendSentences(manuscript.pages, wanted, (before, after) => faults(after) > faults(before));
+        manuscript = tidy({ ...manuscript, pages: mended.pages });
+        // What was mended is kept with the editor's notes, for finding causes.
+        editorNotes.push({ round: `last ${round}`, verdict: mended.done.length ? "revise" : "pass", overall: `The last read mended ${mended.done.length} of ${found.mends.length}.`, issues: mended.done.map((m) => ({ page: m.page, problem: `${m.problem} "${m.sentence}"`.slice(0, 400), fix: m.better.slice(0, 400), severity: "minor" as const })) });
+        if (!mended.done.length) break;
+      }
+      await save("read");
+    };
 
     if (stage === "written") {
       await opts.onStage?.("editing");
@@ -895,6 +939,7 @@ export class AnthropicStoryProvider implements StoryProvider {
     if (stage === "polished") {
       if (!inVerse) {
         await finish(proseCtx, PROSE);
+        await lastRead();
         return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix, wordsNote);
       }
       await opts.onStage?.("polishing");
@@ -925,6 +970,8 @@ export class AnthropicStoryProvider implements StoryProvider {
       }
       await finish(ctx, ["verse"]);
     } else if (stage === "verseEdited") await finish(ctx, ["verse"]);
+    // A retry, or words kept from before, that were written and edited but not read for the last time.
+    if (stage === "done" && !inVerse) await lastRead();
     return this.finishManuscript(ctx, manuscript, editorNotes, usages, fix, wordsNote);
   }
 

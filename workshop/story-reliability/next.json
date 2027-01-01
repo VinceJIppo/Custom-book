@@ -1,41 +1,22 @@
 {
- "number": 7,
+ "number": 8,
  "jobs": [
   {
-   "id": "giant-who-flipped-the-board-2",
+   "id": "telling-the-moon-2",
    "script": "story-e2e",
-   "max": 1.2,
+   "max": 0.4,
    "args": [
     "--story",
-    "giant-who-flipped-the-board",
+    "telling-the-moon",
+    "--words",
+    "workshop/story-reliability/kept/telling-the-moon-1.json",
+    "--read-again",
     "--until",
     "words"
    ]
   },
   {
-   "id": "red-rock-loop-2",
-   "script": "story-e2e",
-   "max": 1.2,
-   "args": [
-    "--story",
-    "red-rock-loop",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "hearthlight-2",
-   "script": "story-e2e",
-   "max": 1.2,
-   "args": [
-    "--story",
-    "hearthlight",
-    "--until",
-    "words"
-   ]
-  },
-  {
-   "id": "best-seat-in-the-house-1",
+   "id": "best-seat-in-the-house-2",
    "script": "story-e2e",
    "max": 1.2,
    "args": [
@@ -46,9 +27,9 @@
    ]
   },
   {
-   "id": "kettle-lane-1",
+   "id": "kettle-lane-2",
    "script": "story-e2e",
-   "max": 1.2,
+   "max": 1.4,
    "args": [
     "--story",
     "kettle-lane",
@@ -57,14 +38,38 @@
    ]
   },
   {
-   "id": "telling-the-moon-1",
+   "id": "plumtree-castle-1",
    "script": "story-e2e",
    "max": 1.2,
    "args": [
     "--story",
-    "telling-the-moon",
+    "plumtree-castle",
     "--until",
     "words"
+   ]
+  },
+  {
+   "id": "paddock-by-the-brook-1",
+   "script": "story-e2e",
+   "max": 1.2,
+   "args": [
+    "--story",
+    "paddock-by-the-brook",
+    "--until",
+    "words"
+   ]
+  },
+  {
+   "id": "gate-3912e1c2-plans-09db19",
+   "script": "story-e2e",
+   "max": 1.5,
+   "args": [
+    "--story",
+    "the-mitten-line",
+    "--people",
+    "workshop/story-gate/mitten-line/3912e1c24e2e/people-09db19.json",
+    "--until",
+    "plans"
    ]
   }
  ]

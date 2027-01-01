@@ -17,6 +17,7 @@ export const STORY_STEPS = [
   "fullRewrite", // (full rewrite)
   "rewrite", // (rewrite: page fixes after a serious review)
   "polish", // (polish: the light final fixes)
+  "lastRead", // (last read: single sentences that would make a listener stop)
   "verse", // (verse)
   "art", // (art direction)
   "planRead", // (plan read, and plan repair: the picture plan read against the words)

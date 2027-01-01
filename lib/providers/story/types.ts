@@ -44,8 +44,8 @@ export interface CheckedDraft {
 /** Progress saved between the stages of writing a manuscript. */
 export interface DraftCheckpoint {
   /** The last stage that finished. */
-  /** "reviewed" is from older checkpoints (treated like "rewritten"). "polished": prose checked; "versified": rhyming version written; "verseEdited": and its notes answered. */
-  stage: "written" | "reviewed" | "rewritten" | "polished" | "versified" | "verseEdited" | "done";
+  /** "reviewed" is from older checkpoints (treated like "rewritten"). "polished": prose checked; "versified": rhyming version written; "verseEdited": and its notes answered. "done": written and edited; "read": and its single sentences mended (LAST_READ). */
+  stage: "written" | "reviewed" | "rewritten" | "polished" | "versified" | "verseEdited" | "done" | "read";
   pages: Array<{ pageNumber: number; text: string }>;
   dedication: string;
   backCoverBlurb: string;

@@ -11,6 +11,7 @@ export const MAX_TOKENS = {
   setup: 16_000,
   manuscript: 48_000,
   blindReader: 16_000,
+  lastRead: 16_000,
   editor: 24_000,
   patch: 32_000,
   fullRewrite: 48_000,

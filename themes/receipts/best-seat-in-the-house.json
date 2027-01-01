@@ -1,9 +1,9 @@
 {
   "story": "best-seat-in-the-house",
   "kind": "live",
-  "hash": "67e7773d45dc751f21513610024c6521af0c9e3cf96540f17b6d594325d0e0a1",
+  "hash": "eb9d145a4812721ca9224646c57e7cfd8fce2df5d6742395d8730df5882a4034",
   "result": "parked",
-  "commit": "6ef3711ad6d7",
+  "commit": "95db5d0918d6",
   "date": "2027-01-01",
   "reason": "Not tested yet.",
   "parts": {
