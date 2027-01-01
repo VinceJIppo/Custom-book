@@ -155,6 +155,33 @@ describe("a crowded page gets everyone's likeness", () => {
     expect(prompt).not.toMatch(/looks like this: a friendly child/);
   });
 
+  it("with a note, everyone in other clothes keeps their usual ones at hand: in a drawing, or in words for the lineup", async () => {
+    const ctx = await family();
+    const worn = { data: (await fakeSheet([BLUE, BLUE, BLUE])).data, mimeType: "image/png", width: 900, height: 600 };
+    const key = `users/${userId}/rain.png`;
+    await getStorage().put(key, worn.data, "image/png");
+    const wears = () => ({ who: "", subject: "", value: "", outfit: "a yellow raincoat", from: "", key, usd: 0 });
+    const refs = await castRefsFor(ctx, everyone, "Grandma Linda", { page: 24, wears, usual: true });
+    expect(refs).toHaveLength(6);
+    expect(refs.every((r) => r.usual && !r.usual.data.equals(worn.data) && (r.image ?? r.lineupSheet)!.data.equals(worn.data))).toBe(true);
+    const { cast, lineup } = await withLineup(refs);
+    const hero: ImageData = { data: Buffer.from("hero"), mimeType: "image/png", width: 10, height: 10 };
+    const plate: ImageData = { data: Buffer.from("plate"), mimeType: "image/png", width: 10, height: 10 };
+    const req = { characterRef: hero, bible: null, childName: "Grandma Linda", scene: everyone, aspect: 1.5, textZone: "top", palette: [], label: "Page 24", style: "painted-whimsy", cast, lineup, heroGrownUp: true, note: "no raincoats please", set: { world: "", indoor: true, props: [], plate: { image: plate, placeName: "the kitchen", same: true } } } as unknown as IllustrationRequest;
+    const own = cast.filter((c) => c.image);
+    const lined = cast.filter((c) => c.lineupSlot);
+    expect([own.length, lined.length]).toEqual([2, 4]);
+    // Grandma Linda, the two with their own drawing, the lineup, those two in their usual clothes, then the kitchen.
+    expect(referenceImages(req)).toEqual([hero, own[0].image, own[1].image, lineup!.image, own[0].usual, own[1].usual, plate]);
+    const prompt = buildIllustrationPrompt(req);
+    expect(prompt).toContain("The fourth attached image is the family lineup");
+    expect(prompt).toContain(`The fifth attached image shows ${own[0].name} in ${own[0].name}'s usual clothes.`);
+    expect(prompt).toContain(`The sixth attached image shows ${own[1].name} in ${own[1].name}'s usual clothes.`);
+    for (const c of lined) expect(prompt).toContain(`${c.name}'s usual clothes: ${c.name}'s outfit.`);
+    // Without a note only the clothes of the page are sent.
+    expect((await castRefsFor(ctx, everyone, "Grandma Linda", { page: 24, wears })).some((r) => r.usual)).toBe(false);
+  });
+
   it("labels a grown-up with the role the page calls them by, and finds a role typed with a note", async () => {
     const ctx = await family();
     const cast = (ctx as unknown as { cast: Array<Record<string, unknown>> }).cast;

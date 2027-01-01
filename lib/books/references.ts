@@ -54,8 +54,10 @@ const SHEET_CLOTHES = "the same clothes as in the attached character drawing";
 const USUAL = /^wears\s+(?:(?:his|her|their|its|the)\s+)?(?:usual\s+(?:outfit|clothes)(?:\s+(?:from|on)\s+(?:the|his|her|their|its)\s+(?:character\s+)?sheet)?|(?:outfit|clothes)\s+(?:from|on)\s+(?:the|his|her|their|its)\s+(?:character\s+)?sheet)/i;
 const LEFT_OUT = /\b(?:no|not|without)\b(?:(?!\b(?:but|plus)\b)[^,;])*/gi;
 const TAKEN_OFF = /(?<!-)\b(?:off(?!-|\s+white)|removed|put away|hung up)\b/i;
+/** What someone may be in after taking something off: "boots off and in striped socks". In anything else ("in his hand", "in the hall") is where it went. */
+const INTO = String.raw`(?:(?:the|an?|his|her|their)\s+)?(?:(?!(?:of|by|with)\b)[a-z'-]+\s+){0,2}(?:slippers|socks|stockings|tights|leggings|shoes|sneakers|sandals|boots|sweater|jumper|cardigan|hoodie|sweatshirt|(?:t-|under)?shirt|tee|vest|pajamas|pyjamas|pjs|nightgown|nightshirt|robe|bathrobe|dress|skirt|pants|trousers|jeans|shorts|overalls|swimsuit|trunks|costume|uniform|suit|apron|coat|raincoat|jacket|hat|cap|scarf|mittens|gloves|clothes)\b`;
 /** Where something taken off went: "raincoat off and hung on the hook". */
-const WENT = /(?<=\b(?:off|removed|away)\b)(?:\s+and)?\s+(?:now\s+)?(?:folded|hung|hanging|draped|tucked|laid|lying|dropped|left|held|carried|under|over|beside|by|on|in(?=\s+(?:(?:the|an?|one|his|her|their)\s+)?(?:hands?|arms?|lap|bag|backpack|basket|hall|closet|corner)\b))\b(?:(?!\b(?:and|but|plus|with)\b)[^,;])*/gi;
+const WENT = new RegExp(String.raw`(?<=\b(?:off|removed|away)\b)(?:\s+and)?\s+(?:now\s+)?(?:folded|hung|hanging|draped|tucked|laid|lying|dropped|left|held|carried|under|over|beside|by|on|in(?!\s+${INTO}))\b(?:(?!\b(?:and|but|plus|with)\b)[^,;])*`, "gi");
 
 /** The clothes in what a plan says someone wears, to draw them in, or "" when they are the ones on their own drawing. */
 export function outfitIn(value: string): string {
@@ -175,20 +177,6 @@ export function madeUpIn(names: string[], scene: Pick<Scene, "characters" | "act
 export function outfitOn(refs: References, set: SetSheet | null, plan: PagePlan | undefined, who: string, from: string): OutfitRef | undefined {
   if (!set || !plan) return undefined;
   return refs.outfits.find((o) => o.who === who && o.from === from && wearsIn(set, plan, o.subject) === o.value);
-}
-
-const CLOTHES = /\b(?:clothe[sd]?|clothing|outfits?|dress(?:ed|es)?|undress(?:ed)?|wear(?:s|ing)?|wore|shirt|coat|jacket|hat|shoes|barefoot)\b|\b(?:take|taken|takes|took)\b.*\boff\b/i;
-
-/**
- * Does a parent's note say anything about clothes? Then the drawing of them in their usual clothes goes with the
- * picture too, beside the one of them in what this page's plan has them wear, and the image service, which reads
- * the whole note, takes the clothes it asks for from either. What the note wants is never decided here: "no
- * raincoat on him, please add it" and "no raincoat, please" are one word apart. A yes too many costs nothing.
- */
-export function aboutClothes(note: string | undefined, outfit: string): boolean {
-  if (!note) return false;
-  const said = new Set(tokens(note));
-  return CLOTHES.test(note) || tokens(outfit.replace(SHEET_CLOTHES, "")).some((w) => w.length > 3 && !/^(?:with|plus|over|under)$/.test(w) && said.has(w));
 }
 
 export interface WantedReferences {

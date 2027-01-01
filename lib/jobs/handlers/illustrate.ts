@@ -43,7 +43,7 @@ import { buildLineup, MAX_LINEUP } from "../../images/lineup";
 import type { WithUsage } from "../../providers/types";
 import { hairLengthText, heroIsGrownUp, heroSpecies, isGrandparent, type CastMemberSnapshot } from "../../schemas/child";
 import { keepText, referenceDrawing, sceneSet, setCheckText, setOf } from "../../books/set";
-import { MAX_DRAWN_PEOPLE, aboutClothes, dressedBible, madeUpIn, outfitOn, referencesOf, type OutfitRef } from "../../books/references";
+import { MAX_DRAWN_PEOPLE, dressedBible, madeUpIn, outfitOn, referencesOf, type OutfitRef } from "../../books/references";
 import { blockedWaySketch } from "../../books/sketch";
 import { freshScene, spotOrderText } from "../../books/state";
 import { hasName, heroCallName } from "../../books/familyNames";
@@ -168,7 +168,7 @@ export async function castRefsFor(
   ctx: ReturnType<typeof storyContextFor>,
   scene: Scene,
   heroName: string,
-  extra: { words?: string; asked?: string; page?: number; retired?: Record<string, string>; wears?: (who: string, sheetId: string) => OutfitRef | undefined; /** The parent's note. */ note?: string } = {},
+  extra: { words?: string; asked?: string; page?: number; retired?: Record<string, string>; wears?: (who: string, sheetId: string) => OutfitRef | undefined; /** Bring their usual clothes too (CastRef.usual). */ usual?: boolean } = {},
 ): Promise<CastRef[]> {
   const people = ctx.cast ?? [];
   if (!people.length) return [];
@@ -176,7 +176,7 @@ export async function castRefsFor(
   const coStar = (m: (typeof people)[number]) => grand && m.kind === "grownup" && isGrandparent(m);
   const found = castInScene(ctx, scene, heroName, extra);
   // Each person's approved drawing and notes, or those of them in what this page has them wear (lib/books/references.ts).
-  const drawings = new Map<number, { key: string | null; bible: CharacterBible | null; worn?: ImageData; usualToo?: boolean }>();
+  const drawings = new Map<number, { key: string | null; bible: CharacterBible | null; worn?: ImageData; usualOutfit?: string }>();
   for (const { m, order } of found) {
     if (!m.characterSheetId) continue;
     const sheet = await db.characterSheet.findUnique({ where: { id: m.characterSheetId } });
@@ -185,7 +185,7 @@ export async function castRefsFor(
     const bible = parsed?.success ? parsed.data : null;
     const outfit = key ? extra.wears?.(m.id, m.characterSheetId) : undefined;
     const worn = outfit && (await referenceDrawing(outfit.key));
-    drawings.set(order, worn ? { key, bible: dressedBible(bible, outfit.outfit), worn, usualToo: aboutClothes(extra.note, outfit.outfit) } : { key, bible });
+    drawings.set(order, worn ? { key, bible: dressedBible(bible, outfit.outfit), worn, usualOutfit: bible?.signatureOutfit } : { key, bible });
   }
   // The image model takes the hero's drawing and 3 more. On a crowded page (more people with a drawing
   // than that) the first 2 keep their own and the last place holds the family lineup: one picture of
@@ -209,7 +209,7 @@ export async function castRefsFor(
     const key = drawing?.key ?? null;
     const bible = drawing?.bible ?? null;
     const image = key && own.has(order) ? (drawing?.worn ?? (await toReference(await loadImage(key)))) : null;
-    const usual = image && drawing?.usualToo ? await referenceDrawing(key!) : null;
+    const usual = extra.usual && drawing?.worn ? await referenceDrawing(key!) : undefined;
     const slot = key ? slots.get(order) : undefined;
     const name = m.nickname || m.name;
     // A grown-up the words may call by their role ("Mom") is labeled with both.
@@ -262,7 +262,7 @@ export async function castRefsFor(
       newborn: m.newborn || undefined,
       species: m.kind === "pet" ? m.species : undefined,
       image,
-      ...(usual ? { usual } : {}),
+      ...(usual ? { usual, usualOutfit: drawing?.usualOutfit } : {}),
       bible,
       look: m.look,
       hairLength: hairLengthText(m.hairLength) || undefined,
@@ -376,7 +376,7 @@ export async function mendCrowd<C extends { people?: PersonProblem[] }>(o: {
     const others: EditCastRef[] = [];
     for (const p of todo) {
       const c = o.cast.find((x) => x.name === p.name);
-      others.push({ name: p.name, label: c?.label ?? "", image: await toReference(o.drawings.get(p.name)!), ...(c?.kind ? { kind: c.kind } : {}), ...(c?.newborn ? { newborn: true } : {}), ...(c?.species ? { species: c.species } : {}) });
+      others.push({ name: p.name, label: c?.label ?? "", image: await toReference(o.drawings.get(p.name)!), ...(c?.usual ? { usual: c.usual } : {}), ...(c?.kind ? { kind: c.kind } : {}), ...(c?.newborn ? { newborn: true } : {}), ...(c?.species ? { species: c.species } : {}) });
     }
     let fixed: ImageData;
     try {
@@ -513,9 +513,6 @@ async function madeUpRefs(book: Book, scene: Scene, hero: boolean, cast: CastRef
   return refs;
 }
 
-/** At most this many people are sent in their usual clothes too, when the parent's note is about clothes. */
-const MAX_USUAL = 2;
-
 /** Everything the image model needs for one new picture. Shared by single pictures and overnight batches. */
 export async function prepareIllustration(args: ArtArgs) {
   const { book } = args;
@@ -530,18 +527,13 @@ export async function prepareIllustration(args: ArtArgs) {
   const outfit = approved && book.characterSheetId ? wears("hero", book.characterSheetId) : undefined;
   const worn = outfit && (await referenceDrawing(outfit.key));
   const character = approved && worn ? { image: worn, bible: dressedBible(approved.bible, outfit.outfit) } : approved;
-  // A note about clothes may ask for the usual ones: their own drawing goes too (aboutClothes).
   const childName = heroCallName(ctx.child);
-  // It may be about some of them only ("Mom in her usual clothes").
-  const about = new Set(args.note && args.kind !== "set" ? [...(hasName(args.note, childName) ? [childName] : []), ...castInScene(ctx, args.scene, childName, { asked: args.note }).filter((f) => f.rank >= 3).map((f) => f.m.nickname || f.m.name)] : []);
-  const meant = (name: string) => !about.size || about.has(name);
-  const heroUsual = approved && worn && meant(childName) && aboutClothes(args.note, outfit.outfit) ? approved.image : undefined;
+  // The parent's note may ask for the usual clothes, so everyone's own drawing goes too (lib/providers/image/prompt.ts usualLines).
+  const heroUsual = args.note && approved && worn ? approved.image : undefined;
   // Someone drawn again since the book was made: what their earlier drawing had is left out (lib/books/realLooks.ts).
   const looks = args.kind === "set" ? null : await bookLooks(book);
   const asked = [args.note, args.fix].filter(Boolean).join(" ");
-  const family = args.kind === "set" ? [] : await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked, page: args.pageNumber ?? undefined, retired: looks?.retired, wears, note: args.note });
-  let more = MAX_USUAL - (heroUsual ? 1 : 0);
-  for (const c of family) if (c.usual && !(meant(c.name) && more-- > 0)) delete c.usual;
+  const family = args.kind === "set" ? [] : await castRefsFor(ctx, args.scene, childName, { words: args.story?.pageText, asked, page: args.pageNumber ?? undefined, retired: looks?.retired, wears, usual: !!args.note });
   const madeUp = args.kind === "set" ? [] : await madeUpRefs(book, args.scene, !!character, family, asked);
   const { cast, lineup, drawings } = await withLineup([...family, ...madeUp], { book: book.id, label: args.label });
   // An edit ("Change this picture") sends the drawings of the people its note names, at most 3 beside the
@@ -801,8 +793,8 @@ export async function renderArt(args: ArtArgs): Promise<RenderResult> {
           roster,
           passes: getConfig().CROWD_FIXES,
           canDraw: () => (args.priorDraws ?? 0) + draws < maxDraws,
-          // Mending the others mustn't put back the clothes the parent asked off.
-          edit: (src, instruction, others) => editOf(src, heroUsual ? `${instruction} Keep what the parent asked for in this picture: ${args.note}` : instruction, others),
+          // Adding someone mustn't undo what the parent asked for, such as the raincoats off.
+          edit: (src, instruction, others) => editOf(src, args.note ? `${instruction} Keep what the parent asked for in this picture: ${args.note}` : instruction, others),
           check: safeCheck,
           noWorse: (a, b) =>
             (a.likeness?.score ?? 1) >= Math.min(b.likeness?.score ?? 1, CONSISTENCY_THRESHOLD) &&

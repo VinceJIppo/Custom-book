@@ -5,7 +5,7 @@ import type { ImageData, Usage, WithUsage } from "../types";
 export interface IllustrationRequest {
   /** Approved Character Sheet image. Never raw photos. Null when no sheet is approved yet. */
   characterRef: ImageData | null;
-  /** When characterRef has the hero in this page's clothes and the parent's note is about clothes: in their usual ones. */
+  /** When characterRef has the hero in this page's clothes and the parent left a note: in their usual ones, which it may ask for. */
   heroUsual?: ImageData;
   bible: CharacterBible | null;
   childName: string;
@@ -92,8 +92,10 @@ export interface CastRef {
   /** Pets: what kind of animal, e.g. "golden retriever". */
   species?: string;
   image: ImageData | null;
-  /** When `image` has them in this page's clothes and the parent's note is about clothes: them in their usual ones. */
+  /** When they are drawn in this page's clothes and the parent left a note: them in their usual ones, which it may ask for. */
   usual?: ImageData;
+  /** The same in words, for someone in the family lineup. */
+  usualOutfit?: string;
   bible: CharacterBible | null;
   look?: string;
   /** e.g. "hair length: long hair that falls well past the shoulders"; overrides the sheet and photos. */
@@ -135,14 +137,14 @@ export interface CastLineup {
 
 /**
  * Reference images in the order adapters attach them: the hero's sheet, then each cast member's, then
- * the family lineup, then the set picture, and last anyone in their usual clothes.
+ * the family lineup, then anyone in their usual clothes, and the set picture last.
  */
 export function referenceImages(req: Pick<IllustrationRequest, "characterRef" | "heroUsual" | "cast" | "set" | "lineup">): ImageData[] {
-  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image), req.lineup?.image, req.set?.plate?.image, req.set?.sketch?.image, req.set?.painted, ...usualImages(req)].filter((x): x is ImageData => !!x);
+  return [req.characterRef, ...(req.cast ?? []).map((c) => c.image), req.lineup?.image, ...usualImages(req), req.set?.plate?.image, req.set?.sketch?.image, req.set?.painted].filter((x): x is ImageData => !!x);
 }
 
-/** The hero's drawing in their usual clothes, then the others', as sent after every other image. */
-const usualImages = (req: { heroUsual?: ImageData; cast?: Array<{ usual?: ImageData }> }) => [req.heroUsual, ...(req.cast ?? []).map((c) => c.usual)].filter((x): x is ImageData => !!x);
+/** The hero in their usual clothes, then each of the others with a drawing of their own (someone in the family lineup has none). */
+const usualImages = (req: { heroUsual?: ImageData; cast?: Array<{ image: ImageData | null; usual?: ImageData }> }) => [req.heroUsual, ...(req.cast ?? []).map((c) => (c.image ? c.usual : undefined))].filter((x): x is ImageData => !!x);
 
 export interface StoryContextForArt {
   /** The whole story in a few sentences. */
@@ -201,7 +203,7 @@ export interface EditRequest {
   image: ImageData;
   instruction: string;
   characterRef: ImageData | null;
-  /** When characterRef has the hero in this page's clothes and the change is about clothes: in their usual ones. */
+  /** When characterRef has the hero in this page's clothes: in their usual ones, which the change may ask for. */
   heroUsual?: ImageData;
   style: ArtStyle;
   childName: string;
