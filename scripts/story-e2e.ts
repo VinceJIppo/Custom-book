@@ -11,10 +11,15 @@
  * --max    start no new work once this many dollars are spent (the job under way still finishes)
  * --first-pages  the cover and pages 1 and 2 are made first, as before a parent buys, and the book around them
  * --people a json file with another made-up family for the story: { star, family, dedication } as in people.ts
+ * --keep   an earlier run's --out folder: its drawings of people, places, clothes and made-up characters (and
+ *          first pages that aren't chosen) are copied for $0, unless what is asked for changed since
  * --paint  a result.json saved with --until plans: keeps its words, family and picture plans and paints only
  *          --pages (0,5,9: 0 is the cover), each --times (2), from the same drawings of people, places and
- *          clothes a whole book copies. With --first-pages (the result needs them too) the cover and pages 1
+ *          clothes a whole book copies, and no others. With --first-pages (the result needs them too) the cover and pages 1
  *          and 2 are painted as before buying, and the other drawings are matched to them
+ *
+ * The --out folder gets result.json (with every prompt sent to the painter), the pictures, and the drawings
+ * themselves, with drawings.json saying what each one is.
  */
 import nextEnv from "@next/env";
 nextEnv.loadEnvConfig(process.cwd());
@@ -25,7 +30,7 @@ import { parseArgs } from "node:util";
 const read = (file?: string) => (file ? JSON.parse(fs.readFileSync(file, "utf8")) : undefined);
 
 async function main() {
-  const { values } = parseArgs({ options: { story: { type: "string" }, until: { type: "string", default: "plans" }, max: { type: "string", default: "2" }, out: { type: "string" }, "first-pages": { type: "boolean" }, people: { type: "string" }, paint: { type: "string" }, pages: { type: "string", default: "" }, times: { type: "string", default: "2" } } });
+  const { values } = parseArgs({ options: { story: { type: "string" }, until: { type: "string", default: "plans" }, max: { type: "string", default: "2" }, out: { type: "string" }, "first-pages": { type: "boolean" }, people: { type: "string" }, keep: { type: "string" }, paint: { type: "string" }, pages: { type: "string", default: "" }, times: { type: "string", default: "2" } } });
   if (!values.story || !values.out) throw new Error("Pass --story <id> and --out <folder>.");
   // After the settings are read: these read them as they load.
   const { runStory } = await import("../lib/samples/storyRun");
@@ -38,6 +43,7 @@ async function main() {
     firstPages: values["first-pages"],
     people: read(values.people),
     paint: read(values.paint),
+    keep: values.keep,
     pages: values.pages.split(",").filter(Boolean).map(Number),
     times: Number(values.times),
   });

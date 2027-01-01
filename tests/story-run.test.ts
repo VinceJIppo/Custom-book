@@ -7,7 +7,8 @@ import { resetConfigCache } from "@/lib/config";
 import { db } from "@/lib/db";
 import { readOpening } from "@/lib/books/opening";
 import { MockImageProvider } from "@/lib/providers/image/mock";
-import type { CharacterSheetRequest, IllustrationRequest } from "@/lib/providers/image/types";
+import { buildIllustrationPrompt } from "@/lib/providers/image/prompt";
+import { referenceImages, type CharacterSheetRequest, type IllustrationRequest } from "@/lib/providers/image/types";
 import { PermanentProviderError } from "@/lib/providers/types";
 import { resetProviders } from "@/lib/providers/registry";
 import { allStories, storyOf } from "@/lib/samples";
@@ -199,5 +200,121 @@ describe("painting the cover (page 0)", () => {
     expect(image.asked[1].set?.plate).toBeTruthy();
     expect(fs.existsSync(out("paint/cover-2.jpg"))).toBe(true);
     await expect(run({ paint: saved("run"), pages: [99] })).rejects.toThrow("no page 99");
+  });
+});
+
+/** What was asked for a page, as the image service would get it: the words, and the pictures beside them. */
+const sent = (image: Painter, label: string) => image.asked.filter((q) => q.label === label).map((q) => ({ prompt: buildIllustrationPrompt(q), images: referenceImages(q).length, cast: q.cast?.map((c) => [c.name, !!c.image]), plate: q.set?.plate?.placeName }));
+
+/**
+ * A saved run with three places (the den is the main one and the porch is seen once), a character the story made
+ * up on pages 2 and 7, and Hugo in pajamas on pages 9 and 10. Mom is only on pages 3 to 6.
+ */
+async function busyBook() {
+  await run();
+  const r = saved("run");
+  const place = (id: string, name: string) => ({ id, name, layout: `${name} with a door on the left and a window on the right`, indoor: id === "kitchen", spots: [] });
+  const wears = "wears striped pajamas";
+  r.outline.set = { ...r.outline.set, places: [place("den", "The Den"), place("kitchen", "The Kitchen"), place("porch", "The Porch")], platePlace: "den", props: [], states: [{ subject: "Hugo", aspect: "wears", steps: [{ page: 1, value: "wears the usual outfit from his sheet" }, { page: 9, value: wears }, { page: 11, value: "wears the usual outfit from his sheet" }] }] };
+  r.outline.characters = [...r.outline.characters, { name: "Pipkin", species: "small green frog", look: "a small bright green frog with round yellow eyes" }];
+  r.outline.coverScene = { ...r.outline.coverScene, action: "Hugo waves", characters: ["Hugo"], mustShow: [], continuity: "", plan: undefined };
+  for (const p of r.pages) {
+    const mom = p.n >= 3 && p.n <= 6;
+    const frog = p.n === 2 || p.n === 7;
+    p.text = mom ? "Mom laughed." : "Hugo looked around.";
+    p.scene = { ...p.scene, action: mom ? "Mom laughs beside Hugo" : "Hugo looks around", characters: ["Hugo", ...(mom ? ["Mom"] : []), ...(frog ? ["Pipkin"] : [])], mustShow: [], continuity: "", place: p.n === 8 ? "porch" : p.n >= 9 ? "kitchen" : "den", plan: { lines: [`Hugo: ${p.n === 9 || p.n === 10 ? wears : "wears the usual outfit from his sheet"}.`], away: [], changed: [] } };
+    r.outline.artText[p.n] = p.text;
+  }
+  return r;
+}
+const paint = (r: unknown, pages: number[], o: Partial<StoryRun> = {}) => again({ paint: r as StoryRun["paint"], pages, times: 1, out: out("paint"), ...o });
+const drawn = (r: Awaited<ReturnType<typeof run>>, from = "painted") => r.drawings.filter((d) => d.from === from).map((d) => `${d.kind}: ${d.name}`).sort();
+
+describe("painting chosen pages for less", () => {
+  it("draws only what those pages copy, and sends the painter just what a whole book would", async () => {
+    const book = await busyBook();
+    const every = book.pages.map((p: { n: number }) => p.n);
+    const whole = painter();
+    const all = await paint(book, [0, ...every], { out: out("all") });
+    expect(all.ok).toBe(true);
+    expect(drawn(all)).toEqual(["character: Pipkin", "clothes: Hugo", "person: Hugo", "person: Ingrid", "place: The Den", "place: The Kitchen"]);
+
+    const cases: Array<[number, string[]]> = [
+      [4, ["person: Hugo", "person: Ingrid", "place: The Den"]],
+      [7, ["character: Pipkin", "person: Hugo", "place: The Den"]],
+      // Seen once, the porch has no drawing of its own: the main place shows the land.
+      [8, ["person: Hugo", "place: The Den"]],
+      [9, ["clothes: Hugo", "person: Hugo", "place: The Kitchen"]],
+      [0, ["person: Hugo", "place: The Den"]],
+    ];
+    for (const [page, want] of cases) {
+      const few = painter();
+      const r = await paint(book, [page]);
+      expect(r.ok, `page ${page}`).toBe(true);
+      expect(drawn(r), `page ${page}`).toEqual(want);
+      const label = page ? `Page ${page}` : "Cover";
+      expect(sent(few, label), label).toEqual(sent(whole, label));
+      expect(sent(few, label)).toHaveLength(1);
+      // All of it is in the result, for finding causes.
+      expect(r.paintings).toEqual([expect.objectContaining({ page, round: 1, prompt: sent(few, label)[0].prompt })]);
+      expect(r.paintings[0].copies[0]).toBe("Hugo");
+    }
+  });
+
+  it("uses the drawings of an earlier run again for nothing, until what they are asked for changes", async () => {
+    const book = await busyBook();
+    const costly = () => {
+      const image = painter();
+      // Paid for, and never the same picture twice.
+      let n = 0;
+      const art = MockImageProvider.prototype.generateIllustration;
+      vi.spyOn(MockImageProvider.prototype, "generateIllustration").mockImplementation(async function (this: MockImageProvider, q) {
+        const r = await art.call(this, q);
+        return { value: { ...r.value, data: Buffer.concat([r.value.data, Buffer.from(`<!-- ${++n} ${Math.random()} -->`)]) }, usage: { ...r.usage, costUsd: 0.05 } };
+      });
+      return image;
+    };
+    costly();
+    const one = await paint(book, [4, 7, 9], { out: out("one") });
+    expect(one.costUsd).toBeCloseTo(0.25);
+    expect(JSON.parse(fs.readFileSync(out("one/drawings.json"), "utf8"))).toContainEqual(expect.objectContaining({ kind: "place", name: "The Den", words: expect.stringContaining("The Den with a door"), usd: 0.05, from: "painted" }));
+    vi.restoreAllMocks();
+
+    const second = costly();
+    const two = await paint(book, [4, 7, 9], { out: out("two"), keep: out("one") });
+    expect(second.sheets).toHaveLength(0);
+    expect(second.asked.map((q) => q.label)).toEqual(["Page 4", "Page 7", "Page 9"]);
+    expect(two.costUsd).toBeCloseTo(0.15);
+    expect(drawn(two)).toEqual([]);
+    expect(drawn(two, "kept")).toEqual(drawn(one));
+    for (const d of one.drawings) expect(fs.readFileSync(out(`two/${d.file}`)).equals(fs.readFileSync(out(`one/${d.file}`))), d.file).toBe(true);
+    vi.restoreAllMocks();
+
+    // The kitchen is described anew, and so is Hugo: his pajamas are drawn from him. What isn't asked for is carried along.
+    const fixed = structuredClone(book);
+    fixed.outline.set.places[1].layout += ", and a blue stove";
+    fixed.people.star.look = fixed.people.star.look.replace("blond", "brown");
+    costly();
+    const three = await paint(fixed, [7, 9], { out: out("three"), keep: out("two") });
+    expect(drawn(three)).toEqual(["clothes: Hugo", "person: Hugo", "place: The Kitchen"]);
+    expect(drawn(three, "kept")).toEqual(["character: Pipkin", "place: The Den"]);
+    expect(drawn(three, "unused")).toEqual(["clothes: Hugo", "person: Hugo", "person: Ingrid", "place: The Kitchen"]);
+    vi.restoreAllMocks();
+
+    await expect(again({ paint: book, pages: [4], keep: out("nowhere") })).rejects.toThrow("no drawings.json in");
+    await expect(run({ keep: out("one") })).rejects.toThrow("--keep is for runs that paint");
+  });
+
+  it("keeps first pages nobody asked to see again, and paints a chosen one anew", async () => {
+    await run({ firstPages: true });
+    const r = saved("run");
+    painter();
+    const one = await paint(r, [5], { firstPages: true, out: out("one") });
+    expect(drawn(one)).toEqual(expect.arrayContaining(["first page: Cover", "first page: Page 1", "first page: Page 2"]));
+    const image = painter();
+    const two = await paint(r, [1, 5], { firstPages: true, out: out("two"), keep: out("one") });
+    expect(two.ok).toBe(true);
+    expect(image.asked.map((q) => q.label).filter((l) => l !== "Set picture")).toEqual(["Page 1", "Page 5"]);
+    expect(image.sheets).toHaveLength(0);
   });
 });

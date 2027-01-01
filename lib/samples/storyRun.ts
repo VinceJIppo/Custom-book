@@ -13,15 +13,20 @@ import { approveStory } from "../books/pictures";
 import { PREVIEW_PICTURES, pageOf, previewOf, queuePreviewPictures, whatFits } from "../books/preview";
 import { setOf } from "../books/set";
 import { db } from "../db";
+import { bookGuide } from "../jobs/handlers/illustrate";
 import { enqueue } from "../jobs/queue";
 import { drainQueue } from "../jobs/runner";
 import { activeProviderNames } from "../providers/registry";
 import { BabyLookSchema, babyLookText } from "../schemas/child";
+import type { Opening } from "../schemas/opening";
+import type { CharacterGuide } from "../schemas/story";
 import { getStorage } from "../storage";
 import { loadBuiltInThemeFiles, syncBuiltInThemes } from "../themes";
 import { storyOf } from "./index";
+import { stopWatching, watchPainter } from "./drawings";
 import { makeSample } from "./make";
 import { peopleIn, SAMPLE_PEOPLE, type SamplePeople } from "./people";
+import { familyShown, shownIn, type Shown } from "./shown";
 import { sampleState } from "./state";
 
 export interface StoryRun {
@@ -40,6 +45,8 @@ export interface StoryRun {
   /** 0 is the cover. */
   pages?: number[];
   times?: number;
+  /** An earlier run's folder: whatever it drew that would be asked for in just the same way is used again for nothing. */
+  keep?: string;
 }
 
 /** What is read back from a result.json. */
@@ -106,12 +113,14 @@ export async function runStory(o: StoryRun) {
   const family = from?.people ?? o.people;
   const people = family ? familyFrom(family) : SAMPLE_PEOPLE[story];
   if (!people) throw new Error(`${story} has no made-up people yet. Add them to lib/samples/people.ts, or pass --people <json file>.`);
+  if (o.keep && until !== "pictures") throw new Error("--keep is for runs that paint: --until pictures, or --paint.");
   const before = SAMPLE_PEOPLE[story];
   // The jobs that make the book look its people up by the story.
   SAMPLE_PEOPLE[story] = people;
   try {
     return await run(o, { story, from, chosen, times, until, people });
   } finally {
+    stopWatching();
     if (before) SAMPLE_PEOPLE[story] = before;
     else delete SAMPLE_PEOPLE[story];
   }
@@ -123,14 +132,36 @@ async function run(o: StoryRun, { story, from, chosen, times, until, people }: {
   const t0 = Date.now();
   await syncBuiltInThemes(true);
   if (await db.sampleDraft.count({ where: { storyId: story } })) throw new Error("This database already holds this story, so the old one would come back. Use a new database.");
+  const names = activeProviderNames();
+  const painting = until === "pictures" || names.image !== "mock";
+  const first = o.firstPages && from ? readOpening(from.opening) : null;
+  let round = 1;
+  const family = from && familyInPictures(from, people, chosen, first);
+  const draft = async () => (await sampleState(story)).book;
+  const watch = painting
+    ? watchPainter({
+        out,
+        keep: o.keep,
+        nameOf: async (description) => {
+          const book = await draft();
+          return (book && bookGuide(book).find((c) => `${c.species}: ${c.look}` === description)?.name) ?? "someone in the story";
+        },
+        person: (look) => {
+          const p = peopleIn(people).find((x) => x.look === look);
+          return { name: p?.name ?? "someone", shown: !p || !family || family.has(p.name) };
+        },
+        // The first pages are the drawings every other drawing is matched to. A chosen one is what this run is for.
+        firstPage: (n) => (!o.firstPages || n > 2 ? undefined : chosen.includes(n) ? "new" : "keep"),
+        round: () => round,
+      })
+    : null;
   const made = await makeSample(story, undefined, { hidden: true });
   if (!made.ok) throw new Error(made.message);
 
-  const names = activeProviderNames();
   const spent = async () => (await db.generationJob.aggregate({ _sum: { costUsd: true } }))._sum.costUsd ?? 0;
   const plansDone = async (bookId?: string) => !!bookId && (await db.generationJob.count({ where: { bookId, type: "book.artdirect", status: "succeeded" } })) > 0;
   const save = async (key: string | null | undefined, name: string) => {
-    const pic = key && (until === "pictures" || names.image !== "mock") ? await getStorage().get(key).catch(() => null) : null;
+    const pic = key && painting ? await getStorage().get(key).catch(() => null) : null;
     if (pic) fs.writeFileSync(path.join(out, name), await sharp(pic.data).resize({ width: 1000, withoutEnlargement: true }).jpeg({ quality: 78 }).toBuffer());
     return pic ? name : null;
   };
@@ -168,6 +199,12 @@ async function run(o: StoryRun, { story, from, chosen, times, until, people }: {
     await db.book.update({ where: { id: book.id }, data: { title: from!.title, coverImageKey: "none", outline: { ...from!.outline, references: null, setPlate: null } } });
     for (const p of from!.pages) await db.page.updateMany({ where: { bookId: book.id, storyNumber: p.n }, data: { text: p.text, scene: p.scene, layout: p.layout, textZone: p.textZone, imageStatus: chosen.includes(p.n) ? "pending" : "ready" } });
     bought = await putOpening(book);
+    // Only what the chosen pages copy is drawn. The rest counts as given up on, which the painter of a page never hears of.
+    const now = (await draft())!;
+    const shown = shownIn(now, chosen.filter((n) => !bought.has(n)));
+    const unseen = [...shown.family].filter((name) => !family!.has(name));
+    if (unseen.length) throw new Error(`The chosen pages also show ${unseen.join(" and ")}, who was not drawn. Nothing was painted from it.`);
+    await db.book.update({ where: { id: book.id }, data: { outline: { ...(now.outline as object), references: { skipped: shown.skip.map((id) => ({ id })) } } } });
   };
   /** The book is approved with a stand-in for its cover. A chosen cover is painted after the drawings it copies, also when no page is. */
   const wantCover = async (book: Book) => {
@@ -195,7 +232,6 @@ async function run(o: StoryRun, { story, from, chosen, times, until, people }: {
   let opening: "none" | "making" | "made" = "none";
   let why = "";
   let approved = false;
-  let round = 1;
   for (;;) {
     const s = await sampleState(story);
     if (from && approved && !s.live.length) {
@@ -262,9 +298,23 @@ async function run(o: StoryRun, { story, from, chosen, times, until, people }: {
     editorNotes: (book?.outline as { editorNotes?: unknown } | null)?.editorNotes ?? [],
     outline: book?.outline,
     pages,
+    /** Everything asked of the painter for each page (0 is the cover), in order. What the pages copied is in drawings.json. */
+    paintings: watch?.paintings ?? [],
+    drawings: (watch?.drawings ?? []).map(({ file, kind, name, from, usd }) => ({ file, kind, name, from, usd })),
     cover: await save(book?.coverImageKey, "cover.jpg"),
     jobs: jobs.map((j) => ({ type: j.type, status: j.status, tries: j.attempts, usd: j.costUsd, seconds: j.startedAt && j.finishedAt ? Math.round((+j.finishedAt - +j.startedAt) / 1000) : null, error: j.error?.slice(0, 300) ?? null })),
   };
   fs.writeFileSync(path.join(out, "result.json"), JSON.stringify(result, null, 2));
   return result;
+}
+
+/** Everyone in the family the pictures of this run show, worked out from the saved plans before anyone is drawn. */
+function familyInPictures(from: SavedRun, people: SamplePeople, chosen: number[], first: Opening | null): Set<string> {
+  const outline = from.outline as { coverScene?: unknown; characters?: CharacterGuide[] };
+  const pages: Shown[] = from.pages.filter((p) => chosen.includes(p.n)).map((p) => ({ page: p.n, text: p.text, scene: p.scene }));
+  if (chosen.includes(0)) pages.push({ page: 0, text: "", scene: outline.coverScene });
+  const shown = familyShown(people, pages, outline.characters ?? []);
+  // All three first pages are painted, chosen or not: the other drawings are matched to them.
+  if (first) for (const name of familyShown(people, [{ page: 0, text: "", scene: first.coverScene }, ...first.pages.map((p) => ({ page: p.pageNumber, text: p.text, scene: p.scene }))], first.characters)) shown.add(name);
+  return shown;
 }
