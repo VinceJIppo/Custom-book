@@ -22,7 +22,7 @@ jobs:
     env:
       RESULTS: claude/story-results
       NEXT: workshop/story-reliability/next.json
-      CAP_USD: "38.6" # this job's share. The other $8.40 of the $47 is for what the session paints itself, which this job cannot see
+      CAP_USD: "40.5" # this job's share: $38.60 of the first $47 (the session painted with the other $8.40), and $1.90 of the $2 the owner agreed to for the comparison in run 22
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

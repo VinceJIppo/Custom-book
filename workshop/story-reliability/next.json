@@ -1,46 +1,28 @@
 {
- "number": 21,
+ "number": 22,
  "jobs": [
   {
-   "id": "misty-woods-plans-3",
+   "id": "breezy-old-way",
    "script": "story-e2e",
-   "max": 0.145,
+   "max": 0.95,
    "args": [
     "--story",
-    "misty-woods",
-    "--words",
-    "workshop/story-reliability/kept/misty-woods-plan.json",
-    "--plans-again",
+    "breezy-autumn-street",
+    "--theme",
+    "workshop/story-reliability/compare/breezy-autumn-street-before.json",
     "--until",
-    "plans"
+    "words"
    ]
   },
   {
-   "id": "pinecone-pond-plans-3",
+   "id": "breezy-new-way",
    "script": "story-e2e",
-   "max": 0.165,
+   "max": 0.95,
    "args": [
     "--story",
-    "pinecone-pond",
-    "--words",
-    "workshop/story-reliability/kept/pinecone-pond-plan.json",
-    "--plans-again",
+    "breezy-autumn-street",
     "--until",
-    "plans"
-   ]
-  },
-  {
-   "id": "wishing-garden-plans-3",
-   "script": "story-e2e",
-   "max": 0.145,
-   "args": [
-    "--story",
-    "wishing-garden",
-    "--words",
-    "workshop/story-reliability/kept/wishing-garden-plan.json",
-    "--plans-again",
-    "--until",
-    "plans"
+    "words"
    ]
   }
  ]
