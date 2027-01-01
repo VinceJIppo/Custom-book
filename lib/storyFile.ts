@@ -11,12 +11,12 @@ import { onlyStory } from "./storyEdit";
 
 /** The order of the fields in the files in themes/. The database gives them back in an order of its own. */
 const FIELDS = {
-  theme: ["id", "name", "genre", "ageRange", "pitch", "setting", "supportingCast", "storyBeats", "powerIdeas", "artDirection", "contentRules", "familyParts", "starters", "newbornGrows", "familyDog", "forNewborns", "needsGrownUp", "carRide", "forPets", "forGrandparents", "maxCast", "journey", "licensed"],
+  theme: ["id", "name", "genre", "ageRange", "pitch", "setting", "supportingCast", "storyBeats", "powerIdeas", "artDirection", "contentRules", "familyParts", "starters", "fixedPictures", "newbornGrows", "familyDog", "forNewborns", "needsGrownUp", "carRide", "forPets", "forGrandparents", "maxCast", "journey", "licensed"],
   character: ["name", "role", "look"],
   art: ["defaultStyle", "palette", "mood"],
   familyParts: ["partner", "grownUp", "youngerChild", "olderChild", "withoutGrownUp"],
-  starter: ["id", "title", "summary", "trait", "whimsy", "voice", "idea", "openingPages", "length", "plan", "words"],
-  plan: ["pages", "samples", "notes"],
+  starter: ["id", "title", "summary", "trait", "whimsy", "voice", "idea", "openingPages", "length", "tries", "plan", "hardPages", "words"],
+  plan: ["pages", "samples", "notes", "mustSay"],
   sample: ["page", "text"],
 } as const;
 

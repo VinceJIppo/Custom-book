@@ -29,7 +29,7 @@ export function storyLines(config: ThemeConfig): string[] {
     ...config.storyBeats,
     config.powerIdeas ?? "",
     ...config.contentRules,
-    ...(s ? [s.title, s.summary ?? "", s.idea, ...(s.plan ? [...s.plan.pages, ...s.plan.samples.map((x) => x.text), ...s.plan.notes] : [])] : []),
+    ...(s ? [s.title, s.summary ?? "", s.idea, ...(s.plan ? [...s.plan.pages, ...s.plan.samples.map((x) => x.text), ...s.plan.notes] : []), ...(s.hardPages ?? []).flatMap((h) => h.ask)] : []),
   ].filter(Boolean);
 }
 
