@@ -51,14 +51,17 @@ describe("a picture that says something is not there", () => {
 describe("plan phrases cut to a whole phrase", () => {
   it("cuts at the last comma when a phrase is too long", () => {
     const value = "in the middle of the narrowest bend, filling nearly all of it, leaving one wheel-wide strip of smooth dirt on the near side";
-    const step = StateStepSchema.parse({ page: 3, value });
-    expect(step.value).toBe("in the middle of the narrowest bend, filling nearly all of it");
+    expect(StateStepSchema.parse({ page: 3, value }).value).toBe(value);
+    const long = `${value}, with wet yellow leaves stuck all over its round top and a thin stream of brown rain water still running down past it to the big oak tree`;
+    expect(long.length).toBeGreaterThan(240);
+    expect(StateStepSchema.parse({ page: 3, value: long }).value).toBe(value);
   });
 
   it("drops a dangling little word when there is no comma to cut at", () => {
     const at = "on the thin smooth strip of dirt at the narrowest point on the near side between the flowers and the round rock";
-    const spot = SetSpotSchema.parse({ id: "strip", at });
-    expect(spot.at.length).toBeLessThanOrEqual(100);
+    expect(SetSpotSchema.parse({ id: "strip", at }).at).toBe(at);
+    const spot = SetSpotSchema.parse({ id: "strip", at: `${at} that rolled down in the rain last night and came to rest between the old oak tree and the two small pines on the far side of the trail` });
+    expect(spot.at.length).toBeLessThanOrEqual(200);
     expect(spot.at).not.toMatch(/\b(the|and|of|on|between)$/);
     expect(spot.at.startsWith("on the thin smooth strip of dirt")).toBe(true);
   });
