@@ -1,17 +1,37 @@
 {
- "number": 5,
+ "number": 6,
  "jobs": [
   {
-   "id": "car-tiles",
-   "script": "check-tiles",
-   "max": 0.6,
+   "id": "giant-who-flipped-the-board-1",
+   "script": "story-e2e",
+   "max": 1.8,
    "args": [
-    "--ask",
-    "Are we inside the car, with none of its outside (wheels, bumper, lights) in the picture?",
-    "--ask",
-    "Do the baby's feet point away from the front seats of the car?",
-    "--ask",
-    "Is the baby's head nearer to the steering wheel than the baby's feet are?"
+    "--story",
+    "giant-who-flipped-the-board",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "red-rock-loop-1",
+   "script": "story-e2e",
+   "max": 1.8,
+   "args": [
+    "--story",
+    "red-rock-loop",
+    "--until",
+    "plans"
+   ]
+  },
+  {
+   "id": "hearthlight-1",
+   "script": "story-e2e",
+   "max": 1.8,
+   "args": [
+    "--story",
+    "hearthlight",
+    "--until",
+    "plans"
    ]
   }
  ]
