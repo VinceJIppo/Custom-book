@@ -423,7 +423,7 @@ describe("the outline page's stand-in names", () => {
     expect(ownWords({ ...theme, name: "Test copy for Theo" }).config.name).toBe("Test copy for Theo");
   });
 
-  it("stay in a name the admin gave the theme, which Ready for parents then asks about", async () => {
+  it("stay in a name the admin gave the theme, which Before parents see it then asks about", async () => {
     const id = await store(planned);
     const r = await saveCustomTheme(adminId, id, { ...fieldsOf(planned), name: "Test copy for Theo" });
     expect(r).toMatchObject({ ok: true, message: expect.not.stringContaining("turned") });
