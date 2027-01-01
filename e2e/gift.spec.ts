@@ -19,8 +19,8 @@ async function finishedBook(page: Page) {
     await page.getByRole("button", { name: "Continue" }).click();
   }
   await page.goto("/children/new");
-  // Four letters from the time: earlier runs' children stay in the local database.
-  const name = `Gi${[...String(Date.now() % 10_000).padStart(4, "0")].map((d) => "abcdefghij"[Number(d)]).join("")}`;
+  // Eight letters from the time: earlier runs' children stay in the local database, and four letters once gave two the same name.
+  const name = `Gi${[...String(Date.now() % 100_000_000).padStart(8, "0")].map((d) => "abcdefghij"[Number(d)]).join("")}`;
   await page.locator("input[name=firstName]").fill(name);
   await page.locator("input[name=age]").fill("4");
   await page.locator("input[value=she]").check();
