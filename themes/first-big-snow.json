@@ -56,7 +56,7 @@
       "openingPages": 7,
       "plan": {
         "pages": [
-          "The child likes building houses. This one is made of blocks on the kitchen floor, and a small toy bear is sitting inside it. It is just the bear's size.",
+          "The child likes building houses. This one is made of blocks on the kitchen floor, and a small toy bear is sitting inside it. The little seat is just the bear's size.",
           "In summer, at the beach, the child built castles with a yellow bucket. Fill it with sand, turn it over, lift it up, and there stood a tower.",
           "One winter evening the first big snow comes down. The child watches from the kitchen window. The fence goes white, then the shed, then the maple tree.",
           "In the morning the snow has stopped. The child puts on a coat, a hat, boots and mittens. The bear goes in the coat pocket, with its head out.",
@@ -75,12 +75,12 @@
           "Brick after brick goes around the circle, with a gap left for the door. A younger child, if there is one, pats each brick; with none, the child does.",
           "One row. Two rows. Three rows. The shadows are long and blue now. The wall is as tall as the child sitting down, and above it there is only sky.",
           "The child steps in through the gap and sits down in the middle. It is just the child's size. A grown-up brings warm drinks out along the path.",
-          "The child presses one more seat into the snow, a very small one, and sits the bear in it. There they sit in the snow house, with a warm cup and the sky on top. It is just the bear's size."
+          "The child presses one more seat into the snow, a very small one, and sits the bear in it. There they sit in the snow house, with a warm cup and the sky on top. The little seat is just the bear's size."
         ],
         "samples": [
           {
             "page": 1,
-            "text": "{child} liked building houses. This one was made of blocks, on the kitchen floor, and a small toy bear was sitting inside it. It was just the bear's size."
+            "text": "{child} liked building houses. This one was made of blocks, on the kitchen floor, and a small toy bear was sitting inside it. The little seat was just the bear's size."
           },
           {
             "page": 9,
@@ -88,7 +88,7 @@
           },
           {
             "page": 20,
-            "text": "{child} pressed one more seat into the snow, a very small one, and sat the bear in it. And there they were in the snow house, with a warm cup and the sky on top. It was just the bear's size."
+            "text": "{child} pressed one more seat into the snow, a very small one, and sat the bear in it. And there they were in the snow house, with a warm cup and the sky on top. The little seat was just the bear's size."
           }
         ],
         "notes": [
