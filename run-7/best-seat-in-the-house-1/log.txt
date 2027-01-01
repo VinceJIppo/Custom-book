@@ -1,0 +1,14 @@
+[info] Job sample.make smp_074817d597728923_0 done in 33ms
+[info] Job character.bible cmyclklla000e5a427cmrvfxs done in 5ms
+[info] Job sample.make smp_074817d597728923_1 done in 23ms
+[info] Job character.bible cmyclklmm000g5a42u64bgef4 done in 5ms
+[info] Job sample.make smp_074817d597728923_2 done in 21ms
+[info] Job character.bible cmyclklo0000i5a42itq451iy done in 5ms
+[info] Job sample.make smp_074817d597728923_3 done in 1144ms
+[info] Job book.outline cmyclkmkj000p5a4276pxo6oq done in 50093ms
+[warn] manuscript: quality problems, trying again {"attempt":1,"problems":["Page 6 has 32 words; keep it to 30 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] rewrite: quality problems, trying again {"attempt":1,"problems":["Page 15 has 31 words; keep it to 30 words or fewer. Cut explaining and repeated details, never events.","Page 18 has 31 words; keep it to 30 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] A story was finished with something an admin should look at {"bookId":"cmyclkmki000n5a42c1hyh5ui","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Best Seat in the House {"storyId":"best-seat-in-the-house"}
+[info] Job book.pages cmycllp8h000s5a42x0ndp8s6 done in 144193ms
+best-seat-in-the-house: words done, 20 pages, $0.623, 196s

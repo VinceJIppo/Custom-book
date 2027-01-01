@@ -1,0 +1,1368 @@
+{
+  "story": "telling-the-moon",
+  "until": "words",
+  "ok": true,
+  "why": "words done",
+  "providers": {
+    "story": "anthropic",
+    "storyModel": "claude-sonnet-5-5",
+    "image": "mock",
+    "imageModel": "mock-image",
+    "upscaler": "mock",
+    "vision": "anthropic",
+    "moderation": "anthropic",
+    "print": "mock",
+    "payment": "mock"
+  },
+  "title": "Amara Tells the Moon",
+  "people": {
+    "star": {
+      "kind": "child",
+      "name": "Amara",
+      "age": 7,
+      "pronouns": "she",
+      "look": "a seven-year-old girl with rich dark brown skin, dark brown eyes and long black braids with small gold beads, wearing lilac pajamas with a white collar and fuzzy cream socks"
+    },
+    "family": [
+      {
+        "kind": "grownup",
+        "name": "Emeka",
+        "nickname": "Papa",
+        "relationship": "Dad",
+        "pronouns": "he",
+        "look": "a grown-up man with rich dark brown skin, a shaved head, a short black beard and black-rimmed glasses, wearing a forest green cardigan over a white T-shirt, gray lounge trousers and brown slippers",
+        "about": "Amara's papa. He loves the small quiet parts of a day."
+      },
+      {
+        "kind": "child",
+        "name": "Zeke",
+        "age": 3,
+        "pronouns": "he",
+        "look": "a three-year-old boy with rich dark brown skin, dark brown eyes and short curly black hair, wearing bright orange striped pajamas, with bare feet",
+        "about": "Amara's little brother. Always thinking about snacks."
+      }
+    ],
+    "dedication": "For Amara and Zeke who always find something good to tell the moon"
+  },
+  "costUsd": 0.6591,
+  "seconds": 216,
+  "opening": null,
+  "editorNotes": [
+    {
+      "verdict": "revise",
+      "overall": "A warm, well-built draft that follows the plan closely and ends beautifully. A few small contradictions and confusions need fixing: the streetlight, the fridge snack, the crayon and flashlight setup, and one narrator aside that hints at a rule.",
+      "issues": [
+        {
+          "page": 11,
+          "problem": "The streetlight glows 'down below' on page 7, so a listener wonders how it can also be a round white thing in the bathroom window. Nothing says the bathroom window faces the street.",
+          "fix": "Say the bathroom window looks out on the street, so the round white shining thing is plainly a streetlight seen from another window. Keep the twice-checking joke.",
+          "severity": "major"
+        },
+        {
+          "page": 7,
+          "problem": "The added line about the streetlight glowing below is a detail the plan does not have on this page. It makes the page 11 joke less of a surprise and invites confusion.",
+          "fix": "Cut the streetlight line here and keep only the stars, the rooftops and the missing moon.",
+          "severity": "major"
+        },
+        {
+          "page": 5,
+          "problem": "The flashlight is dropped in as an odd last sentence, and the dark blue crayon 'always stayed in the box' with no hint that it matters. Listeners asked about both.",
+          "fix": "Tie the flashlight to the room plainly (for example, 'Her flashlight sat on the shelf above the drawings'). Keep the crayon line short and unexplained, because the plan leaves it open until page 19.",
+          "severity": "minor"
+        },
+        {
+          "page": 13,
+          "problem": "The listener was confused about the sock and the flashlight. The plan's joke depends on Papa using the flashlight to look for the moon, but the page never says he is looking for it.",
+          "fix": "Show Papa shining the flashlight across the big sky to look for the moon, then keep the sock joke and the last line as written.",
+          "severity": "major"
+        },
+        {
+          "page": 14,
+          "problem": "Papa hands Amara the flashlight without a visible reason, and the page then says she puts it 'down' on the shelf. The plan has the child put it down, so Papa's handing it over reads as unexplained.",
+          "fix": "Say simply that Papa came back in and Amara still held the flashlight (or carried it in), without stressing who gave it to whom.",
+          "severity": "minor"
+        },
+        {
+          "page": 17,
+          "problem": "'Papa smiled softly from the doorway and said nothing at all' makes Papa look as if he knew the answer all along. It also states outright that he is holding something back.",
+          "fix": "Cut the Papa sentence, or show him only waiting quietly in the doorway, with no smile and no 'said nothing at all'.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "The plan's joke is 'There is no moon. There is a snack.' The draft's cheese stick makes Zeke's 'Snack' less clearly set up, and the fridge search comes before Zeke has been shown in the search.",
+          "fix": "Keep it short: 'Zeke opened the fridge, because it had a light inside. There was no moon. There was a snack.' Then add Zeke's happy reaction.",
+          "severity": "minor"
+        },
+        {
+          "page": 2,
+          "problem": "'Her voice bounced all along the hall' and the arms stretched wide are extra description. Page 2 also adds the window-seat view to page 1, which the plan does not have.",
+          "fix": "Trim the extra description and keep the puddle joke and 'The moon listened.'",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.8,
+      "retelling": "Wanted: Amara wanted to tell the moon her favorite part of the day, that she whistled a real whistle for the first time.\nWhat went wrong: The moon was not in the sky, so she had nobody to tell. Why: The moon had gotten thinner each night and was too thin to see.\nTries: She looked out the kitchen window. (failed: She saw only the back fence and dark.); Zeke looked in the fridge. (failed: There was only a cheese stick, no moon.); She looked in the bathroom window. (failed: The round white thing was just the streetlight.); She looked under her bed. (failed: There was only a toy truck and a sock.)\nSolved: The flashlight light fell on her row of moon drawings, and she saw they got thinner each night, so the moon was too thin to see.\nEnding: She told the dark sky her whistle news anyway, drew a dark blue page, and the next evening a thin moon came back and the moon was her favorite part.\nConfusing: page 5: Why is the flashlight mentioned, and why does the dark blue crayon always stay in the box? | page 7: Why is the moon not there? Where did it go? | page 11: How can a streetlight be in the bathroom window when it was shown glowing down below the window seat? | page 13: Wait, where did the other sock come from? Why was a sock lost, and why did they use a flashlight to look for the moon? | page 14: Why did Papa give Amara the flashlight, and why is nobody saying anything? | page 17: Why did Papa say nothing at all when he seemed to already know about the moon? | page 19: Why does she draw a whole page of dark blue, and why use the dark blue crayon now? | page 20: Why is the moon back the next evening and why is it a thin smile instead of gone?",
+      "round": "draft"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A warm, well-built draft that follows the plan closely and keeps the moon-rules. A few spots leave a listener puzzled: Zeke is never introduced, the flashlight and the sock jokes blur, and the moon's thinning is not plainly linked to the last line.",
+      "issues": [
+        {
+          "page": 4,
+          "problem": "Zeke appears with no introduction, and the listener asked whether he is a person, a pet or a baby.",
+          "fix": "Show him as a child plainly: 'Then Zeke, in his orange striped pajamas, squeezed onto the window seat, right in the middle.' Keep 'Snack.' as the last line.",
+          "severity": "major"
+        },
+        {
+          "page": 13,
+          "problem": "The sock joke is muddled: the listener didn't see why a flashlight finds socks, or whose sock it is. The other sock is never linked to the one under the bed.",
+          "fix": "Say it lights up 'a fuzzy sock on the step, the match to the one under the bed'. Keep the joke lines about socks and the moon whole.",
+          "severity": "major"
+        },
+        {
+          "page": 12,
+          "problem": "'Only one sock' has no clear point, so the listener doesn't see why it matters before page 13.",
+          "fix": "Say it is a lone sock with no partner, e.g. 'One toy truck and one sock. Just one. Where was the other?' Then page 13 pays it off.",
+          "severity": "major"
+        },
+        {
+          "page": 17,
+          "problem": "The listener asked how a thinner moon means it vanishes, and the page doesn't show Amara connecting the drawings to tonight.",
+          "fix": "Say more plainly that each drawing was thinner than the last, so the next one would be too thin to see. No science lesson and no exclamation mark.",
+          "severity": "major"
+        },
+        {
+          "page": 20,
+          "problem": "The listener wondered why the moon came back the next night, so the thin crescent reads as random.",
+          "fix": "Keep the words calm and plain: the thin silver smile is low in the evening sky, a little higher than the drawing by the door would suggest. Do not add a reason or a promise. Keep the last lines.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "The dark blue crayon 'always stayed in the box' is a planned setup, but it is unclear to the listener. The flashlight on the shelf is also tucked in as a list item.",
+          "fix": "Give the flashlight its own short sentence. Leave the crayon as planned, since page 19 pays it off.",
+          "severity": "minor"
+        },
+        {
+          "page": 10,
+          "problem": "Zeke checking the fridge is funny, but the page says nothing about why he does it, beyond the light.",
+          "fix": "Keep the fridge-light line and make the joke clearer: 'Zeke peered in, because a light might be the moon.' Do not add any other reason.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.8,
+      "retelling": "Wanted: Amara wanted to tell the moon her favorite part of the day, that she whistled a real whistle for the first time.\nWhat went wrong: The moon was not in the sky at the window seat. Why: The moon got thinner each night and was too thin to see that night.\nTries: She looked out the kitchen window. (failed: She only saw the back fence and darkness.); Zeke opened the fridge to look. (failed: There was no moon, only a snack.); She looked out the bathroom window. (failed: The round white shining thing was just the streetlight.); She looked under her bed. (failed: There was only a toy truck and a sock.)\nSolved: The flashlight light landed on her row of moon drawings, and she saw they got thinner, so she understood the moon was still there but too thin to see.\nEnding: She told the dark sky her whistle news anyway, drew a dark blue page for that night, and the next evening a thin moon appeared and was her favorite part.\nConfusing: page 4: Who is Zeke? Is he a person, a pet, a baby? | page 5: Why did she never use the dark blue crayon? | page 12: Why is there a sock mentioned, and whose is the other sock, and why does 'only one sock' matter? | page 13: Where did the other sock come from, and why would a flashlight be looking for socks when Papa was looking for the moon? | page 10: Why would the moon be in the fridge? | page 17: How does a thinner moon each night mean it vanishes? Why did she not notice it getting thinner before? | page 20: Why did the moon come back the next night?",
+      "round": "rewrite"
+    },
+    {
+      "verdict": "revise",
+      "overall": "A warm, well-built draft that follows the plan closely, and the ending lands. It needs a few small fixes: one contradiction around the flashlight, the sock's origin, and a couple of lines that hint or sound like notes.",
+      "issues": [
+        {
+          "page": 14,
+          "problem": "Page 13 says Papa took the flashlight from the shelf, and page 15 has Amara put it back on the shelf. Page 14 has her carry it to the bedroom and set it down. The continuity is fine, but the carrying adds a small handoff the plan lacks.",
+          "fix": "Keep it simple: say Papa handed her the flashlight at the door, so the child carrying it is clear.",
+          "severity": "minor"
+        },
+        {
+          "page": 5,
+          "problem": "The line \"The dark blue crayon always stayed in the box\" and the flashlight on the shelf are dropped in without any hook, so a listener may wonder why they are mentioned.",
+          "fix": "Keep both, but give the flashlight its own short sentence tied to the room, e.g. \"On the shelf sat her flashlight, for finding things in the dark.\" Do not explain the crayon.",
+          "severity": "minor"
+        },
+        {
+          "page": 13,
+          "problem": "The listener asks how the sock got outside. The page says the flashlight found \"the other sock\" with no sign of why a sock is on the back step, and a listener may not connect it to the one under the bed.",
+          "fix": "Put the sock line first: the light landed on a sock on the step, a match for the one under the bed. Then end on the flashlight being not very good at finding the moon.",
+          "severity": "major"
+        },
+        {
+          "page": 13,
+          "problem": "The lines read out of order: \"looking for the moon\" comes before the joke, and the ending sentence is flat. The sample's joke should sit whole.",
+          "fix": "Trim to the sample wording: \"A flashlight is very good at finding lost socks. It is not very good at finding the moon.\" Put the sock-finding before the closing line.",
+          "severity": "minor"
+        },
+        {
+          "page": 9,
+          "problem": "Amara climbs onto a stool at the kitchen window. The plan has her just look out of it, so the stool is an added detail with nothing to pay it off.",
+          "fix": "Drop the stool and have her press her nose to the glass.",
+          "severity": "minor"
+        },
+        {
+          "page": 6,
+          "problem": "Page 6 says the row stretches from the bed nearly to the door and the last space is left by the door. This hints at how many drawings are left, but it is in the plan and the thinning is not stated, so it is fine.",
+          "fix": "No change needed to the thinning. Only keep the page free of any word like \"thinner\" or \"slimmer\".",
+          "severity": "minor"
+        },
+        {
+          "page": 12,
+          "problem": "Zeke peering under the bed and the lost-sock joke are fine, but \"Only one sock. Only one sock.\" needs a payoff the listener can feel. Without it, the sock reads as random.",
+          "fix": "Keep the plan's line and let Amara frown at the lone sock, so that page 13's matching sock lands as a joke.",
+          "severity": "minor"
+        }
+      ],
+      "retellingMatch": 0.8,
+      "retelling": "Wanted: Amara wanted to tell the moon her favorite part of the day, that she whistled a real whistle for the first time.\nWhat went wrong: The moon was not in the sky that night, so she had nobody to tell. Why: The moon gets thinner each night and that night it was too thin to see.\nTries: Amara looked out the kitchen window. (failed: She saw only the back fence and dark, no moon.); Zeke opened the fridge because it had a light. (failed: There was no moon in it, only a snack.); Amara looked out the bathroom window. (failed: The round white shining thing was just the streetlight.); Amara looked under her bed. (failed: There was only a toy truck and a sock.)\nSolved: Amara saw her row of moon drawings getting thinner and understood the moon was still there but too thin to see, so she told her favorite part to the dark sky anyway.\nEnding: She drew the dark sky in the last space, and the next evening a thin silver moon came back and her favorite part was the moon.\nConfusing: page 5: Why does it say the dark blue crayon always stayed in the box, and why mention the flashlight on the shelf? | page 13: Wait, how did the other sock get outside, and why is the flashlight finding a sock? | page 12: Why would the moon be under the bed? And how did one sock get lost? | page 11: Why does Amara think the streetlight might be the moon, and why does it take two looks? | page 6: Why do the drawings get thinner? Didn't she draw the moon just how it looked each night, and why didn't she notice before? | page 20: Why did the moon come back the next evening, and why was it low over the rooftops when it was not there before?",
+      "round": "final"
+    }
+  ],
+  "outline": {
+    "title": "Amara Tells the Moon",
+    "premise": "Amara and Papa tell the moon their favorite parts of the day every night, until one clear night the moon is not there and Amara has to work out why.",
+    "worldRule": "The moon is real and stays quiet: it never talks or moves by itself. It looks a little different each night, and one night it is too thin to see, so looking harder, checking windows, or shining a flashlight cannot find it. Papa will not tell Amara the answer, so she has to find it herself.",
+    "problem": "On a clear night with stars and rooftops, the moon is missing from the sky, and Amara has a very good favorite part of the day saved up with nobody to tell it to.",
+    "goal": "Amara wants to find the moon so she can tell it her favorite part of the day.",
+    "attempts": [
+      {
+        "attempt": "Amara looks for the moon around the house: the kitchen window, the bathroom window, and under the bed, while Zeke checks the fridge.",
+        "whyItFails": "The kitchen window only shows the back fence and a lot of dark, the fridge has a snack, the bathroom's round white light is the streetlight, and under the bed are a toy truck and one sock."
+      },
+      {
+        "attempt": "Papa takes the flashlight out to the back step, where the sky is biggest, and shines it around.",
+        "whyItFails": "A flashlight is good for finding a lost sock on the step, but the moon is not something it can find, and there is nothing in the big sky to see."
+      }
+    ],
+    "turningPoint": "Amara sets the flashlight on the bedroom shelf, still on, and its beam lands on the row of moon drawings she has made every night. Walking along the row, she sees each moon in order and understands what happened.",
+    "resolution": "Amara works out by herself that the moon never left. It is too thin to see tonight. She tells the dark sky her favorite part anyway, draws tonight in dark blue, and the next evening a thin silver moon appears low over the rooftops.",
+    "kidSummary": [
+      "Amara loves telling the moon her favorite part of each day with Papa, and then drawing it.",
+      "But one clear night the moon is not in the sky, so Amara wants to find it and tell it her favorite part.",
+      "Amara looks in the kitchen window, the bathroom window and under the bed, but she only finds a fence, a streetlight, a toy truck and one sock.",
+      "Papa takes the flashlight to the back step, but it finds the other sock and not the moon, because a flashlight cannot find a moon that is too thin to see.",
+      "So Amara sets the flashlight down on the shelf, and its light lands on her long row of moon drawings.",
+      "She sees that the moons got thinner and thinner, so the moon did not leave, and tonight it is too thin to see.",
+      "Amara tells the dark sky her favorite part anyway and draws the dark night in dark blue.",
+      "Because she kept telling it, the next evening a thin silver moon appears and Amara's favorite part is the moon."
+    ],
+    "lessonShown": "Amara chooses to tell her favorite part of the day to the dark sky even though she cannot see the moon, and then draws the dark night with the dark blue crayon, instead of giving up on her thank-yous.",
+    "setups": [
+      {
+        "item": "The window seat in the hall, where they sit every night to tell the moon",
+        "setUpOnPage": 1,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "Amara's loud favorites and Papa's small quiet favorites",
+        "setUpOnPage": 3,
+        "paysOffOnPage": 18
+      },
+      {
+        "item": "Zeke's favorite part is always 'Snack'",
+        "setUpOnPage": 4,
+        "paysOffOnPage": 10
+      },
+      {
+        "item": "The yellow crayon and the moon drawing taped up each night",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 16
+      },
+      {
+        "item": "The dark blue crayon that always stays in the box",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "The flashlight on the bedroom shelf",
+        "setUpOnPage": 5,
+        "paysOffOnPage": 15
+      },
+      {
+        "item": "The long row of drawings from the bed, past the lamp, nearly to the door, with one last space by the door",
+        "setUpOnPage": 6,
+        "paysOffOnPage": 19
+      },
+      {
+        "item": "Amara's very good saved-up favorite: she whistled a real whistle for the first time at school",
+        "setUpOnPage": 8,
+        "paysOffOnPage": 18
+      }
+    ],
+    "continuity": [
+      {
+        "fact": "Amara wears lilac pajamas with a white collar and fuzzy cream socks, with long black braids with small gold beads and no glasses.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "Papa wears black-rimmed glasses, a forest green cardigan over a white T-shirt, gray lounge trousers and brown slippers, and has a shaved head and a short black beard.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "Zeke wears bright orange striped pajamas with bare feet and has short curly black hair.",
+        "fromPage": 1,
+        "toPage": 20
+      },
+      {
+        "fact": "The flashlight sits on the bedroom shelf until Papa takes it, and goes back on the shelf on page 15.",
+        "fromPage": 5,
+        "toPage": 15
+      },
+      {
+        "fact": "The moon drawings are yellow moons on the bedroom wall, taped in one row from the bed past the lamp to nearly the door. The shapes are shown only in the pictures and are round near the bed and slimmer toward the door.",
+        "fromPage": 5,
+        "toPage": 19
+      },
+      {
+        "fact": "On pages 7 to 18 the night sky is dark with stars and rooftops and no moon in any picture.",
+        "fromPage": 7,
+        "toPage": 18
+      },
+      {
+        "fact": "The dark blue crayon stays in the crayon box until page 19.",
+        "fromPage": 5,
+        "toPage": 19
+      },
+      {
+        "fact": "The bedroom lamp is off and the room is dim, lit only by light from the hall, while Amara sits on the bed and the flashlight beam crosses the wall.",
+        "fromPage": 14,
+        "toPage": 16
+      }
+    ],
+    "characters": [
+      {
+        "name": "Amara",
+        "species": "a seven-year-old girl",
+        "look": "Rich dark brown skin, dark brown eyes, long black braids with small gold beads, lilac pajamas with a white collar, fuzzy cream socks, no glasses. The smallest of the three real people apart from Zeke."
+      },
+      {
+        "name": "Papa",
+        "species": "a grown-up man, Amara's dad",
+        "look": "Rich dark brown skin, shaved head, short black beard, black-rimmed glasses, forest green cardigan over a white T-shirt, gray lounge trousers, brown slippers. Much taller than Amara."
+      },
+      {
+        "name": "Zeke",
+        "species": "a little boy, Amara's little brother, smaller than Amara",
+        "look": "Rich dark brown skin, dark brown eyes, short curly black hair, bright orange striped pajamas, bare feet, no glasses."
+      }
+    ],
+    "endingEcho": "The story ends at the window seat just as it began, with Amara telling the moon her favorite part of the day, and now the moon is her favorite part.",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "beat": "Every night at the window seat",
+        "summary": "Every night, after pajamas and before stories, Amara and Papa sit at the window seat in the hall. They look up at the moon and tell it their favorite parts of the day.",
+        "causeFromPrevious": "",
+        "characters": [
+          "Amara",
+          "Papa"
+        ],
+        "visualState": "Hall window seat at night, warm lamplight, deep blue sky with a bright moon over the rooftops. Amara in lilac pajamas with white collar and fuzzy cream socks, gold-beaded braids, sits beside Papa in his forest green cardigan, glasses and brown slippers."
+      },
+      {
+        "pageNumber": 2,
+        "beat": "Amara's loud favorites",
+        "summary": "Amara's favorites are loud ones. Tonight it is the biggest puddle, jumped in twice, and she tells the moon with big arms.",
+        "causeFromPrevious": "Because it is telling time, Amara goes first and tells her favorite part.",
+        "characters": [
+          "Amara",
+          "Papa"
+        ],
+        "visualState": "Window seat, bright moon in the window, Amara with arms spread wide and a big grin, Papa smiling beside her."
+      },
+      {
+        "pageNumber": 3,
+        "beat": "Papa's small favorites",
+        "summary": "Papa's favorites are small ones, like the first sip of warm tea. The moon listens to both of them.",
+        "causeFromPrevious": "After Amara's loud favorite, it is Papa's turn, and his is quiet.",
+        "characters": [
+          "Amara",
+          "Papa"
+        ],
+        "visualState": "Papa holds a mug of tea at the window seat, Amara leaning on his arm, moon still bright in the window."
+      },
+      {
+        "pageNumber": 4,
+        "beat": "Zeke squeezes in",
+        "summary": "Zeke squeezes onto the window seat too. His favorite part is the same every single night: 'Snack.'",
+        "causeFromPrevious": "While Papa finishes, Zeke hears them and wants a turn too.",
+        "characters": [
+          "Amara",
+          "Papa",
+          "Zeke"
+        ],
+        "visualState": "Three on the window seat, Zeke in bright orange striped pajamas with bare feet squeezed in the middle, moon still in the window."
+      },
+      {
+        "pageNumber": 5,
+        "beat": "Drawing the moon",
+        "summary": "After the telling, Amara goes to her bedroom and draws the moon with her yellow crayon, just the way it looks that night, and tapes it to the wall. The dark blue crayon always stays in the box. A flashlight waits on the shelf.",
+        "causeFromPrevious": "The telling is done, so Amara does her next habit: drawing what she saw.",
+        "characters": [
+          "Amara"
+        ],
+        "visualState": "Amara's bedroom with bed, a shelf holding a flashlight, a lamp on. Amara at the wall with a yellow crayon, crayon box open with the dark blue crayon still inside, taping up a yellow moon."
+      },
+      {
+        "pageNumber": 6,
+        "beat": "The long row",
+        "summary": "Every night there is one more drawing, taped next to the last. The row starts by the bed, goes past the lamp and reaches nearly to the door.",
+        "causeFromPrevious": "Because Amara draws the moon every night, the row of drawings keeps growing.",
+        "characters": [
+          "Amara"
+        ],
+        "visualState": "Bedroom wall with a long row of yellow moon drawings from the bed, past the lamp, almost to the door, leaving one empty space by the door. Shapes vary subtly in the pictures only."
+      },
+      {
+        "pageNumber": 7,
+        "beat": "The moon is not there",
+        "summary": "One clear night they climb onto the window seat, ready to tell. The stars are there. The rooftops are there. The moon is not.",
+        "causeFromPrevious": "It is another telling time, but this time the sky looks different.",
+        "characters": [
+          "Amara",
+          "Papa",
+          "Zeke"
+        ],
+        "visualState": "Window seat at night, clear sky full of stars over rooftops, a streetlight glowing on the street below, no moon anywhere in the sky. Amara, Papa and Zeke look out."
+      },
+      {
+        "pageNumber": 8,
+        "beat": "A favorite saved up",
+        "summary": "Amara has a very good favorite part saved up: today she whistled a real whistle at school for the first time. With nobody to tell it to, she slides off the window seat. 'I'm going to look,' she says, and heads for the nearest other window.",
+        "causeFromPrevious": "Because the moon is missing, her favorite part has nowhere to go, so she decides to look.",
+        "characters": [
+          "Amara",
+          "Papa",
+          "Zeke"
+        ],
+        "visualState": "Amara stands up from the window seat with a determined face, lips puffed as if about to whistle. Papa and Zeke watch. Still no moon in the window, only stars."
+      },
+      {
+        "pageNumber": 9,
+        "beat": "The kitchen window",
+        "summary": "Amara looks out of the kitchen window. It has the back fence in it, and a lot of dark.",
+        "causeFromPrevious": "Amara has just said she will look, so she goes to the nearest other window.",
+        "characters": [
+          "Amara",
+          "Papa",
+          "Zeke"
+        ],
+        "visualState": "Kitchen at night, Amara on a stool at the window looking at a wooden back fence and dark sky with no moon. Papa and Zeke behind her."
+      },
+      {
+        "pageNumber": 10,
+        "beat": "The fridge",
+        "summary": "Zeke opens the fridge because it has a light inside. There is no moon in the fridge. There is a snack, and Zeke is very happy about it.",
+        "causeFromPrevious": "Since the window has no moon, Zeke checks the next glowing place he can think of.",
+        "characters": [
+          "Amara",
+          "Zeke",
+          "Papa"
+        ],
+        "visualState": "Zeke in orange striped pajamas in front of the open fridge, light shining on his face, holding a cheese stick. Amara and Papa look on. No moon visible anywhere."
+      },
+      {
+        "pageNumber": 11,
+        "beat": "The bathroom window",
+        "summary": "The bathroom window has something round and white and shining. It is the streetlight. Amara checks twice.",
+        "causeFromPrevious": "With no moon in the fridge, Amara tries the bathroom window, where something bright glows.",
+        "characters": [
+          "Amara"
+        ],
+        "visualState": "Bathroom window with a round white streetlight glowing, Amara on tiptoe, looking once and then leaning closer for a second look. No moon in the sky."
+      },
+      {
+        "pageNumber": 12,
+        "beat": "Under the bed",
+        "summary": "Under the bed, just in case, there are one toy truck and one sock. Only one sock.",
+        "causeFromPrevious": "Since none of the windows show the moon, Amara tries under the bed, just in case.",
+        "characters": [
+          "Amara",
+          "Zeke"
+        ],
+        "visualState": "Amara lying on the bedroom floor looking under her bed with a toy truck and one sock in the dark. Zeke peers down next to her. Bedroom lamp on. Flashlight on the shelf."
+      },
+      {
+        "pageNumber": 13,
+        "beat": "The flashlight on the back step",
+        "summary": "Papa takes the flashlight from the shelf out to the back step, where the sky is biggest. A flashlight is very good at finding lost socks. It finds the other sock. It is not very good at finding the moon.",
+        "causeFromPrevious": "Having found one sock and no moon, Papa goes to where the sky is biggest with the flashlight.",
+        "characters": [
+          "Papa"
+        ],
+        "visualState": "Papa on the back step at night holding the flashlight, its beam showing a cream sock on the step and a huge dark starry sky with no moon. Amara and Zeke inside, visible through the back door."
+      },
+      {
+        "pageNumber": 14,
+        "beat": "Sitting quietly",
+        "summary": "Back in the bedroom, Amara sits on the bed. The favorite part is still not told. Nobody says anything for a while.",
+        "causeFromPrevious": "After the flashlight finds no moon, Papa comes back in, Amara goes to her room and the searching stops.",
+        "characters": [
+          "Amara",
+          "Papa",
+          "Zeke"
+        ],
+        "visualState": "Bedroom dim with the lamp off and hall light coming in. Amara sits on the bed holding the flashlight. Papa sits quietly nearby and Zeke leans on the bed with his snack. The wall drawings are in shadow."
+      },
+      {
+        "pageNumber": 15,
+        "beat": "The flashlight lands on the wall",
+        "summary": "Amara puts the flashlight down on the shelf, still on, and its light lands on the wall, on the long row of moon drawings.",
+        "causeFromPrevious": "Amara stops searching and sets the flashlight down on the shelf, its beam still on.",
+        "characters": [
+          "Amara"
+        ],
+        "visualState": "Flashlight lying on the shelf, its beam lighting the long row of yellow moon drawings on the wall. Amara looks up at it. Papa and Zeke are quiet in the background."
+      },
+      {
+        "pageNumber": 16,
+        "beat": "Walking along the row",
+        "summary": "Amara walks along the row and touches every moon: round by the bed, then a little thinner, then thinner, then a tiny sliver near the door.",
+        "causeFromPrevious": "Because the light shows the drawings, Amara goes to look at each one up close.",
+        "characters": [
+          "Amara"
+        ],
+        "visualState": "Amara walking slowly along the wall, one finger touching each drawing. The moons go from round near the bed to a tiny sliver by the door, lit by the flashlight beam."
+      },
+      {
+        "pageNumber": 17,
+        "beat": "Amara works it out",
+        "summary": "Amara works it out: the moon did not go anywhere. It got thinner every night, and tonight it is too thin to see.",
+        "causeFromPrevious": "Touching the row from round to sliver shows her what has been happening.",
+        "characters": [
+          "Amara",
+          "Papa"
+        ],
+        "visualState": "Amara at the end of the row by the last tiny sliver and the empty space, thinking, with Papa smiling softly in the doorway without saying anything."
+      },
+      {
+        "pageNumber": 18,
+        "beat": "Telling the dark sky",
+        "summary": "Amara goes back to the window seat and tells the dark sky her very good favorite part anyway: a real whistle. Papa tells a small favorite and Zeke says 'Snack.'",
+        "causeFromPrevious": "Now that she knows the moon is still there, Amara goes back to the window seat to tell it her favorite part.",
+        "characters": [
+          "Amara",
+          "Papa",
+          "Zeke"
+        ],
+        "visualState": "Window seat, dark starry sky with no moon. Amara whistling toward the window, Papa holding his tea, Zeke squeezed in between them."
+      },
+      {
+        "pageNumber": 19,
+        "beat": "The dark blue page",
+        "summary": "Amara takes the dark blue crayon out of the box at last and draws tonight: a whole page of dark blue, taped up at the end of the row, in the last space by the door.",
+        "causeFromPrevious": "After telling the dark sky, she draws the night just the way it looks, and tonight it looks dark blue.",
+        "characters": [
+          "Amara"
+        ],
+        "visualState": "Bedroom, lamp on, Amara holding the dark blue crayon, taping a full dark blue page into the last space by the door at the end of the row of moons."
+      },
+      {
+        "pageNumber": 20,
+        "beat": "There you are",
+        "summary": "The next evening, from the window seat, low over the rooftops, there is a thin silver smile. 'There you are,' says Amara. Tonight, Amara's favorite part of the day is easy. It is the moon.",
+        "causeFromPrevious": "Because the moon was only too thin to see for one night, it comes back as a thin crescent the next evening.",
+        "characters": [
+          "Amara",
+          "Papa",
+          "Zeke"
+        ],
+        "visualState": "Window seat at dusk, deep blue sky, a thin silver crescent low over the rooftops. Amara pointing and smiling, Papa and Zeke beside her."
+      }
+    ],
+    "setup": {
+      "homeWorld": "A cozy home at night. After pajamas and before stories, Amara (7) and her dad, Papa, sit at the window seat in the hall. It looks out over the rooftops and a big open sky. Her little brother Zeke squeezes in too. Amara's bedroom is right next door, with a bed, a shelf, a lamp and a wall of moon drawings.",
+      "heroWant": "Amara loves telling the moon her favorite part of every day and then drawing the moon just the way it looks. She wants someone to tell, and the moon always listens.",
+      "innerNeed": "Gratitude: to keep telling her favorite part of the day, and saying thank you, even when she cannot see who she is telling.",
+      "incitingIncident": "One clear night, with stars and rooftops all in place, Amara, Papa and Zeke climb onto the window seat ready to tell, and the moon is not in the sky.",
+      "whyItMatters": "Amara has a very good favorite part saved up: today she whistled a real whistle at school for the first time. The moon is who she tells, and tonight there is nobody to tell.",
+      "whyTheHero": "The telling and the drawing are Amara's own habit, and the moon is her listener, so she is the one who wants to find it. Papa can sit beside her but he does not give her the answer, and Zeke is only thinking about snacks. The easy fix of just looking out the window seat window fails because the moon is simply not there.",
+      "decision": "Amara slides off the window seat, puffs her lips as if about to whistle and says, 'I'm going to look,' and heads for the nearest other window.",
+      "journeyStartsOnPage": 9,
+      "plants": [
+        "The dark blue crayon that always stays in the box (page 5) pays off when Amara draws the dark night with it on page 19.",
+        "The flashlight on the bedroom shelf (page 5) is taken out by Papa on page 13 and set down, still on, on page 15.",
+        "The long row of moon drawings taped from the bed nearly to the door, with one empty space left (page 6), pays off when the flashlight lights it on pages 15 to 16 and when the last space is filled..."
+      ],
+      "openingPages": [
+        {
+          "pageNumber": 1,
+          "beat": "Every night at the window seat",
+          "summary": "Every night, after pajamas and before stories, Amara and Papa sit at the window seat in the hall. They look up at the moon and tell it their favorite parts of the day.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Amara",
+            "Papa"
+          ],
+          "visualState": "Hall window seat at night, warm lamplight, deep blue sky with a bright moon over the rooftops. Amara in lilac pajamas with white collar and fuzzy cream socks, gold-beaded braids, sits beside Papa in his forest green cardigan, glasses and brown slippers."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "Amara's loud favorites",
+          "summary": "Amara's favorites are loud ones. Tonight it is the biggest puddle, jumped in twice, and she tells the moon with big arms.",
+          "causeFromPrevious": "Because it is telling time, Amara goes first and tells her favorite part.",
+          "characters": [
+            "Amara",
+            "Papa"
+          ],
+          "visualState": "Window seat, bright moon in the window, Amara with arms spread wide and a big grin, Papa smiling beside her."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "Papa's small favorites",
+          "summary": "Papa's favorites are small ones, like the first sip of warm tea. The moon listens to both of them.",
+          "causeFromPrevious": "After Amara's loud favorite, it is Papa's turn, and his is quiet.",
+          "characters": [
+            "Amara",
+            "Papa"
+          ],
+          "visualState": "Papa holds a mug of tea at the window seat, Amara leaning on his arm, moon still bright in the window."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "Zeke squeezes in",
+          "summary": "Zeke squeezes onto the window seat too. His favorite part is the same every single night: 'Snack.'",
+          "causeFromPrevious": "While Papa finishes, Zeke hears them and wants a turn too.",
+          "characters": [
+            "Amara",
+            "Papa",
+            "Zeke"
+          ],
+          "visualState": "Three on the window seat, Zeke in bright orange striped pajamas with bare feet squeezed in the middle, moon still in the window."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Drawing the moon",
+          "summary": "After the telling, Amara goes to her bedroom and draws the moon with her yellow crayon, just the way it looks that night, and tapes it to the wall. The dark blue crayon always stays in the box. A flashlight waits on the shelf.",
+          "causeFromPrevious": "The telling is done, so Amara does her next habit: drawing what she saw.",
+          "characters": [
+            "Amara"
+          ],
+          "visualState": "Amara's bedroom with bed, a shelf holding a flashlight, a lamp on. Amara at the wall with a yellow crayon, crayon box open with the dark blue crayon still inside, taping up a yellow moon."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "The long row",
+          "summary": "Every night there is one more drawing, taped next to the last. The row starts by the bed, goes past the lamp and reaches nearly to the door.",
+          "causeFromPrevious": "Because Amara draws the moon every night, the row of drawings keeps growing.",
+          "characters": [
+            "Amara"
+          ],
+          "visualState": "Bedroom wall with a long row of yellow moon drawings from the bed, past the lamp, almost to the door, leaving one empty space by the door. Shapes vary subtly in the pictures only."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "The moon is not there",
+          "summary": "One clear night they climb onto the window seat, ready to tell. The stars are there. The rooftops are there. The moon is not.",
+          "causeFromPrevious": "It is another telling time, but this time the sky looks different.",
+          "characters": [
+            "Amara",
+            "Papa",
+            "Zeke"
+          ],
+          "visualState": "Window seat at night, clear sky full of stars over rooftops, a streetlight glowing on the street below, no moon anywhere in the sky. Amara, Papa and Zeke look out."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "A favorite saved up",
+          "summary": "Amara has a very good favorite part saved up: today she whistled a real whistle at school for the first time. With nobody to tell it to, she slides off the window seat. 'I'm going to look,' she says, and heads for the nearest other window.",
+          "causeFromPrevious": "Because the moon is missing, her favorite part has nowhere to go, so she decides to look.",
+          "characters": [
+            "Amara",
+            "Papa",
+            "Zeke"
+          ],
+          "visualState": "Amara stands up from the window seat with a determined face, lips puffed as if about to whistle. Papa and Zeke watch. Still no moon in the window, only stars."
+        }
+      ],
+      "pages": [
+        {
+          "pageNumber": 1,
+          "beat": "Every night at the window seat",
+          "summary": "Every night, after pajamas and before stories, Amara and Papa sit at the window seat in the hall. They look up at the moon and tell it their favorite parts of the day.",
+          "causeFromPrevious": "",
+          "characters": [
+            "Amara",
+            "Papa"
+          ],
+          "visualState": "Hall window seat at night, warm lamplight, deep blue sky with a bright moon over the rooftops. Amara in lilac pajamas with white collar and fuzzy cream socks, gold-beaded braids, sits beside Papa in his forest green cardigan, glasses and brown slippers."
+        },
+        {
+          "pageNumber": 2,
+          "beat": "Amara's loud favorites",
+          "summary": "Amara's favorites are loud ones. Tonight it is the biggest puddle, jumped in twice, and she tells the moon with big arms.",
+          "causeFromPrevious": "Because it is telling time, Amara goes first and tells her favorite part.",
+          "characters": [
+            "Amara",
+            "Papa"
+          ],
+          "visualState": "Window seat, bright moon in the window, Amara with arms spread wide and a big grin, Papa smiling beside her."
+        },
+        {
+          "pageNumber": 3,
+          "beat": "Papa's small favorites",
+          "summary": "Papa's favorites are small ones, like the first sip of warm tea. The moon listens to both of them.",
+          "causeFromPrevious": "After Amara's loud favorite, it is Papa's turn, and his is quiet.",
+          "characters": [
+            "Amara",
+            "Papa"
+          ],
+          "visualState": "Papa holds a mug of tea at the window seat, Amara leaning on his arm, moon still bright in the window."
+        },
+        {
+          "pageNumber": 4,
+          "beat": "Zeke squeezes in",
+          "summary": "Zeke squeezes onto the window seat too. His favorite part is the same every single night: 'Snack.'",
+          "causeFromPrevious": "While Papa finishes, Zeke hears them and wants a turn too.",
+          "characters": [
+            "Amara",
+            "Papa",
+            "Zeke"
+          ],
+          "visualState": "Three on the window seat, Zeke in bright orange striped pajamas with bare feet squeezed in the middle, moon still in the window."
+        },
+        {
+          "pageNumber": 5,
+          "beat": "Drawing the moon",
+          "summary": "After the telling, Amara goes to her bedroom and draws the moon with her yellow crayon, just the way it looks that night, and tapes it to the wall. The dark blue crayon always stays in the box. A flashlight waits on the shelf.",
+          "causeFromPrevious": "The telling is done, so Amara does her next habit: drawing what she saw.",
+          "characters": [
+            "Amara"
+          ],
+          "visualState": "Amara's bedroom with bed, a shelf holding a flashlight, a lamp on. Amara at the wall with a yellow crayon, crayon box open with the dark blue crayon still inside, taping up a yellow moon."
+        },
+        {
+          "pageNumber": 6,
+          "beat": "The long row",
+          "summary": "Every night there is one more drawing, taped next to the last. The row starts by the bed, goes past the lamp and reaches nearly to the door.",
+          "causeFromPrevious": "Because Amara draws the moon every night, the row of drawings keeps growing.",
+          "characters": [
+            "Amara"
+          ],
+          "visualState": "Bedroom wall with a long row of yellow moon drawings from the bed, past the lamp, almost to the door, leaving one empty space by the door. Shapes vary subtly in the pictures only."
+        },
+        {
+          "pageNumber": 7,
+          "beat": "The moon is not there",
+          "summary": "One clear night they climb onto the window seat, ready to tell. The stars are there. The rooftops are there. The moon is not.",
+          "causeFromPrevious": "It is another telling time, but this time the sky looks different.",
+          "characters": [
+            "Amara",
+            "Papa",
+            "Zeke"
+          ],
+          "visualState": "Window seat at night, clear sky full of stars over rooftops, a streetlight glowing on the street below, no moon anywhere in the sky. Amara, Papa and Zeke look out."
+        },
+        {
+          "pageNumber": 8,
+          "beat": "A favorite saved up",
+          "summary": "Amara has a very good favorite part saved up: today she whistled a real whistle at school for the first time. With nobody to tell it to, she slides off the window seat. 'I'm going to look,' she says, and heads for the nearest other window.",
+          "causeFromPrevious": "Because the moon is missing, her favorite part has nowhere to go, so she decides to look.",
+          "characters": [
+            "Amara",
+            "Papa",
+            "Zeke"
+          ],
+          "visualState": "Amara stands up from the window seat with a determined face, lips puffed as if about to whistle. Papa and Zeke watch. Still no moon in the window, only stars."
+        },
+        {
+          "pageNumber": 9,
+          "beat": "The kitchen window",
+          "summary": "Amara looks out of the kitchen window. It has the back fence in it, and a lot of dark.",
+          "causeFromPrevious": "Amara has just said she will look, so she goes to the nearest other window.",
+          "characters": [
+            "Amara",
+            "Papa",
+            "Zeke"
+          ],
+          "visualState": "Kitchen at night, Amara on a stool at the window looking at a wooden back fence and dark sky with no moon. Papa and Zeke behind her."
+        },
+        {
+          "pageNumber": 10,
+          "beat": "The fridge",
+          "summary": "Zeke opens the fridge because it has a light inside. There is no moon in the fridge. There is a snack, and Zeke is very happy about it.",
+          "causeFromPrevious": "Since the window has no moon, Zeke checks the next glowing place he can think of.",
+          "characters": [
+            "Amara",
+            "Zeke",
+            "Papa"
+          ],
+          "visualState": "Zeke in orange striped pajamas in front of the open fridge, light shining on his face, holding a cheese stick. Amara and Papa look on. No moon visible anywhere."
+        },
+        {
+          "pageNumber": 11,
+          "beat": "The bathroom window",
+          "summary": "The bathroom window has something round and white and shining. It is the streetlight. Amara checks twice.",
+          "causeFromPrevious": "With no moon in the fridge, Amara tries the bathroom window, where something bright glows.",
+          "characters": [
+            "Amara"
+          ],
+          "visualState": "Bathroom window with a round white streetlight glowing, Amara on tiptoe, looking once and then leaning closer for a second look. No moon in the sky."
+        },
+        {
+          "pageNumber": 12,
+          "beat": "Under the bed",
+          "summary": "Under the bed, just in case, there are one toy truck and one sock. Only one sock.",
+          "causeFromPrevious": "Since none of the windows show the moon, Amara tries under the bed, just in case.",
+          "characters": [
+            "Amara",
+            "Zeke"
+          ],
+          "visualState": "Amara lying on the bedroom floor looking under her bed with a toy truck and one sock in the dark. Zeke peers down next to her. Bedroom lamp on. Flashlight on the shelf."
+        },
+        {
+          "pageNumber": 13,
+          "beat": "The flashlight on the back step",
+          "summary": "Papa takes the flashlight from the shelf out to the back step, where the sky is biggest. A flashlight is very good at finding lost socks. It finds the other sock. It is not very good at finding the moon.",
+          "causeFromPrevious": "Having found one sock and no moon, Papa goes to where the sky is biggest with the flashlight.",
+          "characters": [
+            "Papa"
+          ],
+          "visualState": "Papa on the back step at night holding the flashlight, its beam showing a cream sock on the step and a huge dark starry sky with no moon. Amara and Zeke inside, visible through the back door."
+        },
+        {
+          "pageNumber": 14,
+          "beat": "Sitting quietly",
+          "summary": "Back in the bedroom, Amara sits on the bed. The favorite part is still not told. Nobody says anything for a while.",
+          "causeFromPrevious": "After the flashlight finds no moon, Papa comes back in, Amara goes to her room and the searching stops.",
+          "characters": [
+            "Amara",
+            "Papa",
+            "Zeke"
+          ],
+          "visualState": "Bedroom dim with the lamp off and hall light coming in. Amara sits on the bed holding the flashlight. Papa sits quietly nearby and Zeke leans on the bed with his snack. The wall drawings are in shadow."
+        },
+        {
+          "pageNumber": 15,
+          "beat": "The flashlight lands on the wall",
+          "summary": "Amara puts the flashlight down on the shelf, still on, and its light lands on the wall, on the long row of moon drawings.",
+          "causeFromPrevious": "Amara stops searching and sets the flashlight down on the shelf, its beam still on.",
+          "characters": [
+            "Amara"
+          ],
+          "visualState": "Flashlight lying on the shelf, its beam lighting the long row of yellow moon drawings on the wall. Amara looks up at it. Papa and Zeke are quiet in the background."
+        },
+        {
+          "pageNumber": 16,
+          "beat": "Walking along the row",
+          "summary": "Amara walks along the row and touches every moon: round by the bed, then a little thinner, then thinner, then a tiny sliver near the door.",
+          "causeFromPrevious": "Because the light shows the drawings, Amara goes to look at each one up close.",
+          "characters": [
+            "Amara"
+          ],
+          "visualState": "Amara walking slowly along the wall, one finger touching each drawing. The moons go from round near the bed to a tiny sliver by the door, lit by the flashlight beam."
+        },
+        {
+          "pageNumber": 17,
+          "beat": "Amara works it out",
+          "summary": "Amara works it out: the moon did not go anywhere. It got thinner every night, and tonight it is too thin to see.",
+          "causeFromPrevious": "Touching the row from round to sliver shows her what has been happening.",
+          "characters": [
+            "Amara",
+            "Papa"
+          ],
+          "visualState": "Amara at the end of the row by the last tiny sliver and the empty space, thinking, with Papa smiling softly in the doorway without saying anything."
+        },
+        {
+          "pageNumber": 18,
+          "beat": "Telling the dark sky",
+          "summary": "Amara goes back to the window seat and tells the dark sky her very good favorite part anyway: a real whistle. Papa tells a small favorite and Zeke says 'Snack.'",
+          "causeFromPrevious": "Now that she knows the moon is still there, Amara goes back to the window seat to tell it her favorite part.",
+          "characters": [
+            "Amara",
+            "Papa",
+            "Zeke"
+          ],
+          "visualState": "Window seat, dark starry sky with no moon. Amara whistling toward the window, Papa holding his tea, Zeke squeezed in between them."
+        },
+        {
+          "pageNumber": 19,
+          "beat": "The dark blue page",
+          "summary": "Amara takes the dark blue crayon out of the box at last and draws tonight: a whole page of dark blue, taped up at the end of the row, in the last space by the door.",
+          "causeFromPrevious": "After telling the dark sky, she draws the night just the way it looks, and tonight it looks dark blue.",
+          "characters": [
+            "Amara"
+          ],
+          "visualState": "Bedroom, lamp on, Amara holding the dark blue crayon, taping a full dark blue page into the last space by the door at the end of the row of moons."
+        },
+        {
+          "pageNumber": 20,
+          "beat": "There you are",
+          "summary": "The next evening, from the window seat, low over the rooftops, there is a thin silver smile. 'There you are,' says Amara. Tonight, Amara's favorite part of the day is easy. It is the moon.",
+          "causeFromPrevious": "Because the moon was only too thin to see for one night, it comes back as a thin crescent the next evening.",
+          "characters": [
+            "Amara",
+            "Papa",
+            "Zeke"
+          ],
+          "visualState": "Window seat at dusk, deep blue sky, a thin silver crescent low over the rooftops. Amara pointing and smiling, Papa and Zeke beside her."
+        }
+      ]
+    },
+    "drafting": null,
+    "draft": null,
+    "editorNotes": [
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-built draft that follows the plan closely and ends beautifully. A few small contradictions and confusions need fixing: the streetlight, the fridge snack, the crayon and flashlight setup, and one narrator aside that hints at a rule.",
+        "issues": [
+          {
+            "page": 11,
+            "problem": "The streetlight glows 'down below' on page 7, so a listener wonders how it can also be a round white thing in the bathroom window. Nothing says the bathroom window faces the street.",
+            "fix": "Say the bathroom window looks out on the street, so the round white shining thing is plainly a streetlight seen from another window. Keep the twice-checking joke.",
+            "severity": "major"
+          },
+          {
+            "page": 7,
+            "problem": "The added line about the streetlight glowing below is a detail the plan does not have on this page. It makes the page 11 joke less of a surprise and invites confusion.",
+            "fix": "Cut the streetlight line here and keep only the stars, the rooftops and the missing moon.",
+            "severity": "major"
+          },
+          {
+            "page": 5,
+            "problem": "The flashlight is dropped in as an odd last sentence, and the dark blue crayon 'always stayed in the box' with no hint that it matters. Listeners asked about both.",
+            "fix": "Tie the flashlight to the room plainly (for example, 'Her flashlight sat on the shelf above the drawings'). Keep the crayon line short and unexplained, because the plan leaves it open until page 19.",
+            "severity": "minor"
+          },
+          {
+            "page": 13,
+            "problem": "The listener was confused about the sock and the flashlight. The plan's joke depends on Papa using the flashlight to look for the moon, but the page never says he is looking for it.",
+            "fix": "Show Papa shining the flashlight across the big sky to look for the moon, then keep the sock joke and the last line as written.",
+            "severity": "major"
+          },
+          {
+            "page": 14,
+            "problem": "Papa hands Amara the flashlight without a visible reason, and the page then says she puts it 'down' on the shelf. The plan has the child put it down, so Papa's handing it over reads as unexplained.",
+            "fix": "Say simply that Papa came back in and Amara still held the flashlight (or carried it in), without stressing who gave it to whom.",
+            "severity": "minor"
+          },
+          {
+            "page": 17,
+            "problem": "'Papa smiled softly from the doorway and said nothing at all' makes Papa look as if he knew the answer all along. It also states outright that he is holding something back.",
+            "fix": "Cut the Papa sentence, or show him only waiting quietly in the doorway, with no smile and no 'said nothing at all'.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "The plan's joke is 'There is no moon. There is a snack.' The draft's cheese stick makes Zeke's 'Snack' less clearly set up, and the fridge search comes before Zeke has been shown in the search.",
+            "fix": "Keep it short: 'Zeke opened the fridge, because it had a light inside. There was no moon. There was a snack.' Then add Zeke's happy reaction.",
+            "severity": "minor"
+          },
+          {
+            "page": 2,
+            "problem": "'Her voice bounced all along the hall' and the arms stretched wide are extra description. Page 2 also adds the window-seat view to page 1, which the plan does not have.",
+            "fix": "Trim the extra description and keep the puddle joke and 'The moon listened.'",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.8,
+        "retelling": "Wanted: Amara wanted to tell the moon her favorite part of the day, that she whistled a real whistle for the first time.\nWhat went wrong: The moon was not in the sky, so she had nobody to tell. Why: The moon had gotten thinner each night and was too thin to see.\nTries: She looked out the kitchen window. (failed: She saw only the back fence and dark.); Zeke looked in the fridge. (failed: There was only a cheese stick, no moon.); She looked in the bathroom window. (failed: The round white thing was just the streetlight.); She looked under her bed. (failed: There was only a toy truck and a sock.)\nSolved: The flashlight light fell on her row of moon drawings, and she saw they got thinner each night, so the moon was too thin to see.\nEnding: She told the dark sky her whistle news anyway, drew a dark blue page, and the next evening a thin moon came back and the moon was her favorite part.\nConfusing: page 5: Why is the flashlight mentioned, and why does the dark blue crayon always stay in the box? | page 7: Why is the moon not there? Where did it go? | page 11: How can a streetlight be in the bathroom window when it was shown glowing down below the window seat? | page 13: Wait, where did the other sock come from? Why was a sock lost, and why did they use a flashlight to look for the moon? | page 14: Why did Papa give Amara the flashlight, and why is nobody saying anything? | page 17: Why did Papa say nothing at all when he seemed to already know about the moon? | page 19: Why does she draw a whole page of dark blue, and why use the dark blue crayon now? | page 20: Why is the moon back the next evening and why is it a thin smile instead of gone?",
+        "round": "draft"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-built draft that follows the plan closely and keeps the moon-rules. A few spots leave a listener puzzled: Zeke is never introduced, the flashlight and the sock jokes blur, and the moon's thinning is not plainly linked to the last line.",
+        "issues": [
+          {
+            "page": 4,
+            "problem": "Zeke appears with no introduction, and the listener asked whether he is a person, a pet or a baby.",
+            "fix": "Show him as a child plainly: 'Then Zeke, in his orange striped pajamas, squeezed onto the window seat, right in the middle.' Keep 'Snack.' as the last line.",
+            "severity": "major"
+          },
+          {
+            "page": 13,
+            "problem": "The sock joke is muddled: the listener didn't see why a flashlight finds socks, or whose sock it is. The other sock is never linked to the one under the bed.",
+            "fix": "Say it lights up 'a fuzzy sock on the step, the match to the one under the bed'. Keep the joke lines about socks and the moon whole.",
+            "severity": "major"
+          },
+          {
+            "page": 12,
+            "problem": "'Only one sock' has no clear point, so the listener doesn't see why it matters before page 13.",
+            "fix": "Say it is a lone sock with no partner, e.g. 'One toy truck and one sock. Just one. Where was the other?' Then page 13 pays it off.",
+            "severity": "major"
+          },
+          {
+            "page": 17,
+            "problem": "The listener asked how a thinner moon means it vanishes, and the page doesn't show Amara connecting the drawings to tonight.",
+            "fix": "Say more plainly that each drawing was thinner than the last, so the next one would be too thin to see. No science lesson and no exclamation mark.",
+            "severity": "major"
+          },
+          {
+            "page": 20,
+            "problem": "The listener wondered why the moon came back the next night, so the thin crescent reads as random.",
+            "fix": "Keep the words calm and plain: the thin silver smile is low in the evening sky, a little higher than the drawing by the door would suggest. Do not add a reason or a promise. Keep the last lines.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "The dark blue crayon 'always stayed in the box' is a planned setup, but it is unclear to the listener. The flashlight on the shelf is also tucked in as a list item.",
+            "fix": "Give the flashlight its own short sentence. Leave the crayon as planned, since page 19 pays it off.",
+            "severity": "minor"
+          },
+          {
+            "page": 10,
+            "problem": "Zeke checking the fridge is funny, but the page says nothing about why he does it, beyond the light.",
+            "fix": "Keep the fridge-light line and make the joke clearer: 'Zeke peered in, because a light might be the moon.' Do not add any other reason.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.8,
+        "retelling": "Wanted: Amara wanted to tell the moon her favorite part of the day, that she whistled a real whistle for the first time.\nWhat went wrong: The moon was not in the sky at the window seat. Why: The moon got thinner each night and was too thin to see that night.\nTries: She looked out the kitchen window. (failed: She only saw the back fence and darkness.); Zeke opened the fridge to look. (failed: There was no moon, only a snack.); She looked out the bathroom window. (failed: The round white shining thing was just the streetlight.); She looked under her bed. (failed: There was only a toy truck and a sock.)\nSolved: The flashlight light landed on her row of moon drawings, and she saw they got thinner, so she understood the moon was still there but too thin to see.\nEnding: She told the dark sky her whistle news anyway, drew a dark blue page for that night, and the next evening a thin moon appeared and was her favorite part.\nConfusing: page 4: Who is Zeke? Is he a person, a pet, a baby? | page 5: Why did she never use the dark blue crayon? | page 12: Why is there a sock mentioned, and whose is the other sock, and why does 'only one sock' matter? | page 13: Where did the other sock come from, and why would a flashlight be looking for socks when Papa was looking for the moon? | page 10: Why would the moon be in the fridge? | page 17: How does a thinner moon each night mean it vanishes? Why did she not notice it getting thinner before? | page 20: Why did the moon come back the next night?",
+        "round": "rewrite"
+      },
+      {
+        "verdict": "revise",
+        "overall": "A warm, well-built draft that follows the plan closely, and the ending lands. It needs a few small fixes: one contradiction around the flashlight, the sock's origin, and a couple of lines that hint or sound like notes.",
+        "issues": [
+          {
+            "page": 14,
+            "problem": "Page 13 says Papa took the flashlight from the shelf, and page 15 has Amara put it back on the shelf. Page 14 has her carry it to the bedroom and set it down. The continuity is fine, but the carrying adds a small handoff the plan lacks.",
+            "fix": "Keep it simple: say Papa handed her the flashlight at the door, so the child carrying it is clear.",
+            "severity": "minor"
+          },
+          {
+            "page": 5,
+            "problem": "The line \"The dark blue crayon always stayed in the box\" and the flashlight on the shelf are dropped in without any hook, so a listener may wonder why they are mentioned.",
+            "fix": "Keep both, but give the flashlight its own short sentence tied to the room, e.g. \"On the shelf sat her flashlight, for finding things in the dark.\" Do not explain the crayon.",
+            "severity": "minor"
+          },
+          {
+            "page": 13,
+            "problem": "The listener asks how the sock got outside. The page says the flashlight found \"the other sock\" with no sign of why a sock is on the back step, and a listener may not connect it to the one under the bed.",
+            "fix": "Put the sock line first: the light landed on a sock on the step, a match for the one under the bed. Then end on the flashlight being not very good at finding the moon.",
+            "severity": "major"
+          },
+          {
+            "page": 13,
+            "problem": "The lines read out of order: \"looking for the moon\" comes before the joke, and the ending sentence is flat. The sample's joke should sit whole.",
+            "fix": "Trim to the sample wording: \"A flashlight is very good at finding lost socks. It is not very good at finding the moon.\" Put the sock-finding before the closing line.",
+            "severity": "minor"
+          },
+          {
+            "page": 9,
+            "problem": "Amara climbs onto a stool at the kitchen window. The plan has her just look out of it, so the stool is an added detail with nothing to pay it off.",
+            "fix": "Drop the stool and have her press her nose to the glass.",
+            "severity": "minor"
+          },
+          {
+            "page": 6,
+            "problem": "Page 6 says the row stretches from the bed nearly to the door and the last space is left by the door. This hints at how many drawings are left, but it is in the plan and the thinning is not stated, so it is fine.",
+            "fix": "No change needed to the thinning. Only keep the page free of any word like \"thinner\" or \"slimmer\".",
+            "severity": "minor"
+          },
+          {
+            "page": 12,
+            "problem": "Zeke peering under the bed and the lost-sock joke are fine, but \"Only one sock. Only one sock.\" needs a payoff the listener can feel. Without it, the sock reads as random.",
+            "fix": "Keep the plan's line and let Amara frown at the lone sock, so that page 13's matching sock lands as a joke.",
+            "severity": "minor"
+          }
+        ],
+        "retellingMatch": 0.8,
+        "retelling": "Wanted: Amara wanted to tell the moon her favorite part of the day, that she whistled a real whistle for the first time.\nWhat went wrong: The moon was not in the sky that night, so she had nobody to tell. Why: The moon gets thinner each night and that night it was too thin to see.\nTries: Amara looked out the kitchen window. (failed: She saw only the back fence and dark, no moon.); Zeke opened the fridge because it had a light. (failed: There was no moon in it, only a snack.); Amara looked out the bathroom window. (failed: The round white shining thing was just the streetlight.); Amara looked under her bed. (failed: There was only a toy truck and a sock.)\nSolved: Amara saw her row of moon drawings getting thinner and understood the moon was still there but too thin to see, so she told her favorite part to the dark sky anyway.\nEnding: She drew the dark sky in the last space, and the next evening a thin silver moon came back and her favorite part was the moon.\nConfusing: page 5: Why does it say the dark blue crayon always stayed in the box, and why mention the flashlight on the shelf? | page 13: Wait, how did the other sock get outside, and why is the flashlight finding a sock? | page 12: Why would the moon be under the bed? And how did one sock get lost? | page 11: Why does Amara think the streetlight might be the moon, and why does it take two looks? | page 6: Why do the drawings get thinner? Didn't she draw the moon just how it looked each night, and why didn't she notice before? | page 20: Why did the moon come back the next evening, and why was it low over the rooftops when it was not there before?",
+        "round": "final"
+      }
+    ],
+    "wordsNote": [
+      "Page 13: The listener asks how the sock got outside. The page says the flashlight found \"the other sock\" with no sign of why a sock is on the back step, and a listener may not connect it to the one under the bed. (Changed since, and not read again.)"
+    ]
+  },
+  "pages": [
+    {
+      "n": 1,
+      "text": "Every night, after pajamas and before stories, Amara and Papa sat at the window seat in the hall. It looked out over the rooftops and a big open sky. They looked up at the moon and told it their favorite parts of the day.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 2,
+      "text": "Amara's favorites were loud ones. One night it was the biggest puddle, jumped in twice. She told the moon all about it, and the moon listened.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 3,
+      "text": "Papa's favorites were small ones. He held his mug of warm tea and told the moon, in a quiet voice, about the very first sip. Amara leaned on his arm. The moon listened to both of them.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 4,
+      "text": "Then Zeke squeezed onto the window seat, right in the middle. His favorite part of the day was the same every single night. He looked up at the moon and said, \"Snack.\"",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 5,
+      "text": "After the telling, Amara went to her bedroom and drew the moon with her yellow crayon, just the way it looked that night. She taped it to the wall. The dark blue crayon always stayed in the box. On the shelf sat her flashlight, for finding things in the dark.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 6,
+      "text": "Every night there was one more drawing, taped up next to the last. The row began by the bed, went past the lamp, and reached nearly to the door. There was just one empty space left, right beside the door.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 7,
+      "text": "One clear night, Amara, Papa and Zeke climbed onto the window seat, ready to tell. The stars were there. The rooftops were there. The moon was not.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 8,
+      "text": "Amara had a very good favorite part saved up. Today, at school, she had whistled a real whistle for the first time. But with nobody to tell, it sat inside her, waiting. \"I'm going to look,\" she said, and slid off the window seat.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 9,
+      "text": "The kitchen window was the nearest one. Amara pressed her nose to the glass. She saw the back fence, and a lot of dark. Papa and Zeke waited behind her.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 10,
+      "text": "Zeke opened the fridge, because it had a light inside. There was no moon. There was a snack. Zeke looked very happy about that.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 11,
+      "text": "Amara tried the bathroom window next. It looked out on the street, and something round and white was shining in it. She looked once. She looked again, closer. It was the streetlight.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 12,
+      "text": "In her bedroom, Amara lay on the floor and looked under the bed, just in case. There was one toy truck and one sock. Only one sock. Amara frowned at it. Zeke peered in beside her.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 13,
+      "text": "Papa took the flashlight from the shelf out to the back step, where the sky is biggest. Amara and Zeke watched through the back door. The light landed on a sock on the step, a match for the one under the bed. A flashlight is very good at finding lost socks. It is not very good at finding the moon.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 14,
+      "text": "Papa came back in and handed Amara the flashlight at the door. She carried it to her bedroom and sat on her bed, where the lamp was off and only the hall light came in. Her favorite part was still not told. Nobody said anything for a while.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 15,
+      "text": "Amara put the flashlight down on the shelf, still on. Its light slid across the wall and landed on the long row of moon drawings.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 16,
+      "text": "Amara got up and walked along the row, touching every moon. The ones by the bed were round. Then they were a little thinner, then thinner, and near the door there was a tiny sliver.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 17,
+      "text": "Amara stood still by the last sliver. The moon had not gone anywhere. It had only got thinner each night, and tonight it was too thin to see. Papa waited quietly in the doorway.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 18,
+      "text": "Amara went back to the window seat and told the dark sky her very good favorite part anyway. \"Today I whistled a real whistle,\" she said, and she whistled it again. Papa told a small favorite. Zeke said, \"Snack.\"",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 19,
+      "text": "Then Amara took the dark blue crayon out of the box at last. She drew tonight, just the way it looked: a whole page of dark blue. She taped it at the end of the row, in the last space by the door.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    },
+    {
+      "n": 20,
+      "text": "The next evening, at the window seat, low over the rooftops, there was a thin silver smile. \"There you are,\" said Amara. Tonight, Amara's favorite part of the day was easy. It was the moon.",
+      "scene": null,
+      "layout": "fullBleed",
+      "textZone": "top",
+      "status": "pending",
+      "qaScore": null,
+      "qaIssues": null,
+      "file": null
+    }
+  ],
+  "paintings": [],
+  "drawings": [],
+  "cover": null,
+  "jobs": [
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "character.bible",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 0,
+      "error": null
+    },
+    {
+      "type": "sample.make",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0,
+      "seconds": 1,
+      "error": null
+    },
+    {
+      "type": "moderation.check",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.001828,
+      "seconds": null,
+      "error": null
+    },
+    {
+      "type": "book.outline",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.21891,
+      "seconds": 106,
+      "error": null
+    },
+    {
+      "type": "book.pages",
+      "status": "succeeded",
+      "tries": 1,
+      "usd": 0.438358,
+      "seconds": 109,
+      "error": null
+    }
+  ]
+}

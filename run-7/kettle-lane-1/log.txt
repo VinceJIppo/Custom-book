@@ -1,0 +1,15 @@
+[info] Job sample.make smp_d284d55162e2e5e1_0 done in 35ms
+[info] Job character.bible cmyclm408000i5agluxwmesr0 done in 5ms
+[info] Job sample.make smp_d284d55162e2e5e1_1 done in 21ms
+[info] Job character.bible cmyclm41k000k5aglm1ojg143 done in 5ms
+[info] Job sample.make smp_d284d55162e2e5e1_2 done in 23ms
+[info] Job character.bible cmyclm42z000m5aglbjy6yn6n done in 3ms
+[info] Job sample.make smp_d284d55162e2e5e1_3 done in 19ms
+[info] Job character.bible cmyclm449000o5aglqdk7cy9o done in 4ms
+[info] Job sample.make smp_d284d55162e2e5e1_4 done in 1118ms
+[info] Job book.outline cmyclm504000v5aglp1bhzzqs done in 191787ms
+[warn] full rewrite: quality problems, trying again {"attempt":1,"problems":["Page 8 has 61 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] A story was finished with something an admin should look at {"bookId":"cmyclm502000t5aglfj5zbj9a","left":4}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: A Superpower Called Helping {"storyId":"superpower-called-helping"}
+[info] Job book.pages cmyclq901000y5aglsbkul4dc done in 188366ms
+superpower-called-helping: words done, 24 pages, $1.069, 382s

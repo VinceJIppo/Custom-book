@@ -1,0 +1,11 @@
+[info] Job sample.make smp_02b84c42071626c2_0 done in 80ms
+[info] Job character.bible cmyclh4ms000a5afjli80of98 done in 15ms
+[info] Job sample.make smp_02b84c42071626c2_1 done in 52ms
+[info] Job character.bible cmyclh4pe000c5afj056xvbge done in 11ms
+[info] Job sample.make smp_02b84c42071626c2_2 done in 1070ms
+[info] Job book.outline cmyclh5ky000j5afjy0c0izq8 done in 101438ms
+[warn] manuscript: quality problems, trying again {"attempt":1,"problems":["Page 11 has 61 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] A story was finished with something an admin should look at {"bookId":"cmyclh5kw000h5afjx8s6hmio","left":3}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Giant Who Flipped the Board {"storyId":"giant-who-flipped-the-board"}
+[info] Job book.pages cmycljbv9000m5afjf9uqisgi done in 125493ms
+giant-who-flipped-the-board: words done, 20 pages, $0.756, 229s

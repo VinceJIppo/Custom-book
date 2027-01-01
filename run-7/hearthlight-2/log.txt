@@ -1,0 +1,12 @@
+[info] Job sample.make smp_a006305431533b88_0 done in 57ms
+[info] Job character.bible cmyclh4mo000a5af6okzud2eu done in 15ms
+[info] Job sample.make smp_a006305431533b88_1 done in 33ms
+[info] Job character.bible cmyclh4pa000c5af6zp4jw0i7 done in 10ms
+[info] Job sample.make smp_a006305431533b88_2 done in 1137ms
+[warn] outline: schema problems {"attempt":1,"problems":["pages.0.pageNumber: Too small: expected number to be >=1","pages.0.beat: Too small: expected string to have >=2 characters","pages.0.summary: Too small: expected string to have >=5 characters","pages: Too small: expected array to have >=4 items"]}
+[info] Job book.outline cmyclh5m9000j5af6k4ucu9nq done in 148556ms
+[warn] rewrite: quality problems, trying again {"attempt":1,"problems":["Page 2 has 63 words; keep it to 60 words or fewer. Cut explaining and repeated details, never events."]}
+[warn] A story was finished with something an admin should look at {"bookId":"cmyclh5m7000h5af6aqxlda1k","left":1}
+[warn] Sample book (ADMIN_EMAILS is empty, so no email): A sample story is ready to read: The Long Way Home {"storyId":"long-way-home"}
+[info] Job book.pages cmyclkc9a000m5af6agsj0wr8 done in 111409ms
+long-way-home: words done, 24 pages, $0.925, 262s
